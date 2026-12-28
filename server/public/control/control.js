@@ -1,5 +1,5 @@
 // The control room's pages. Everything comes from /control/api (server/src/control.js), or from demo.js when the address ends in ?demo.
-import { $, ago, ask, bars, btn, calendar, card, choose, count, day, download, el, headed, heat, icon, keep, kept, meter, money, none, plural, ranked, secs, share, size, spark, state, table, tile, tip, toast, toggle, total, versus, when } from './kit.js';
+import { $, ago, ask, bars, btn, calendar, card, choose, count, day, download, el, headed, heat, icon, keep, kept, meter, money, none, plural, ranked, saveFile, secs, share, size, spark, state, table, tile, tip, toast, toggle, total, versus, when } from './kit.js';
 
 const DEMO = new URLSearchParams(location.search).has('demo'), FREE = { requests: 100000, db: 500e6 };
 const demo = DEMO && await import('./demo.js');
@@ -9,7 +9,7 @@ try { key = sessionStorage.getItem('control.key') || kept('key'); } catch {}
 const JOBS = { 'coach-food': 'Food Coach', 'coach-gym': 'Gym Coach', 'coach-gym-live': 'Gym Coach in a Workout', 'coach-exam': 'Coach Exam', coachkw: 'Coach Word Helper', 'food-suggest': 'Meal Suggestions', 'food-meal': 'Meals From Text', 'food-web': 'Food Look-Up', 'food-coach-photo': 'Food Photos', fridge: 'Kitchen Helper', 'ai-test': 'AI Test', other: 'Everything Else' };
 const AREAS = { ai: 'AI', sync: 'Sync', account: 'Account', signin: 'Sign-In', door: 'Control Room Password' };
 const MODELS = { 'claude-haiku-5-5': 'Haiku 5.5 (Fast)', 'claude-sonnet-5-5': 'Sonnet 5.5 (Smart)', 'claude-sonnet-5-6': 'Sonnet 5.6 (Smart)' };
-const ERR = { wrong_password: 'That password is not right.', control_off: 'The control room has no password yet. Set CONTROL_KEY (20 letters or more) and deploy again.', bad_value: 'One of the numbers is not allowed.', no_user: 'This person is gone.' };
+const ERR = { wrong_password: 'That password is not right.', control_off: 'The control room has no password yet. Set CONTROL_KEY (20 letters or more) and deploy again.', bad_value: 'One of the numbers is not allowed.', no_user: 'This person is gone.', changed_since: 'This was changed again later. Undo the newer change first.', no_undo: 'This cannot be undone any more.', slow_down: 'Too many requests. Wait a minute, then try again.' };
 
 async function api(method, path, body) {
   if (demo) return demo.api(method, path, body);
@@ -72,7 +72,8 @@ function alerts() {
   if (t >= s.aiTotal) add('bad', "This month's AI budget is used up", `${money(t)} of ${money(s.aiTotal)}. Nobody gets AI answers until the 1st, or until you raise it.`, 'Change Budget', () => go('settings'));
   else if (t >= s.aiTotal * .8) add('warn', `${share(t, s.aiTotal)} of this month's AI budget is used`, s.saverAt && t >= s.aiTotal * s.saverAt / 100 ? 'The budget saver is on: everybody gets the fast model.' : `${money(s.aiTotal - t)} is left.`, 'Change Budget', () => go('settings'));
   else if (f > s.aiTotal) add('warn', 'The AI budget may run out this month', `At this pace the month costs ${money(f)}. The budget is ${money(s.aiTotal)}.`, 'Change Budget', () => go('settings'));
-  if (cost > 1e5 && cost > usual * 3) add('warn', 'The AI costs much more than usual today', `${money(cost)} so far. A usual day costs ${money(usual)}.`, 'See Why', () => go('ai'));
+  if (s.aiDayTotal && cost >= s.aiDayTotal) add('bad', "Today's AI budget is used up", `${money(cost)} of ${money(s.aiDayTotal)}. AI answers come back at ${zone()}, or when you raise it.`, 'Change Budget', () => go('settings'));
+  else if (cost > 1e5 && cost > usual * 3) add('warn', 'The AI costs much more than usual today', `${money(cost)} so far. A usual day costs ${money(usual)}.`, 'See Why', () => go('ai'));
   if (asked >= 5 && failed / asked > .1) add('bad', 'Many AI answers fail today', `${count(failed)} of ${count(asked)} failed.`, 'See Problems', () => go('activity/ai'));
   if (data.problems) add('bad', `${plural(data.problems, 'server problem')} in the last 24 hours`, 'The list says what went wrong.', 'See Problems', () => go('activity/error'));
   else if (errors) add('warn', `${plural(errors, 'request')} failed on the server today`, 'If this goes on, run a check.', 'Open Server', () => go('server'));
@@ -85,7 +86,8 @@ function alerts() {
 }
 const alertList = list => list.length ? el('ul', { className: 'alerts' }, list.map(([kind, title, text, label, run]) => el('li', { className: kind }, icon(kind, 22), el('div', {}, el('b', { textContent: title }), el('span', { textContent: text })), label && btn(label, run))))
   : el('p', { className: 'allgood' }, icon('good', 22), 'Everything is fine.');
-const eventRow = (e, who = true) => el('li', { className: e.kind }, el('i', { className: 'mark' }), el('div', {}, who && e.userId && person(e.userId) ? btn(e.name || 'Person ' + e.userId.slice(0, 4), () => go('person/' + e.userId), 'link') : null, el('span', { textContent: (e.userId && who && person(e.userId) ? ' ' : '') + e.text })), el('time', { textContent: when(e.at) }));
+const undoBtn = e => { const b = btn('Undo', () => act('POST', `/events/${e.id}/undo`, {}, 'Undone'), 'small'); b.setAttribute('aria-label', 'Undo: ' + e.text); return b; };
+const eventRow = (e, who = true) => el('li', { className: e.kind }, el('i', { className: 'mark' }), el('div', {}, who && e.userId && person(e.userId) ? btn(e.name || 'Person ' + e.userId.slice(0, 4), () => go('person/' + e.userId), 'link') : null, el('span', { textContent: (e.userId && who && person(e.userId) ? ' ' : '') + e.text })), e.undo ? undoBtn(e) : null, el('time', { textContent: when(e.at) }));
 const eventList = (list, who) => list.length ? el('ul', { className: 'events' }, list.map(e => eventRow(e, who))) : none('Nothing yet.');
 
 // ---------- buttons used in several places ----------
@@ -104,6 +106,16 @@ async function signOutAll() { if (await ask({ title: 'Sign Everybody Out?', text
 const savePeople = () => download('food-track-people', ['Name', 'State', 'Joined', 'Last Seen', 'AI Requests This Month', 'AI Cost This Month ($)', 'Month Limit ($)', 'Day Limit', 'Note'], data.users.map(u => [nameOf(u), stateOf(u)[0], new Date(u.createdAt).toISOString().slice(0, 10), u.lastSeen ? new Date(u.lastSeen).toISOString().slice(0, 10) : '', u.requests, (u.micros / 1e6).toFixed(4), (u.limits.month / 1e6).toFixed(2), u.limits.day, u.memo || '']));
 const saveUsage = () => download('food-track-ai-use', ['Day', 'Helper', 'Model', 'Requests', 'Failed', 'Stopped by a Limit', 'Tokens In', 'Tokens Out', 'Cost ($)'], inPeriod(data.usage).map(r => [new Date(r.day * DAY).toISOString().slice(0, 10), JOBS[r.job] || r.job, MODELS[r.model] || r.model, r.requests, r.failed, r.refused, r.tokIn, r.tokOut, (r.micros / 1e6).toFixed(6)]));
 
+// ---------- since the last visit: a visit ends when this page was not looked at for half an hour ----------
+let since = +kept('since') || 0;
+function visit() { const last = +kept('last') || 0; if (last && Date.now() - last > 18e5) { since = last; keep('since', last); keep('sinceCost', kept('cost') || ''); } keep('last', Date.now()); if (DEMO) since = Date.now() - 2 * DAY; }
+function sinceCard() {
+  if (!since) return null; const n = k => (data.news.find(x => x.kind === k) || {}).n || 0, came = data.users.filter(u => u.createdAt > since), used = data.users.filter(u => u.lastSeen > since).length, [m, c] = (kept('sinceCost') || '').split('|'), cost = !DEMO && m === data.month ? data.total.micros - c : null;
+  const bad = n('error') + n('ai'); if (!came.length && !used && !bad && !cost) return null;
+  return card('Since Your Last Visit', `${when(since)}, ${ago(since, Date.now())}.`, el('div', { className: 'tiles flat' }, tile('New people', count(came.length), came.slice(0, 3).map(nameOf).join(', ') || 'nobody'), tile('Used the app', count(used), 'people'), cost === null ? null : tile('AI cost', money(Math.max(0, cost)), 'since then'),
+    tile('Problems', count(bad), bad ? '' : 'none', bad ? btn('See Them', () => go(n('error') ? 'activity/error' : 'activity/ai'), 'small') : null)));
+}
+
 // ---------- the pages: each gives { title, draw() → what is on it }. draw runs again after every refresh ----------
 const PAGES = {
   overview: { title: 'Overview', icon: 'home', draw() {
@@ -112,6 +124,7 @@ const PAGES = {
     const list = alerts();
     return [
       headed(card('Needs Your Attention', null, alertList(list)), list.length ? el('span', { className: 'badge', textContent: list.length }) : null),
+      sinceCard(),
       el('div', { className: 'tiles' },
         tile('AI cost this month', money(d.total.micros), `of ${money(s.aiTotal)}. At this pace ${money(f)} by the end`, meter(d.total.micros, s.aiTotal, "This month's AI budget")),
         tile('People', count(d.users.length), `${count(newOnes)} new in ${days} days, ${count(s.maxUsers - d.users.length)} places left`),
@@ -130,7 +143,7 @@ const PAGES = {
         headed(card('Latest', null, eventList(d.events.slice(0, 7))), btn('See All', () => go('activity'), 'small'))),
       card('Active People per Day', 'Everybody who opened the app signed in.', bars(activeDays.map(x => ({ day: x.day, parts: [x.n], tip: [plural(x.n, 'person', 'people')] })), { show: count, whole: true, label: 'Active people per day' })),
       el('p', { className: 'sub', textContent: `The server received ${plural(served, 'request')} today. A new day starts at ${zone()} on your clock.` }),
-    ];
+    ].filter(Boolean);
   } },
 
   people: { title: 'People', icon: 'people', build(arg) {
@@ -167,7 +180,7 @@ const PAGES = {
       if (!dirty) fill();
       const extra = async () => { let v = 250000; const pick = choose([[250000, '$0.25'], [500000, '$0.50'], [1e6, '$1'], [2e6, '$2']], v, x => { v = x; }, 'How much'); if (await ask({ title: `More AI for ${n}?`, text: 'It counts for this month only. Next month the normal limit is back.', ok: 'Give It', fields: [pick] })) act('POST', P + '/extra', { bonus: v }, 'Given'); };
       box.replaceChildren(...[
-        el('div', { className: 'phead' }, backTo('People', 'people'), state(t, k), el('span', { className: 'sub', textContent: `Joined ${day(Math.floor(u.createdAt / DAY))} with ${u.via === 'apple' ? 'Apple' : 'Google'}, last seen ${ago(u.lastSeen, data.now)}` })),
+        el('div', { className: 'phead' }, backTo('People', 'people'), state(t, k), el('span', { className: 'sub', textContent: `Joined ${day(Math.floor(u.createdAt / DAY))} with ${u.via === 'apple' ? 'Apple' : 'Google'}, last seen ${ago(u.lastSeen, data.now)}. ${u.agreedAt ? 'Agreed to the shared AI on ' + when(u.agreedAt) : 'Has not agreed to the shared AI yet'}` })),
         u.waiting && !u.blocked && el('section', { className: 'card' }, el('ul', { className: 'alerts' }, el('li', { className: 'warn' }, icon('warn', 22), el('div', {}, el('b', { textContent: 'Waits for your OK' }), el('span', { textContent: 'They can use the app, but not the shared AI.' })), btn('Allow the AI', () => act('PATCH', P, { aiOn: null }, `${n} can use the AI`), 'main'), btn('Not Now', () => act('PATCH', P, { aiOn: false }, 'The AI stays off for them'))))),
         el('div', { className: 'tiles' }, tile('AI cost this month', money(u.micros), `of ${money(u.limits.month)}${u.bonus ? `, with ${money(u.bonus)} extra` : ''}`, meter(u.micros, u.limits.month, 'AI cost this month')), tile('AI requests today', count(u.today), `of ${count(u.limits.day)}`, meter(u.today, u.limits.day, 'AI requests today')),
           tile('Days active', m ? count(m.active.filter(d => d > data.today - 30).length) : '…', 'of the last 30'), tile('Saved on the server', m ? count(m.records) : '…', m ? `records, ${size(m.chars)}. You cannot read them here` : '')),
@@ -181,7 +194,7 @@ const PAGES = {
             card('Limits and Name', null, form),
             card('What They Use the AI For', 'Cost in the last 90 days. You never see what they ask.', m ? ranked(groups(rows, 'job', JOBS).map(g => ({ name: g.name, v: g.micros, text: `${money(g.micros)}, ${plural(g.requests, 'time')}` }))) : none('Loading…')),
             card('History', null, m ? eventList(m.events, false) : none('Loading…')))),
-        card('Delete This Account', 'Removes the account and everything it saved on the server. What is on their phone stays there. It cannot be undone.', el('div', { className: 'row' }, btn('Delete Account', async () => { if (await ask({ title: `Delete ${n}?`, text: 'The account and everything saved on the server is gone for good.', ok: 'Delete for Good', danger: true, word: 'DELETE' }) && await act('DELETE', P, null, 'The account is deleted')) go('people'); }, 'danger'))),
+        card('Copy or Delete', 'People can do both themselves in the app. This is for somebody who writes to you. Deleting removes the account and everything the server keeps about it; it cannot be undone. Only a code without a name stays for a while, so that a block, a limit and this month\'s use still count if they come back.', el('div', { className: 'row' }, btn('Save Their Data as a File', async () => { try { saveFile(`food-track-${id.slice(0, 8)}.json`, JSON.stringify(await api('GET', P + '/data'), null, 2), 'application/json'); toast('Saved'); } catch (e) { toast(e.message, true); } }), btn('Delete Account', async () => { if (await ask({ title: `Delete ${n}?`, text: 'The account and everything the server keeps about it is gone for good.', ok: 'Delete for Good', danger: true, word: 'DELETE' }) && await act('DELETE', P, null, 'The account is deleted')) go('people'); }, 'danger'))),
       ].filter(Boolean));
       if (first !== 'again') try { more = await api('GET', P); if (page && page.id === 'person/' + id) draw('again'); } catch (e) { toast(e.message, true); }
     };
@@ -200,6 +213,7 @@ const PAGES = {
         card('Budget of This Month', null, el('p', { className: 'big' }, el('b', { textContent: money(d.total.micros) }), ` of ${money(s.aiTotal)}`), meter(d.total.micros, s.aiTotal, "This month's AI budget"),
           el('p', { className: 'sub', textContent: `At this pace: ${money(f)} by ${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}. Last month: ${money(d.lastMonth.micros)}. ${people ? `Per person who used it this month: ${money(d.total.micros / people)}.` : ''}` }),
           el('p', { className: 'sub', textContent: !s.saverAt ? 'The budget saver is off.' : d.total.micros >= s.aiTotal * s.saverAt / 100 ? 'The budget saver is working: everybody gets the fast model.' : `The budget saver starts at ${money(s.aiTotal * s.saverAt / 100)}: from there everybody gets the fast model.` }),
+          el('p', { className: 'sub', textContent: (s.aiDayTotal ? `The most a single day can cost is ${money(s.aiDayTotal)}.` : 'There is no limit for a single day.') + (d.held.n ? ` ${plural(d.held.n, 'answer')} being written right now, ${money(d.held.micros)} set aside.` : '') }),
           el('div', { className: 'row' }, d.aiIsOn ? btn('Pause AI', pauseAI) : btn('Switch AI On', resumeAI, 'main'), btn('Change Limits', () => go('settings')))),
         el('div', { className: 'bar end' }, period()),
         el('div', { className: 'tiles' }, tile('Cost', money(c), versus(c, total(old, 'micros'), days)), tile('Requests', count(q), versus(q, total(old, 'requests'), days)), tile('Average request', q ? money(c / q) : money(0), q ? `${secs(total(now, 'ms') / q)} until the answer is complete` : ''), tile('Failed', share(bad, q), `${count(bad)} of ${count(q)} requests`), tile('Stopped by a limit', count(stop), 'they cost nothing')),
@@ -239,6 +253,37 @@ const PAGES = {
     draw(); return { node: [headed(card('Is Everything Working?', 'Asks the database, Claude and Google right now. It costs nothing.', checks), btn('Run a Check', e => run(e.currentTarget), 'main')), top, card('Requests per Day', 'Last 30 days.', perDayBox), card('When People Use the App', 'The last 4 weeks, on your clock.', busy)], draw };
   } },
 
+  safety: { title: 'Safety', icon: 'safety', build() {
+    const box = el('div', { className: 'stack' }); let s = null;
+    const line = (title, text, word, kind, button) => el('li', {}, el('div', {}, el('b', { textContent: title }), el('small', { textContent: text })), state(word, kind), button);
+    const sum30 = rows => total(rows, 'n'), of = (rows, d) => total(rows.filter(r => r.day === d), 'n');
+    const draw = async first => {
+      if (first !== 'again') { try { s = await api('GET', '/safety'); } catch (e) { if (!s) box.replaceChildren(none(e.message)); toast(e.message, true); return; } if (!box.isConnected) return; }
+      const d = data, set0 = d.settings, night = s.tidiedAt && Date.now() - s.tidiedAt < 2 * DAY, today = of(s.door, d.today), open = RULES.filter(r => !s.rules[r[0]]).length;
+      box.replaceChildren(
+        card('Is Everything Locked?', 'What protects the server, right now.', el('ul', { className: 'plain' },
+          line('Brakes', 'They slow down password guessing and floods, before anything is written into the database.', s.brakes ? 'On' : 'Off', s.brakes ? 'good' : 'bad'),
+          line('Your password', !sum30(s.door) ? 'Nobody typed a wrong one in 30 days.' : `At least ${plural(sum30(s.door), 'wrong try', 'wrong tries')} in 30 days, ${count(today)} today. It could be you.`, today >= 5 ? 'Look' : 'Fine', today >= 5 ? 'warn' : 'good'),
+          line('Sign-in', !sum30(s.signin) ? 'Nobody was refused in 30 days.' : `${plural(sum30(s.signin), 'try was', 'tries were')} refused in 30 days: a wrong answer from Google, a blocked person or no room.`, 'Fine', 'good'),
+          line('The most a day can cost', set0.aiDayTotal ? `${money(set0.aiDayTotal)} a day and ${money(set0.aiTotal)} a month, for everybody together.` : `Only the month has a limit: ${money(set0.aiTotal)}. One bad day could use it all.`, set0.aiDayTotal ? 'Limited' : 'No limit', set0.aiDayTotal ? 'good' : 'warn', set0.aiDayTotal ? null : btn('Set One', () => go('settings'), 'small')),
+          line('Sync', set0.syncOn ? 'Open: signed-in people can store data here, although the app cannot do it yet.' : 'Shut until the app can do it, so nobody can fill the database.', set0.syncOn ? 'Open' : 'Shut', set0.syncOn ? 'warn' : 'good', set0.syncOn ? btn('Shut It', () => set({ syncOn: false }, 'Sync is shut'), 'small') : null),
+          line('Nightly clean-up', s.tidiedAt ? `Last ran ${ago(s.tidiedAt, Date.now())}. It removes what is too old.` : 'It has not run yet. It runs every night at 03:17 UTC.', night ? 'Runs' : s.tidiedAt ? 'Stopped' : 'Not yet', night ? 'good' : s.tidiedAt ? 'bad' : 'warn'),
+          line('Websites that may talk to the server', s.origins.join(', ') || 'None', count(s.origins.length), s.origins.length ? 'good' : 'warn'))),
+        el('div', { className: 'two' },
+          card('Whose Data Is Here', null, el('div', { className: 'tiles flat' }, tile('Agreed to the shared AI', count(s.people.agreed), s.people.notAgreed ? `${count(s.people.notAgreed)} not yet, so no AI for them` : 'everybody'), tile('Not used for a year', count(s.people.unused), 'deleted by itself after two years'),
+            tile('Remembered after deleting', count(s.gone.n), s.gone.n ? `codes without a name, ${count(s.gone.blocked)} blocked` : 'nobody'))),
+          card('How Long It Is Kept', 'The privacy page promises the same.', el('ul', { className: 'plain' }, [['Accounts nobody uses', '2 years'], ['Days of use, AI use, activity', `${s.keep.counts} days`], ['Requests per hour', `${s.keep.traffic} days`], ['Signed-in devices', '180 days unused'], ['Deleted account, only a code', 'the month, or 1 year'], ['Undo of the whole database', '7 days']].map(([a, b]) => el('li', {}, el('span', { textContent: a }), el('b', { textContent: b })))))),
+        headed(card('Rules to Follow', 'Your own list, to tick off. The page cannot check these for you, and it is no legal advice.', el('div', {}, RULES.map(([id, title, text]) => toggle(title, s.rules[id] ? `${text} Done on ${when(s.rules[id])}.` : text, !!s.rules[id], async (on, i) => { i.disabled = true;
+          try { await api('PATCH', '/rules', { id, done: on }); if (on) s.rules[id] = Date.now(); else delete s.rules[id]; draw('again'); } catch (e) { i.checked = !on; i.disabled = false; toast(e.message, true); } })))), el('span', { className: 'badge' + (open ? '' : ' ok'), textContent: open ? `${open} open` : 'All done' })),
+        card('If Something Happens', null, el('ul', { className: 'plain' },
+          el('li', {}, el('div', {}, el('b', { textContent: 'The AI costs too much, or somebody misuses it' }), el('small', { textContent: 'Pause it for everybody, then look at People and block who does it.' })), d.aiIsOn ? btn('Pause AI', pauseAI, 'small') : btn('Switch AI On', resumeAI, 'small')),
+          el('li', {}, el('div', {}, el('b', { textContent: 'A phone is stolen, or sign-ins may have leaked' }), el('small', { textContent: 'Everybody signs in again. Nothing they saved is lost.' })), btn('Sign Everybody Out', signOutAll, 'small danger')),
+          el('li', {}, el('div', {}, el('b', { textContent: 'Your password or the Claude key may have leaked' }), el('small', { textContent: 'Delete the key in the Claude Console and make a new one. Change CONTROL_KEY or ANTHROPIC_API_KEY in the GitHub secrets, then run the deploy again.' }))),
+          el('li', {}, el('div', {}, el('b', { textContent: 'Data of people got out' }), el('small', { textContent: 'You have 72 hours to tell the data protection authority (in Greece: dpa.gr), and you tell the people when it can harm them. Write down what happened and when you noticed.' }))))));
+    };
+    box.append(none('Loading…')); draw(); return { node: [box], draw };
+  } },
+
   settings: { title: 'Settings', icon: 'settings', build() {
     const f = el('form', { className: 'stack' }); let dirty = false;
     const num = (name, label, max, step, hint) => el('label', {}, label, el('input', { type: 'number', name, min: 0, max, step, required: true }), hint && el('small', { textContent: hint }));
@@ -246,11 +291,11 @@ const PAGES = {
     const worst = el('p', { className: 'sub' }), save = el('div', { className: 'savebar', hidden: true }, el('span', { textContent: 'Not saved yet' }), btn('Undo', () => { dirty = false; fill(); }), el('button', { className: 'main', textContent: 'Save' }));
     f.append(
       el('div', { className: 'two' },
-        card('AI Limits', 'For everybody without a limit of their own.', num('aiDay', 'AI requests per person, per day', 100000, 1), num('aiMonth', 'AI cost per person, per month ($)', 1000, .01), num('aiTotal', 'AI budget for everybody together, per month ($)', 10000, .01, 'When it is used up, the shared AI stops until the 1st.'), worst),
+        card('AI Limits', 'For everybody without a limit of their own.', num('aiDay', 'AI requests per person, per day', 100000, 1), num('aiMonth', 'AI cost per person, per month ($)', 1000, .01), num('aiTotal', 'AI budget for everybody together, per month ($)', 10000, .01, 'When it is used up, the shared AI stops until the 1st.'), num('aiDayTotal', 'AI budget for everybody together, per day ($)', 10000, .01, 'A brake: one bad day cannot use up the month. 0 switches it off.'), worst),
         card('Saving Money', null, sw('smart', 'Smart Models', 'Off: every question goes to the fast, cheap model'), num('saverAt', 'Budget saver starts at (% of the budget)', 100, 1, 'From there on everybody gets the fast model. 0 switches it off.')),
         card('New People', null, sw('signups', 'New Accounts', 'New people can sign in'), sw('aiNeedsOk', 'Ask Me First', 'New people get the AI only after your OK'), num('maxUsers', 'Most accounts', 10000, 1)),
         card('Message to Everybody', 'Signed-in people see it once in the app.', el('label', {}, 'English', el('textarea', { name: 'notice', maxLength: 300, rows: 2 })), el('label', {}, 'Greek', el('textarea', { name: 'noticeEl', maxLength: 300, rows: 2 })))), save);
-    const FLAGS = ['smart', 'signups', 'aiNeedsOk'], WHOLE = ['aiDay', 'maxUsers', 'saverAt'], USD = ['aiMonth', 'aiTotal'], TEXT = ['notice', 'noticeEl'];
+    const FLAGS = ['smart', 'signups', 'aiNeedsOk'], WHOLE = ['aiDay', 'maxUsers', 'saverAt'], USD = ['aiMonth', 'aiTotal', 'aiDayTotal'], TEXT = ['notice', 'noticeEl'];
     const sum = () => { const e = f.elements, one = micros(e.aiMonth.value), all = micros(e.aiTotal.value), n = data.users.length; worst.textContent = `The most you can pay in a month is ${money(all)}. If all ${count(n)} people used everything they may, it would be ${money(one * n)}${one * n > all ? ', so the budget stops it first' : ''}.`; };
     const fill = () => { const e = f.elements, s = data.settings; FLAGS.forEach(k => { e[k].checked = s[k]; }); WHOLE.forEach(k => { e[k].value = s[k]; }); USD.forEach(k => { e[k].value = s[k] / 1e6; }); TEXT.forEach(k => { e[k].value = s[k]; }); save.hidden = true; sum(); };
     f.addEventListener('input', () => { dirty = true; save.hidden = false; sum(); });
@@ -262,6 +307,22 @@ const PAGES = {
       card('Emergency', 'If something goes wrong or a phone is stolen.', pause))], draw, busy: () => dirty };
   } },
 };
+// the owner's list on the Safety page; the ids are in server/src/control.js RULES
+const RULES = [
+  ['contact', 'Your Name and Address on the Privacy Page', 'People must know who to write to. They go into the app\'s settings file (PRIVACY); without them the app does not go online.'],
+  ['legal', 'Somebody Who Knows the Law Read the Privacy Page', 'It was written with care, but not by a lawyer.'],
+  ['prepaid', 'The Claude Account Is Prepaid', 'Automatic reload is off and a spend limit is set there too. Then even a stolen key cannot cost more than the credit.'],
+  ['twofactor', 'Two-Step Sign-In Everywhere', 'For GitHub, Cloudflare, Google and Claude: whoever gets into one of them gets into the server.'],
+  ['google', 'Google Knows the App', 'The sign-in screen in Google Cloud has the address of the privacy page and is published.'],
+  ['contracts', 'The Data Protection Terms of Cloudflare and Anthropic', 'Both work with people\'s data for you. Read their terms for this and keep a copy.'],
+  ['records', 'A Page About What You Do With Data', 'What is kept, why, where and for how long. The privacy page has most of it (GDPR article 30).'],
+  ['risk', 'The Risks Are Written Down', 'Health data goes to an AI: write down what could go wrong and what protects people (GDPR article 35).'],
+  ['breach', 'You Know What to Do When Data Gets Out', '72 hours to tell the authority. The steps are at the end of this page.'],
+  ['requests', 'You Answer Within a Month', 'When somebody asks for a copy, a change or to be deleted. The buttons are on the page of each person.'],
+  ['medical', 'The App Stays No Doctor', 'Never say that it finds or treats an illness: that would make it a medical device with its own rules.'],
+  ['apple', 'Sign In With Apple, Before the iPhone App', 'Apple asks for it when an app has Google sign-in.'],
+  ['stores', 'The Questions of Both App Stores', 'What data the app collects, and a web address where people can ask to be deleted (the privacy page).'],
+];
 const appName = a => { const m = /^(web|ios|android)\/(.+)$/.exec(a); return m ? { web: 'Website ', ios: 'iPhone ', android: 'Android ' }[m[1]] + m[2] : 'Unknown version'; };
 
 // ---------- moving around ----------
@@ -296,7 +357,7 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 // ---------- start ----------
 function look() { const v = kept('look'); if (v === 'light' || v === 'dark') document.documentElement.dataset.look = v; else delete document.documentElement.dataset.look; }
 async function load() {
-  data = await api('GET', '/overview?days=' + days); $('login').hidden = true; $('room').hidden = false;
+  visit(); data = await api('GET', `/overview?days=${days}&since=${since}`); keep('cost', data.month + '|' + data.total.micros); $('login').hidden = true; $('room').hidden = false;
   const n = alerts().length, em = $('nav').querySelector('em'); em.hidden = !n; em.textContent = n; em.setAttribute('aria-label', plural(n, 'thing') + ' to look at');
   $('fresh').textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   if (page) page.draw(); else go(location.hash.slice(1) || 'overview');

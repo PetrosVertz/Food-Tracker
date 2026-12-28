@@ -7,6 +7,7 @@ const ICONS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5', ai: 'M12 3l2 6 6 3-6 3-2 6-2-6-6-3 6-3z',
   activity: 'M3 12h4l3-8 4 16 3-8h4', server: 'M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', refresh: 'M20 5v5h-5M4 19v-5h5M19 10a7.5 7.5 0 0 0-13.5-2M5 14a7.5 7.5 0 0 0 13.5 2', leave: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  safety: 'M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6zM9 12l2.200 2.200L15.200 10',
   back: 'M15 5l-7 7 7 7', good: 'M5 12.5l4.5 4.5L19 7.5', bad: 'M12 4l9 16H3zM12 10v4M12 17h.01', warn: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V13M12 16h.01', next: 'M9 5l7 7-7 7',
 };
 export const icon = (name, size = 20) => svg('svg', { class: 'ic', width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, svg('path', { d: ICONS[name] }));
@@ -130,8 +131,8 @@ export function ask(o) {
   return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
 }
 /** a table as a file for Excel or Numbers. A cell that could be read as a formula is made harmless. */
+export const saveFile = (name, text, type) => { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 export function download(name, heads, rows) {
   const safe = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + [heads, ...rows].map(r => r.map(safe).join(',')).join('\n')], { type: 'text/csv' })), download: name + '.csv' });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  saveFile(name + '.csv', '\ufeff' + [heads, ...rows].map(r => r.map(safe).join(',')).join('\n'), 'text/csv');
 }
