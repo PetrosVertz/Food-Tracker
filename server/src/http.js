@@ -9,9 +9,10 @@ export const json = (body, status = 200) => new Response(typeof body === 'string
 });
 
 export async function readJson(req, maxBytes) {
-  if (+req.headers.get('content-length') > maxBytes) throw new ApiError(413, 'too_large');
-  const chunks = []; let size = 0;
-  if (req.body) for await (const c of req.body) { size += c.byteLength; if (size > maxBytes) throw new ApiError(413, 'too_large'); chunks.push(c); }
+  let chunks = [], size = 0;
+  // too large: the rest is still read (and thrown away), because hanging up in the middle can break the phone's next request
+  if (req.body) for await (const c of req.body) { size += c.byteLength; if (size > maxBytes) chunks = null; if (chunks) chunks.push(c); }
+  if (!chunks) throw new ApiError(413, 'too_large');
   let body;
   try { body = JSON.parse(await new Blob(chunks).text()); } catch { throw new ApiError(400, 'bad_json'); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'bad_json');

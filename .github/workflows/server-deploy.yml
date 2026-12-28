@@ -29,6 +29,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CONTROL_KEY: ${{ secrets.CONTROL_KEY }}
         run: |
           set -euo pipefail
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::The two Cloudflare secrets are missing. See server/README.md"; exit 1; fi
@@ -39,3 +41,7 @@ jobs:
           sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.jsonc
           npx wrangler d1 migrations apply food-track --remote
           npx wrangler deploy --var "GOOGLE_CLIENT_IDS:$GOOGLE_CLIENT_IDS" --var "APPLE_CLIENT_IDS:$APPLE_CLIENT_IDS"
+          # the two secrets go from GitHub's vault to Cloudflare's; one that is not set in GitHub is left as it is
+          for NAME in ANTHROPIC_API_KEY CONTROL_KEY; do
+            if [ -n "${!NAME}" ]; then printf '%s' "${!NAME}" | npx wrangler secret put "$NAME"; else echo "::warning::$NAME is not set in GitHub"; fi
+          done

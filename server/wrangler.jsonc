@@ -8,6 +8,9 @@
   "preview_urls": false,
   // our own error lines only; never one line per request (addresses, headers)
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  // the control room page (public/control); its data comes from src/control.js, behind the password
+  "assets": { "directory": "./public" },
+  // secrets, set by the deploy, never written here: ANTHROPIC_API_KEY (everybody's AI), CONTROL_KEY (the control room's password)
   "d1_databases": [
     // the id is filled in by .github/workflows/server-deploy.yml, which also creates the database (EU) the first time
     { "binding": "DB", "database_name": "food-track", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
@@ -17,8 +20,6 @@
     "ALLOWED_ORIGINS": "https://petrosvertz.github.io,capacitor://localhost,https://localhost",
     // sign-in is off until the client ids are set (they are public, not secrets). The deploy passes them in.
     "GOOGLE_CLIENT_IDS": "",
-    "APPLE_CLIENT_IDS": "",
-    // keeps the free plan safe: no new accounts above this number
-    "MAX_USERS": "50"
+    "APPLE_CLIENT_IDS": ""
   }
 }

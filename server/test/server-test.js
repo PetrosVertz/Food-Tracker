@@ -21,12 +21,22 @@ async function idToken(sub, claims = {}, { key = pair.privateKey, head = {} } = 
   return s + '.' + Buffer.from(await crypto.subtle.sign(RSA, key, Buffer.from(s))).toString('base64url');
 }
 let keyCalls = 0;
+// ---------- a pretend Claude ----------
+const claude = { calls: 0, last: null, usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 0, output_tokens: 500 }, fail: null };
+async function fakeClaude(req) {
+  claude.calls++; claude.last = { key: req.headers.get('x-api-key'), auth: req.headers.get('authorization'), body: await req.json() };
+  if (claude.fail) return MfResponse.json({ type: 'error', error: { type: 'x', message: claude.fail[1] } }, { status: claude.fail[0], headers: { 'retry-after': '7' } });
+  if (!claude.last.body.stream) return MfResponse.json({ content: [{ type: 'text', text: 'Γεια' }], stop_reason: 'end_turn', usage: claude.usage });
+  const { output_tokens, ...input } = claude.usage, ev = d => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`;
+  return new MfResponse(ev({ type: 'message_start', message: { usage: { ...input, output_tokens: 1 } } }) + ev({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'say "usage" ' } }) + ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens } }) + ev({ type: 'message_stop' }), { headers: { 'content-type': 'text/event-stream' } });
+}
 const src = f => ({ type: 'ESModule', path: path.join(dir, 'src', f) });
 const mf = new Miniflare(convertV4MiniflareOptions({
-  modulesRoot: path.join(dir, 'src'), modules: ['index.js', 'http.js', 'accounts.js', 'identity.js', 'sync.js'].map(src),
+  modulesRoot: path.join(dir, 'src'), modules: ['index.js', 'http.js', 'accounts.js', 'identity.js', 'sync.js', 'settings.js', 'ai.js', 'control.js'].map(src),
   compatibilityDate: '2026-12-01', d1Databases: ['DB'],
-  bindings: { ALLOWED_ORIGINS: 'https://petrosvertz.github.io,capacitor://localhost,https://localhost', GOOGLE_CLIENT_IDS: 'web-id,ios-id', APPLE_CLIENT_IDS: 'app-id', MAX_USERS: '4' },
+  bindings: { ALLOWED_ORIGINS: 'https://petrosvertz.github.io,capacitor://localhost,https://localhost', GOOGLE_CLIENT_IDS: 'web-id,ios-id', APPLE_CLIENT_IDS: 'app-id', ANTHROPIC_API_KEY: 'sk-real', CONTROL_KEY: 'a-long-control-password' },
   outboundService(req) {
+    if (req.url === 'https://api.anthropic.com/v1/messages') return fakeClaude(req);
     keyCalls++;
     return ['https://www.googleapis.com/oauth2/v3/certs', 'https://appleid.apple.com/auth/keys'].includes(req.url) ? MfResponse.json({ keys: [jwk] }) : new MfResponse('no', { status: 404 });
   },
@@ -38,8 +48,8 @@ try {
     const sql = fs.readFileSync(path.join(dir, 'migrations', f), 'utf8').replace(/--.*$/gm, '');
     for (const st of sql.split(';').map(s => s.trim()).filter(Boolean)) await db.prepare(st).run();
   }
-  const call = async (method, url, { token, body, origin } = {}) => {
-    const r = await mf.dispatchFetch('https://api.test' + url, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(origin && { origin }) }, ...(body !== undefined && { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
+  const call = async (method, url, { token, body, origin, headers } = {}) => {
+    const r = await mf.dispatchFetch('https://api.test' + url, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(origin && { origin }), ...headers }, ...(body !== undefined && { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
     const text = await r.text(); let data = null; try { data = JSON.parse(text); } catch {}
     return { status: r.status, data, text, headers: r.headers, code: data && data.error && data.error.code };
   };
@@ -78,7 +88,7 @@ try {
   ok('refused: unknown provider', (await call('POST', '/v1/auth/signin', { body: { provider: 'toString', idToken: 'x' } })).code === 'provider_off');
   ok('Google keys are remembered, not fetched each time', keyCalls <= 2, keyCalls);
   const stored = JSON.stringify([(await db.prepare('SELECT * FROM users').all()).results, (await db.prepare('SELECT * FROM identities').all()).results, (await db.prepare('SELECT * FROM sessions').all()).results]);
-  ok('no name and no usable token in the database', !stored.includes('Γιώργος') && !stored.includes(a1.data.token));
+  ok('the name is kept for the control room, the token is not', stored.includes('Γιώργος') && !stored.includes(a1.data.token));
   const A = a1.data.token, A2 = a2.data.token, B = (await signIn('friend')).data.token;
   ok('no token = signed out', (await pull(undefined)).code === 'signed_out' && (await pull('0'.repeat(64))).code === 'signed_out');
 
@@ -140,6 +150,8 @@ try {
   ok('… starts again the next day', (await push(B, [good])).status === 200);
   const twins = await Promise.all([signIn('twin'), signIn('twin')]);
   ok('two first sign-ins at once = one account', twins.every(x => x.status === 200) && twins[0].data.user.id === twins[1].data.user.id, twins.map(x => x.data));
+  const settings = v => call('PATCH', '/control/api/settings', { token: 'a-long-control-password', body: v });
+  await settings({ maxUsers: 4 });
   ok('no more accounts than the limit', (await signIn('fifth')).code === 'full' && (await signIn('petros')).status === 200);
   await db.prepare('UPDATE sessions SET expires_at = ? WHERE user_id = ?').bind(Date.now() + 864e5, a1.data.user.id).run();
   await pull(A, 0, 3);
@@ -149,6 +161,69 @@ try {
   ok('delete my account', (await call('DELETE', '/v1/me', { token: A })).status === 200 && (await pull(A, 0, 3)).code === 'signed_out');
   const left = await Promise.all(['records', 'sessions', 'identities'].map(t => db.prepare(`SELECT count(*) AS n FROM ${t} WHERE user_id = ?`).bind(a1.data.user.id).first('n')));
   ok('… leaves nothing behind, and others keep theirs', left.join() === '0,0,0' && (await pull(B)).data.changes.length > 0, left);
+  // ---------- everybody's AI ----------
+  const owner = 'a-long-control-password', room = () => call('GET', '/control/api/overview', { token: owner });
+  const friend = await db.prepare('SELECT user_id FROM identities WHERE subject = ?').bind('friend').first('user_id');
+  const ask = (o = {}, token = B) => call('POST', '/ai/v1/messages', { headers: { 'x-api-key': token, 'anthropic-version': '2023-06-01' }, body: { model: 'claude-haiku-5-5', max_tokens: 4500, messages: [{ role: 'user', content: 'hi' }], ...o } });
+  const settle = () => new Promise(r => setTimeout(r, 150));
+  const set = v => call('PATCH', '/control/api/users/' + friend, { token: owner, body: v });
+  const mine = async () => (await room()).data.users.find(u => u.id === friend);
+  let q = await ask({ system: 's', output_config: { effort: 'low' }, tools: [{ type: 'web_search_20260318', name: 'web_search' }], service_tier: 'x' });
+  ok('the AI answers through the server', q.status === 200 && q.data.content[0].text === 'Γεια', q.data);
+  ok('Claude gets the real key, never the person\'s token', claude.last.key === 'sk-real' && !JSON.stringify(claude.last).includes(B));
+  ok('only what the app needs is passed on', Object.keys(claude.last.body).sort().join() === 'max_tokens,messages,model,output_config,stream,system', claude.last.body);
+  await settle(); let u = await mine();
+  ok('counted: 1 request, $0.00037', u.today === 1 && u.requests === 1 && u.micros === 370, u);
+  q = await ask({ stream: true });
+  ok('a streamed answer arrives whole', q.status === 200 && q.headers.get('content-type') === 'text/event-stream' && q.text.includes('message_stop'));
+  await settle(); u = await mine();
+  ok('… and is counted the same', u.micros === 740 && u.today === 2, u);
+  await ask({ model: 'claude-sonnet-5-5' }); await settle(); u = await mine();
+  ok('the stronger model costs its own price', u.micros === 740 + 2000 + 200 + 5000, u.micros);
+  claude.usage = { input_tokens: 100001, output_tokens: 1000 }; await ask(); await settle();
+  ok('a very long question costs the higher price', (await mine()).micros === u.micros + 50001 + 2500, (await mine()).micros - u.micros);
+  claude.usage = { input_tokens: 1000, output_tokens: 100 };
+  let n = claude.calls;
+  ok('refused: another model', (await ask({ model: 'claude-opus-5-6' })).status === 400 && (await ask({ model: 'toString' })).status === 400);
+  ok('refused: not signed in', (await ask({}, 'x')).status === 401 && (await ask({}, '0'.repeat(64))).data.error.type === 'authentication_error');
+  await ask({ max_tokens: 9e5 }); ok('an endless answer is cut to size', claude.last.body.max_tokens === 12000);
+
+  // limits
+  n = claude.calls;
+  await set({ aiOn: false }); q = await ask(); ok('AI off for one person', q.status === 403 && q.code === 'ai_not_allowed'); await set({ aiOn: null });
+  await settings({ aiOn: false }); ok('AI off for everybody', (await ask()).code === 'ai_paused'); await settings({ aiOn: true });
+  await set({ aiMonth: 1 }); q = await ask(); ok('month limit of one person', q.status === 429 && q.code === 'ai_month_limit' && +q.headers.get('retry-after') > 0); await set({ aiMonth: null });
+  await settings({ aiTotal: 1 }); ok('month limit of everybody', (await ask()).code === 'ai_total_limit'); await settings({ aiTotal: 5e6 });
+  ok('none of these reached Claude (no cost)', claude.calls === n);
+  await set({ aiDay: (await mine()).today + 3 });
+  const rush = await Promise.all(Array.from({ length: 10 }, () => ask()));
+  ok('day limit holds with 10 requests at once', rush.filter(x => x.status === 200).length === 3 && rush.filter(x => x.code === 'ai_day_limit').length === 7 && claude.calls === n + 3, rush.map(x => x.status));
+  await set({ aiDay: null }); await settle();
+  claude.fail = [529, 'Overloaded']; q = await ask(); ok('Claude is busy: the app hears it', q.status === 529 && q.headers.get('retry-after') === '7');
+  claude.fail = [401, 'invalid x-api-key']; q = await ask(); ok('a problem with the shared key is not blamed on the person', q.status === 503 && q.code === 'ai_key'); claude.fail = null;
+  ok('allowed from the phone app', /x-api-key.*anthropic-version/.test((await call('OPTIONS', '/ai/v1/messages', { origin: 'https://localhost' })).headers.get('access-control-allow-headers')));
+
+  // ---------- control room ----------
+  ok('control room: wrong password', (await call('GET', '/control/api/overview', { token: 'nope' })).code === 'wrong_password' && (await call('GET', '/control/api/overview', { token: B })).status === 401 && (await call('GET', '/control/api/overview')).status === 401);
+  ok('… and never from another website', !(await call('GET', '/control/api/overview', { token: owner, origin: 'https://localhost' })).headers.get('access-control-allow-origin'));
+  await settle(); const o = await room(), all = JSON.stringify(o.data);
+  ok('it shows problems and changes', o.data.events.some(e => /401/.test(e.text)) && o.data.events.some(e => e.kind === 'control'), o.data.events.slice(0, 4));
+  ok('changes are written in plain words', o.data.events.some(e => e.text === 'AI cost a month → general') && o.data.events.some(e => e.text === 'General: AI → off'));
+  ok('it never shows keys, tokens or saved data', !all.includes('sk-real') && !all.includes(B) && !all.includes('ωωω') && !all.includes('token_hash'));
+  const sum = k => o.data.usage.reduce((a, x) => a + x[k], 0);
+  ok('its totals add up', sum('micros') === o.data.total.micros && sum('requests') === o.data.total.requests && sum('failed') === 2, { usage: o.data.usage, total: o.data.total });
+  const one = await call('GET', '/control/api/users/' + friend, { token: owner });
+  ok('one person: use and amount saved', one.data.usage.length === 1 && one.data.records === 1208, one.data);
+  for (const bad of [{ aiDay: -1 }, { aiDay: 1.5 }, { aiDay: '5' }, { id: 'x' }, {}, { name: '' }]) ok('refused change: ' + JSON.stringify(bad), (await set(bad)).code === 'bad_value');
+  await call('GET', '/v1/me', { token: B, headers: { 'x-app': 'ios/0.9.1' } });
+  ok('it shows app versions', (await room()).data.devices.some(d => d.app === 'ios/0.9.1'));
+  await settings({ signups: false }); ok('sign-ups closed', (await signIn('late')).code === 'full'); await settings({ signups: true });
+  await set({ blocked: true }); ok('a blocked person is refused everywhere', (await pull(B)).code === 'blocked' && (await ask()).status === 403); await set({ blocked: false });
+  ok('… and let in again', (await pull(B)).status === 200);
+  await call('POST', `/control/api/users/${friend}/signout`, { token: owner }); ok('signed out everywhere', (await pull(B)).code === 'signed_out');
+  await call('DELETE', '/control/api/users/' + friend, { token: owner });
+  const gone = await room();
+  ok('account deleted from the control room; the month total stays right', !gone.data.users.some(u => u.id === friend) && gone.data.total.micros === o.data.total.micros);
 } catch (e) { ok('the test ran to the end', false, String(e && e.stack)); }
 await mf.dispose();
 console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

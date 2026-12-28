@@ -28,7 +28,7 @@ async function findKey(provider, kid) {
   return keys.find(k => k.kid === kid) || null;
 }
 
-/** → the provider's stable id for this person. Throws when the token is not genuine, not for this app, or expired. */
+/** → { subject: the provider's stable id for this person, name: theirs, or null }. Throws when the token is not genuine, not for this app, or expired. */
 export async function verifyIdToken(env, provider, token) {
   const p = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null, ids = p ? list(env[p.ids]) : [];
   if (!ids.length) throw new ApiError(400, 'provider_off');
@@ -45,5 +45,5 @@ export async function verifyIdToken(env, provider, token) {
   if (!await crypto.subtle.verify(RSA, key, sig, new TextEncoder().encode(seg[0] + '.' + seg[1]))) throw bad();
   const now = Date.now() / 1000;
   if (!p.issuers.includes(claims.iss) || !ids.includes(claims.aud) || !(claims.exp > now - SKEW) || typeof claims.sub !== 'string' || !claims.sub) throw bad();
-  return claims.sub;
+  return { subject: claims.sub, name: typeof claims.name === 'string' && claims.name.trim().slice(0, 60) || null };
 }

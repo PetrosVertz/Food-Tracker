@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Food Track Control Room</title>
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Control Room</h1>
+  <label for="key">Password</label>
+  <input id="key" type="password" autocomplete="current-password" required>
+  <label class="check"><input id="keep" type="checkbox"> Stay signed in on this device</label>
+  <button class="main">Open</button>
+  <p id="login-msg" role="alert"></p>
+</form>
+
+<main id="room" hidden>
+  <header>
+    <h1>Control Room</h1>
+    <span id="fresh" role="status"></span>
+    <button id="refresh">Refresh</button>
+    <button id="leave">Sign Out</button>
+  </header>
+  <section id="tiles" class="tiles" aria-label="Right now"></section>
+  <section class="card">
+    <h2>AI Cost per Day</h2>
+    <p class="sub">Last 30 days, everybody together. Days are in UTC.</p>
+    <div id="chart"></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="days"></table></div></details>
+  </section>
+  <section class="card">
+    <h2>People</h2>
+    <p class="sub">Tap a person to see their use and change their limits.</p>
+    <input id="find" type="search" placeholder="Find a person" aria-label="Find a person">
+    <div class="scroll"><table id="people"></table></div>
+  </section>
+  <div class="two">
+    <section class="card">
+      <h2>General Limits</h2>
+      <p class="sub">These count for everybody without a limit of their own.</p>
+      <form id="general">
+        <label class="check"><input type="checkbox" name="aiOn"> AI is on for everybody</label>
+        <label>AI requests per person, per day <input type="number" name="aiDay" min="0" max="100000" step="1" required></label>
+        <label>AI cost per person, per month ($) <input type="number" name="aiMonth" min="0" max="1000" step="0.01" required></label>
+        <label>AI cost of everybody together, per month ($) <input type="number" name="aiTotal" min="0" max="10000" step="0.01" required></label>
+        <label class="check"><input type="checkbox" name="signups"> New people can make an account</label>
+        <label>Most accounts <input type="number" name="maxUsers" min="0" max="10000" step="1" required></label>
+        <button class="main">Save</button> <span class="msg" role="status"></span>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Server</h2>
+      <ul id="ready" class="plain"></ul>
+      <h3>Signed-In Devices</h3>
+      <ul id="devices" class="plain"></ul>
+    </section>
+  </div>
+  <section class="card">
+    <h2>What Happened</h2>
+    <p class="sub">Problems, and changes made here. The newest 50.</p>
+    <ul id="events" class="plain"></ul>
+  </section>
+</main>
+
+<dialog id="person" aria-labelledby="p-name">
+  <header><h2 id="p-name"></h2><button id="p-close">Close</button></header>
+  <p id="p-sub" class="sub"></p>
+  <div id="p-tiles" class="tiles"></div>
+  <h3>AI Requests per Day</h3>
+  <div id="p-chart"></div>
+  <form id="p-form">
+    <h3>Limits for This Person</h3>
+    <p class="sub">Leave a box empty to use the general limit.</p>
+    <label class="check"><input type="checkbox" name="aiOn"> Can use the AI</label>
+    <label>AI requests per day <input type="number" name="aiDay" min="0" max="100000" step="1"></label>
+    <label>AI cost per month ($) <input type="number" name="aiMonth" min="0" max="1000" step="0.01"></label>
+    <label>Name shown here <input name="name" maxlength="60"></label>
+    <button class="main">Save</button> <span class="msg" role="status"></span>
+  </form>
+  <h3>Account</h3>
+  <div class="row"><button id="p-block"></button><button id="p-out">Sign Out Everywhere</button><button id="p-del" class="danger">Delete Account</button></div>
+</dialog>
+<div id="tip" hidden></div>
+<script src="control.js"></script>
+</body>
+</html>
