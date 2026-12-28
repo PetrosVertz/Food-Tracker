@@ -1,21 +1,28 @@
 // Food Track server (Cloudflare Worker + D1). What it does and how to put it online: server/README.md
 import { ApiError, json, list } from './http.js';
-import { deleteAccount, me, requireUser, signIn, signOut } from './accounts.js';
+import { consent, deleteAccount, me, mine, requireUser, signIn, signOut } from './accounts.js';
 import { pull, push } from './sync.js';
 import { aiError, messages, models } from './ai.js';
 import { control } from './control.js';
-import { countTraffic, note, tidy } from './settings.js';
+import { countTraffic, note } from './settings.js';
+import { tidy } from './tidy.js';
+import { brake, seldom } from './brakes.js';
+
+const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'POST /v1/auth/signout'];   // a blocked person may still take their data and go
 
 // /v1 stays as it is for good: app-store versions on people's phones keep calling it. A breaking change becomes /v2 next to it.
-async function route(req, env, url, ctx) {
-  const at = req.method + ' ' + url.pathname;
+async function route(req, env, url, ctx, from) {
+  const at = req.method + ' ' + url.pathname, room = url.pathname.startsWith('/control/api/');
+  await brake(env, room ? 'BRAKE_DOOR' : at === 'POST /v1/auth/signin' ? 'BRAKE_SIGNIN' : 'BRAKE_ADDRESS', from);
   if (at === 'GET /v1/health') { await env.DB.prepare('SELECT seq FROM users LIMIT 1').first(); return json({ ok: true }); }
   // what the app needs before anybody is signed in. The first Google id is the website's.
   if (at === 'GET /v1/config') return json({ google: list(env.GOOGLE_CLIENT_IDS)[0] || null, ai: !!env.ANTHROPIC_API_KEY });
   if (at === 'POST /v1/auth/signin') return signIn(req, env);
-  if (url.pathname.startsWith('/control/api/')) return control(req, env, url);
+  if (room) return control(req, env, url);
   const signedIn = {
     'GET /v1/me': u => me(u, env),
+    'GET /v1/me/data': u => mine(u, env),
+    'POST /v1/me/consent': u => consent(req, u, env),
     'DELETE /v1/me': u => deleteAccount(u, env),
     'POST /v1/auth/signout': u => signOut(u, env),
     'POST /v1/sync/push': u => push(req, u, env),
@@ -24,27 +31,30 @@ async function route(req, env, url, ctx) {
     'GET /ai/v1/models': () => models(),
   };
   if (!Object.hasOwn(signedIn, at)) throw new ApiError(404, 'not_found');
-  return signedIn[at](await requireUser(req, env));
+  const u = await requireUser(req, env, FOR_BLOCKED.includes(at));
+  await brake(env, 'BRAKE_PERSON', u.id);
+  return signedIn[at](u);
 }
 
-// which line of the traffic table a request belongs to; made-up addresses, the health check and the control room itself are not counted
-const areaOf = (path, status) => path.startsWith('/control/') ? (status === 401 ? 'door' : null) : status === 404 ? null
-  : path.startsWith('/ai/') ? 'ai' : path.startsWith('/v1/sync/') ? 'sync' : path.startsWith('/v1/auth/') ? 'signin' : path === '/v1/me' ? 'account' : null;
+// which line of the traffic table a request belongs to; made-up addresses, strangers, the health check and the control room itself are not counted
+const areaOf = (path, status) => path.startsWith('/control/') ? (status === 401 ? 'door' : null) : status === 404 || (status === 401 && path !== '/v1/auth/signin') ? null
+  : path.startsWith('/ai/') ? 'ai' : path.startsWith('/v1/sync/') ? 'sync' : path.startsWith('/v1/auth/') ? 'signin' : path.startsWith('/v1/me') ? 'account' : null;
 
 export default {
   async fetch(req, env, ctx) {
-    const start = Date.now(), url = new URL(req.url), ai = url.pathname.startsWith('/ai/');
+    const start = Date.now(), url = new URL(req.url), ai = url.pathname.startsWith('/ai/'), from = req.headers.get('cf-connecting-ip');
     const origin = req.headers.get('origin'), allowed = origin && list(env.ALLOWED_ORIGINS).includes(origin);
-    let res;
+    let res, slow = false;
     if (req.method === 'OPTIONS') res = new Response(null, { status: 204 });
     else {
-      try { res = await route(req, env, url, ctx); }
+      try { res = await route(req, env, url, ctx, from); }
       catch (e) {
-        if (e instanceof ApiError) res = ai ? aiError(e.status, e.code) : json({ error: { code: e.code, ...e.extra } }, e.status);
+        slow = e instanceof ApiError && e.code === 'slow_down';   // not even counted: a flood must not write into the database
+        if (e instanceof ApiError) res = ai ? aiError(e.status, e.code, null, e.code === 'slow_down' ? 60 : 0) : json({ error: { code: e.code, ...e.extra } }, e.status);
         else { console.error('unexpected', e && e.message); ctx.waitUntil(note(env, 'error', `${req.method} ${url.pathname.replace(/[0-9a-f-]{36}/, '…')}: ${e && e.message}`)); res = json({ error: { code: 'server' } }, 500); }
       }
       const area = areaOf(url.pathname, res.status);
-      if (area) ctx.waitUntil(countTraffic(env, area, res.status, Date.now() - start));
+      if (area && !slow && (res.status < 400 || await seldom(env, from))) ctx.waitUntil(countTraffic(env, area, res.status, Date.now() - start));
     }
     res.headers.set('vary', 'Origin');
     if (allowed && !url.pathname.startsWith('/control/')) {

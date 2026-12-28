@@ -1,9 +1,11 @@
 // The control room's data and buttons (page: public/control). One password, CONTROL_KEY; it is not a user account.
 // It shows how much each person uses, never what they saved, ate, trained or asked.
 import { ApiError, json, list, readJson } from './http.js';
-import { hash, wipe } from './accounts.js';
+import { hash, mine, wipe } from './accounts.js';
 import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, saveSettings } from './settings.js';
-import { FAST } from './ai.js';
+import { countLost, FAST } from './ai.js';
+import { KEEP } from './tidy.js';
+import { BRAKES } from './brakes.js';
 
 async function requireOwner(req, env) {
   const key = String(env.CONTROL_KEY || '');
@@ -14,32 +16,54 @@ async function requireOwner(req, env) {
 
 const whole = max => v => Number.isInteger(v) && v >= 0 && v <= max, flag = v => typeof v === 'boolean', orNull = f => v => v === null || f(v);
 const text = max => v => typeof v === 'string' && v.length <= max;
-const SETTINGS = { signups: flag, maxUsers: whole(10000), aiOn: flag, aiDay: whole(100000), aiMonth: whole(1e9), aiTotal: whole(1e10),
+const SETTINGS = { signups: flag, maxUsers: whole(10000), aiOn: flag, aiDay: whole(100000), aiMonth: whole(1e9), aiTotal: whole(1e10), aiDayTotal: whole(1e10), syncOn: flag,
   pausedUntil: whole(4e12), aiNeedsOk: flag, smart: flag, saverAt: whole(100), notice: text(300), noticeEl: text(300) };
 const PERSON = { name: orNull(v => typeof v === 'string' && v.trim().length > 0 && v.length <= 60), memo: orNull(text(500)), blocked: flag, aiOn: orNull(flag), aiDay: orNull(whole(100000)), aiMonth: orNull(whole(1e9)) };
-const COLUMN = { name: 'name', memo: 'memo', blocked: 'blocked', aiOn: 'ai_on', aiDay: 'ai_day', aiMonth: 'ai_month' };
+const COLUMN = { name: 'name', memo: 'memo', blocked: 'blocked', aiOn: 'ai_on', aiDay: 'ai_day', aiMonth: 'ai_month', waiting: 'waiting' };
 async function changes(req, rules) {
   const { body } = await readJson(req, 4096), keys = Object.keys(body);
   if (!keys.length || !keys.every(k => Object.hasOwn(rules, k) && rules[k](body[k]))) throw new ApiError(400, 'bad_value');
   return body;
 }
 // what really changed, in plain words, for the Activity list
-const LABEL = { signups: 'new accounts', maxUsers: 'most accounts', aiOn: 'AI', aiDay: 'AI requests a day', aiMonth: 'AI cost a month', aiTotal: 'AI cost a month, everybody', name: 'name', blocked: 'blocked', memo: 'your note',
+const LABEL = { signups: 'new accounts', maxUsers: 'most accounts', aiOn: 'AI', aiDay: 'AI requests a day', aiMonth: 'AI cost a month', aiTotal: 'AI cost a month, everybody', aiDayTotal: 'AI cost a day, everybody', syncOn: 'sync', name: 'name', blocked: 'blocked', memo: 'your note',
   pausedUntil: 'AI pause', aiNeedsOk: 'new people wait for your OK', smart: 'smart AI models', saverAt: 'budget saver', notice: 'message to everybody', noticeEl: 'message in Greek' };
 const usd = v => '$' + (v / 1e6).toFixed(2);
-const say = (k, v) => k === 'memo' ? (v ? 'changed' : 'removed') : k === 'notice' || k === 'noticeEl' ? (v ? `"${v.slice(0, 80)}"` : 'removed') : v === null ? 'general' : k === 'aiMonth' || k === 'aiTotal' ? usd(v)
+const say = (k, v) => k === 'memo' ? (v ? 'changed' : 'removed') : k === 'notice' || k === 'noticeEl' ? (v ? `"${v.slice(0, 80)}"` : 'removed') : v === null ? 'general' : k === 'aiDayTotal' && !v ? 'no limit' : k === 'aiMonth' || k === 'aiTotal' || k === 'aiDayTotal' ? usd(v)
   : k === 'pausedUntil' ? (v > Date.now() ? 'until ' + new Date(v).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'ended') : k === 'saverAt' ? (v ? `from ${v}%` : 'off')
   : k === 'blocked' || k === 'aiNeedsOk' ? (v ? 'yes' : 'no') : typeof v === 'boolean' ? (v ? 'on' : 'off') : v;
-const words = (now, old) => Object.keys(now).filter(k => now[k] !== old[k]).map(k => `${LABEL[k]} → ${say(k, now[k])}`).join(', ');
+const words = (now, old) => Object.keys(now).filter(k => LABEL[k] && now[k] !== old[k]).map(k => `${LABEL[k]} → ${say(k, now[k])}`).join(', ');
+
+// a change, noted in plain words together with what is needed to take it back
+const personNow = u => ({ name: u.name, memo: u.memo, blocked: !!u.blocked, aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month, waiting: !!u.waiting });
+const some = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k]]));
+async function change(env, u, c, before = '') {
+  const db = env.DB, old = u ? personNow(u) : await getSettings(db), keys = Object.keys(c).filter(k => c[k] !== old[k]);
+  if (!keys.length) return;
+  if (u) await db.prepare(`UPDATE users SET ${keys.map(k => COLUMN[k] + ' = ?').join(', ')} WHERE id = ?`).bind(...keys.map(k => typeof c[k] === 'boolean' ? +c[k] : c[k]), u.id).run();
+  else await saveSettings(db, { ...old, ...c }).run();
+  const said = u && u.waiting && c.waiting === false && c.aiOn !== false ? 'You said OK to the AI' : words(some(c, keys), old);
+  await note(env, 'control', before + (u ? '' : 'General: ') + said, u ? u.id : null, { was: some(old, keys), now: some(c, keys) });
+}
+async function undo(env, id) {
+  const e = await env.DB.prepare("SELECT * FROM events WHERE id = ? AND kind = 'control' AND undo IS NOT NULL").bind(id).first(); if (!e) throw new ApiError(404, 'no_undo');
+  const { was, now } = JSON.parse(e.undo), u = e.user_id ? await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(e.user_id).first() : null; if (e.user_id && !u) throw new ApiError(404, 'no_user');
+  const old = u ? personNow(u) : await getSettings(env.DB);
+  if (Object.keys(now).some(k => old[k] !== now[k])) throw new ApiError(409, 'changed_since');   // only the last change of a thing can be taken back
+  await change(env, u, was, 'Undone. '); await env.DB.prepare('UPDATE events SET undo = NULL WHERE id = ?').bind(id).run();
+  return json({ ok: true });
+}
 
 const ready = env => ({ ai: !!env.ANTHROPIC_API_KEY, google: list(env.GOOGLE_CLIENT_IDS).length > 0, apple: list(env.APPLE_CLIENT_IDS).length > 0 });
-const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, u.name FROM events e LEFT JOIN users u ON u.id = e.user_id';
+const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, u.name, e.undo IS NOT NULL AS undo FROM events e LEFT JOIN users u ON u.id = e.user_id';
 
 // Everything the pages need in one go. days: the period on screen; twice as many are sent, to compare with the period before.
-async function overview(env, days) {
+// since: the owner's last visit, for "Since Your Last Visit".
+async function overview(env, days, since) {
+  await countLost(env);
   const db = env.DB, today = dayNo(), now = Date.now(), set = await getSettings(db), from = today - 2 * days;
   const last = new Date(now); last.setUTCDate(0);
-  const [users, usage, months, events, devices, active, traffic, problems] = await db.batch([
+  const [users, usage, months, events, devices, active, traffic, problems, held, news] = await db.batch([
     db.prepare(`SELECT u.*, CASE WHEN u.ai_used_day = ?1 THEN u.ai_used ELSE 0 END AS today,
       (SELECT group_concat(provider) FROM identities i WHERE i.user_id = u.id) AS via, coalesce(m.requests, 0) AS requests, coalesce(m.micros, 0) AS micros
       FROM users u LEFT JOIN ai_month m ON m.month = ?2 AND m.user_id = u.id ORDER BY micros DESC, u.last_seen DESC LIMIT 1000`).bind(today, monthOf()),
@@ -50,14 +74,16 @@ async function overview(env, days) {
     db.prepare('SELECT day, count(*) AS n FROM active_days WHERE day > ? GROUP BY day').bind(from),
     db.prepare('SELECT area, sum(requests) AS requests, sum(refused) AS refused, sum(errors) AS errors, sum(ms) AS ms FROM traffic WHERE day = ? GROUP BY area').bind(today),
     db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'error' AND at > ?").bind(now - 864e5),
+    db.prepare('SELECT count(*) AS n, coalesce(sum(micros), 0) AS micros FROM ai_holds'),
+    db.prepare("SELECT kind, count(*) AS n FROM events WHERE at > ? AND kind != 'control' GROUP BY kind").bind(since || now),
   ]);
   const of = m => { const r = months.results.find(x => x.month === m); return { requests: r ? r.requests : 0, micros: r ? r.micros : 0 }; };
   return json({
     now, today, days, month: monthOf(), settings: set, aiIsOn: aiIsOn(set), fastModel: FAST, ready: ready(env),
     dbBytes: (users.meta && users.meta.size_after) || 0, problems: problems.results[0].n,
-    total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
+    held: held.results[0], news: news.results, total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
     usage: usage.results, active: active.results, traffic: traffic.results, events: events.results, devices: devices.results,
-    users: users.results.map(u => ({ id: u.id, name: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
+    users: users.results.map(u => ({ id: u.id, name: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
       own: { aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month }, limits: limitsOf(u, set) })),
   });
 }
@@ -90,6 +116,27 @@ async function events(env, q) {
   return json({ events: r.results.slice(0, 50), more: r.results.length > 50 });
 }
 
+// The Safety page: is every brake in place, does somebody try things, and the owner's own list of rules to follow (ticks only; the texts are in the page)
+const RULES = ['contact', 'legal', 'prepaid', 'twofactor', 'google', 'contracts', 'records', 'breach', 'risk', 'requests', 'apple', 'stores', 'medical'];
+const rulesOf = async db => JSON.parse(await db.prepare("SELECT value FROM settings WHERE key = 'rules'").first('value') || '{}');
+async function safety(env) {
+  const db = env.DB, now = Date.now(), today = dayNo();
+  const [door, slow, people, gone, tidied] = await db.batch([
+    db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'door' AND day > ? GROUP BY day").bind(today - 30),
+    db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'signin' AND day > ? GROUP BY day").bind(today - 30),
+    db.prepare('SELECT count(agreed_at) AS agreed, count(*) - count(agreed_at) AS notAgreed, coalesce(sum(max(last_seen, created_at) < ?), 0) AS unused FROM users').bind(now - 365 * 864e5),
+    db.prepare('SELECT count(*) AS n, coalesce(sum(blocked), 0) AS blocked FROM gone'), db.prepare("SELECT value FROM settings WHERE key = 'tidy'"),
+  ]);
+  return json({ door: door.results, signin: slow.results, people: people.results[0], gone: gone.results[0], tidiedAt: +(tidied.results[0] || {}).value || 0, keep: KEEP, origins: list(env.ALLOWED_ORIGINS),
+    brakes: BRAKES.every(k => !!env[k]), rules: Object.fromEntries(Object.entries(await rulesOf(db)).filter(([k]) => RULES.includes(k)).map(([k, at]) => [k, at])) });
+}
+async function tick(req, env) {
+  const { body } = await readJson(req, 1024); if (!RULES.includes(body.id) || typeof body.done !== 'boolean') throw new ApiError(400, 'bad_value');
+  const now = { ...await rulesOf(env.DB), [body.id]: Date.now() }; if (!body.done) delete now[body.id];
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rules', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(now)).run();
+  return json({ ok: true });
+}
+
 // "Run a Check": asks everything the server depends on whether it works right now. None of it costs money.
 async function check(env) {
   const timed = async (id, f) => { const t = Date.now(); try { const said = await f(); return { id, ok: true, ms: Date.now() - t, said: said || null }; } catch (e) { return { id, ok: false, ms: Date.now() - t, said: String((e && e.message) || e).slice(0, 200) }; } };
@@ -105,22 +152,23 @@ async function check(env) {
 export async function control(req, env, url) {
   await requireOwner(req, env);
   const db = env.DB, path = url.pathname.slice('/control/api'.length), at = req.method + ' ' + path;
-  if (at === 'GET /overview') return overview(env, [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30);
+  if (at === 'GET /overview') return overview(env, [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, +url.searchParams.get('since') || 0);
   if (at === 'GET /traffic') return traffic(env);
   if (at === 'GET /events') return events(env, url.searchParams);
+  if (at === 'GET /safety') return safety(env);
+  if (at === 'PATCH /rules') return tick(req, env);
   if (at === 'POST /check') return check(env);
+  const back = /^POST \/events\/(\d{1,15})\/undo$/.exec(at); if (back) return undo(env, +back[1]);
   if (at === 'POST /signout-all') { await db.prepare('DELETE FROM sessions').run(); await note(env, 'control', 'Everybody was signed out'); return json({ ok: true }); }
   if (at === 'PATCH /settings') {
-    const c = await changes(req, SETTINGS);
-    const old = await getSettings(db), said = words(c, old);
-    await saveSettings(db, { ...old, ...c }).run(); if (said) await note(env, 'control', 'General: ' + said);
-    return json({ ok: true });
+    await change(env, null, await changes(req, SETTINGS)); return json({ ok: true });
   }
-  const m = /^\/users\/([0-9a-f-]{36})(\/signout|\/extra)?$/.exec(path);
+  const m = /^\/users\/([0-9a-f-]{36})(\/signout|\/extra|\/data)?$/.exec(path);
   if (!m) throw new ApiError(404, 'not_found');
   const id = m[1];
   const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
   if (!u) throw new ApiError(404, 'no_user');
+  if (m[2] === '/data' && req.method === 'GET') { await note(env, 'control', 'You saved a copy of what the server keeps about them', id); return mine(u, env); }   // for somebody who asks by mail
   if (m[2] && req.method !== 'POST') throw new ApiError(404, 'not_found');
   if (m[2] === '/signout') {   // one device (its id from the person page), or all of them
     const { body } = await readJson(req, 1024);
@@ -134,12 +182,9 @@ export async function control(req, env, url) {
     await note(env, 'control', [c.today && 'Got a fresh day of AI requests', c.bonus && `Got ${usd(c.bonus)} more for this month`].filter(Boolean).join(', '), id);
   } else if (req.method === 'GET') return person(env, id);
   else if (req.method === 'PATCH') {
-    const c = await changes(req, PERSON), keys = Object.keys(c);
-    const answered = 'aiOn' in c && u.waiting;   // yes or no: they no longer wait
-    await db.prepare(`UPDATE users SET ${keys.map(k => COLUMN[k] + ' = ?').join(', ')}${answered ? ', waiting = 0' : ''} WHERE id = ?`).bind(...keys.map(k => typeof c[k] === 'boolean' ? +c[k] : typeof c[k] === 'string' ? c[k].trim() : c[k]), id).run();
-    const said = words(c, { name: u.name, memo: u.memo, blocked: !!u.blocked, aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month });
-    if (answered && c.aiOn !== false) await note(env, 'control', 'You said OK to the AI', id); else if (said) await note(env, 'control', said, id);
-  } else if (req.method === 'DELETE') { await wipe({ id }, env); await note(env, 'control', 'An account was deleted'); }
+    const c = await changes(req, PERSON); for (const k of ['name', 'memo']) if (typeof c[k] === 'string') c[k] = c[k].trim();
+    await change(env, u, 'aiOn' in c && u.waiting ? { ...c, waiting: false } : c);   // yes or no: they no longer wait
+  } else if (req.method === 'DELETE') { await wipe(id, env); await note(env, 'control', 'An account was deleted'); }
   else throw new ApiError(404, 'not_found');
   return json({ ok: true });
 }

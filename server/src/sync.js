@@ -1,13 +1,25 @@
 // Sync: a device pushes the records it changed and pulls what other devices changed. Record names, keys and change times
 // are the ones Store already keeps in ft.sync.v1 (js/platform/store.js). The newer change of a record wins; a delete is a change too.
 import { ApiError, json, readJson } from './http.js';
+import { getSettings } from './settings.js';
 
 // = the names marked "synced" in Store (the test compares the two lists). Phone-only data (keys, chats, settings) is refused.
 export const NAMES = new Set(['foods', 'meals', 'supps', 'suppLog', 'fridge', 'groc', 'dayLog', 'days', 'targets', 'plans', 'weights', 'sleepLog', 'profile',
   'exCustom', 'tpls', 'gymPlan', 'sessions', 'active', 'comeback', 'exGear', 'combos', 'logPhr', 'foodFix', 'streak']);
 export const MAX_CHANGES = 500, MAX_BYTES = 512 * 1024;            // one push
 export const DAY_CHANGES = 20000, DAY_BYTES = 20 * 1024 * 1024;   // one account, one UTC day (the free plan is shared by everybody)
+export const MAX_STORED = 8 * 1024 * 1024;   // one account in all: a phone cannot hold more either (about 5 MB), and 50 accounts fit into the free 500 MB
 const PAGE_ROWS = 500, PAGE_CHARS = 1024 * 1024;
+
+// shut until the app has its own consent for it (settings.js syncOn)
+const mustBeOn = async env => { if (!(await getSettings(env.DB)).syncOn) throw new ApiError(403, 'sync_off'); };
+// room for `size` more bytes? The running number only grows, so it is counted again when it comes near the end. → the number to go on with
+async function roomFor(user, size, env) {
+  if (user.stored + size <= MAX_STORED) return user.stored;
+  const real = await env.DB.prepare('SELECT coalesce(sum(length(CAST(value AS BLOB)) + length(CAST(key AS BLOB)) + 60), 0) AS n FROM records WHERE user_id = ?').bind(user.id).first('n');
+  if (real + size > MAX_STORED) throw new ApiError(413, 'store_full');
+  return real;
+}
 
 // An older app version must not write into, or read, data of a newer shape. Phone apps update later than the website, so this will happen.
 function checkSchema(user, schema) {
@@ -17,6 +29,7 @@ function checkSchema(user, schema) {
 
 // POST /v1/sync/push  { schema, changes: [{ name, key, at, value } | { name, key, at, deleted: true }] }
 export async function push(req, user, env) {
+  await mustBeOn(env);
   const { body, size } = await readJson(req, MAX_BYTES), now = Date.now(), today = Math.floor(now / 864e5);
   checkSchema(user, body.schema);
   const list = body.changes;
@@ -30,6 +43,7 @@ export async function push(req, user, env) {
   });
   const same = user.day === today;
   if ((same ? user.day_changes : 0) + rows.length > DAY_CHANGES || (same ? user.day_bytes : 0) + size > DAY_BYTES) throw new ApiError(429, 'daily_limit');
+  const stored = await roomFor(user, size, env);
   // one transaction: number the changes, keep the newer ones, move the counters
   const done = await env.DB.batch([
     env.DB.prepare(`INSERT INTO records (user_id, name, key, value, updated_at, seq)
@@ -38,14 +52,15 @@ export async function push(req, user, env) {
       ON CONFLICT (user_id, name, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, seq = excluded.seq
       WHERE excluded.updated_at > records.updated_at`).bind(JSON.stringify(rows), user.id),
     env.DB.prepare(`UPDATE users SET seq = seq + ?1, schema = max(schema, ?2),
-      day_changes = CASE WHEN day = ?3 THEN day_changes ELSE 0 END + ?1, day_bytes = CASE WHEN day = ?3 THEN day_bytes ELSE 0 END + ?4, day = ?3
-      WHERE id = ?5 RETURNING seq`).bind(rows.length, body.schema, today, size, user.id),
+      day_changes = CASE WHEN day = ?3 THEN day_changes ELSE 0 END + ?1, day_bytes = CASE WHEN day = ?3 THEN day_bytes ELSE 0 END + ?4, day = ?3,
+      stored = stored - ?6 + ?4 WHERE id = ?5 RETURNING seq`).bind(rows.length, body.schema, today, size, user.id, user.stored - stored),
   ]);
   return json({ seq: done[1].results[0].seq });
 }
 
 // GET /v1/sync/pull?since=<next of the last pull, 0 = everything>&schema=<Store.SCHEMA>  → { changes, next, more }
 export async function pull(url, user, env) {
+  await mustBeOn(env);
   const num = k => /^\d{1,15}$/.test(url.searchParams.get(k) || '') ? +url.searchParams.get(k) : NaN;
   const since = num('since');
   checkSchema(user, num('schema'));

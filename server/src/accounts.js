@@ -5,6 +5,10 @@ import { verifyIdToken } from './identity.js';
 import { aiIsOn, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
 
 const LIFE = 180 * 864e5;   // a device that is used stays signed in; one unused for 180 days is signed out
+const DECIDED = 365 * 864e5;   // how long a block or a limit outlives a deleted account
+// The version of the shared AI's consent text (js/data/strings.js shC1 …). When the text changes in meaning: +1 here and AI_TEXT in
+// js/platform/server.js, and everybody is asked again.
+export const CONSENT = 1;
 
 // the app may say what it is (header x-app: web/0.8.2, ios/0.9, android/0.9); anything else is ignored
 const appOf = req => (/^(web|ios|android)\/[\w.-]{1,24}$/.exec(req.headers.get('x-app') || '') || [null])[0];
@@ -22,16 +26,22 @@ export async function signIn(req, env) {
   const now = Date.now();
   let id = await find(), isNew = false;
   if (!id) {
+    // somebody who deleted their account and comes back: a block, their limits and this month's use still count (wipe)
+    const who = await printOf(body.provider, subject), was = await db.prepare('SELECT * FROM gone WHERE who = ? AND until > ?').bind(who, now).first();
+    if (was && was.blocked) throw new ApiError(403, 'blocked');
     const set = await getSettings(db);
     if (!set.signups || await db.prepare('SELECT count(*) AS n FROM users').first('n') >= set.maxUsers) throw new ApiError(403, 'full');
-    const fresh = crypto.randomUUID();
+    const fresh = crypto.randomUUID(), off = !!was && was.ai_on === 0, wait = set.aiNeedsOk && !off;
     try {
       await db.batch([
-        db.prepare('INSERT INTO users (id, created_at, name, ai_on, waiting) VALUES (?, ?, ?, ?, ?)').bind(fresh, now, name, set.aiNeedsOk ? 0 : null, set.aiNeedsOk ? 1 : 0),
+        db.prepare('INSERT INTO users (id, created_at, name, ai_on, waiting, ai_day, ai_month, ai_used_day, ai_used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(fresh, now, name, wait || off ? 0 : null, wait ? 1 : 0, was ? was.ai_day : null, was ? was.ai_month : null, was ? was.used_day : 0, was ? was.used : 0),
         db.prepare('INSERT INTO identities (provider, subject, user_id) VALUES (?, ?, ?)').bind(body.provider, subject, fresh),
+        ...(was && was.month === monthOf() ? [db.prepare('INSERT INTO ai_month (month, user_id, requests, micros) VALUES (?, ?, ?, ?)').bind(was.month, fresh, was.requests, was.micros)] : []),
+        db.prepare('DELETE FROM gone WHERE who = ?').bind(who),
       ]);
       id = fresh; isNew = true;
-      await note(env, 'person', `Joined with ${body.provider === 'apple' ? 'Apple' : 'Google'}` + (set.aiNeedsOk ? ', waits for your OK for the AI' : ''), id);
+      await note(env, 'person', `Joined with ${body.provider === 'apple' ? 'Apple' : 'Google'}` + (wait ? ', waits for your OK for the AI' : off || (was && (was.ai_day != null || was.ai_month != null)) ? ', was here before: your limits for them count again' : ''), id);
     } catch (e) { id = await find(); if (!id) throw e; }   // two devices signed up in the same moment: use the first one's account
   }
   const token = newToken(), expiresAt = now + LIFE;
@@ -42,15 +52,15 @@ export async function signIn(req, env) {
   return json({ token, expiresAt, isNew, user: { id, provider: body.provider, name } });
 }
 
-/** → the signed-in user's row + `session` (the token's fingerprint), or 401 */
-export async function requireUser(req, env) {
+/** → the signed-in user's row + `session` (the token's fingerprint), or 401. evenBlocked: for what the law gives a blocked person too */
+export async function requireUser(req, env, evenBlocked) {
   // the AI address is called by the app's Claude connection, which sends its key as x-api-key: there the key is this same token
   const m = /^(?:Bearer )?([0-9a-f]{64})$/.exec(req.headers.get('authorization') || req.headers.get('x-api-key') || '');
   if (!m) throw new ApiError(401, 'signed_out');
   const db = env.DB, session = await hash(m[1]), now = Date.now(), app = appOf(req);
   const u = await db.prepare('SELECT u.*, s.expires_at, s.app, s.used_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(session, now).first();
   if (!u) throw new ApiError(401, 'signed_out');
-  if (u.blocked) throw new ApiError(403, 'blocked');
+  if (u.blocked && !evenBlocked) throw new ApiError(403, 'blocked');
   const todo = [];
   if (u.used_at < now - 3600e3 || u.expires_at < now + LIFE / 2 || (app && app !== u.app)) todo.push(db.prepare('UPDATE sessions SET expires_at = ?, used_at = ?, app = coalesce(?, app) WHERE token_hash = ?').bind(now + LIFE, now, app, session));
   if (dayNo(u.last_seen) < dayNo(now)) todo.push(db.prepare('INSERT OR IGNORE INTO active_days (user_id, day) VALUES (?, ?)').bind(u.id, dayNo(now)));
@@ -64,7 +74,7 @@ export async function me(user, env) {
   const set = await getSettings(env.DB), lim = limitsOf(user, set);
   const micros = await env.DB.prepare('SELECT micros FROM ai_month WHERE month = ? AND user_id = ?').bind(monthOf(), user.id).first('micros');
   return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, seq: user.seq,
-    ai: { ready: !!env.ANTHROPIC_API_KEY && aiIsOn(set), on: lim.on, waiting: !!user.waiting, today: user.ai_used_day === dayNo() ? user.ai_used : 0, day: lim.day, month: lim.month > 0 ? Math.min(1, (micros || 0) / lim.month) : 1 },
+    ai: { ready: !!env.ANTHROPIC_API_KEY && aiIsOn(set), on: lim.on, waiting: !!user.waiting, agreed: user.agreed_to === CONSENT, today: user.ai_used_day === dayNo() ? user.ai_used : 0, day: lim.day, month: lim.month > 0 ? Math.min(1, (micros || 0) / lim.month) : 1 },
     notice: set.notice || set.noticeEl ? { en: set.notice || set.noticeEl, el: set.noticeEl || set.notice } : null });
 }
 
@@ -73,12 +83,56 @@ export async function signOut(user, env) {
   return json({ ok: true });
 }
 
-/** Delete My Account: everything, at once (the app stores require this inside the app). */
-export async function deleteAccount(user, env) {
-  await wipe(user, env); await note(env, 'person', 'Somebody deleted their own account');
+/** the person's yes to the shared AI (their health data goes to Anthropic), or taking it back. Kept with its time, so it can be shown later */
+export async function consent(req, user, env) {
+  const { body } = await readJson(req, 1024), yes = body.yes === true;
+  if (!yes && body.yes !== false) throw new ApiError(400, 'bad_value');
+  if (yes && body.adult !== true) throw new ApiError(400, 'bad_value');
+  if (yes && body.text !== CONSENT) throw new ApiError(409, 'update_app');   // the phone showed another text than the one in force
+  await env.DB.prepare('UPDATE users SET agreed_at = ?, agreed_to = ? WHERE id = ?').bind(yes ? Date.now() : null, yes ? CONSENT : null, user.id).run();
+  if (yes !== (user.agreed_to === CONSENT)) await note(env, 'person', yes ? `Agreed to the shared AI, 18 or older (text ${CONSENT})` : 'Took back the yes to the shared AI', user.id);
   return json({ ok: true });
 }
-export async function wipe(user, env) {
-  await env.DB.batch(['records', 'sessions', 'identities', 'active_days', 'ai_usage', 'ai_month', 'events'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user.id))
-    .concat(env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id)));
+
+const day = d => new Date(d * 864e5).toISOString().slice(0, 10), time = t => t ? new Date(t).toISOString() : null, dollars = m => m == null ? null : m / 1e6;
+/** Get My Data: everything the server holds about this person, in words */
+export async function mine(user, env) {
+  const db = env.DB, id = user.id, all = (sql) => db.prepare(sql).bind(id);
+  const [who, devices, days, use, months, events, records] = (await db.batch([
+    all('SELECT provider, subject FROM identities WHERE user_id = ?'), all('SELECT app, created_at, used_at, expires_at FROM sessions WHERE user_id = ? ORDER BY created_at'), all('SELECT day FROM active_days WHERE user_id = ? ORDER BY day'),
+    all('SELECT * FROM ai_usage WHERE user_id = ? ORDER BY day'), all('SELECT month, requests, micros FROM ai_month WHERE user_id = ? ORDER BY month'), all('SELECT at, text FROM events WHERE user_id = ? ORDER BY id'), all('SELECT count(*) AS n FROM records WHERE user_id = ?'),
+  ])).map(r => r.results);
+  return json(JSON.stringify({
+    about: 'Everything the Food Track server keeps about you. What the app saves on your phone is not here: Settings, Your Data, Download.', made: time(Date.now()),
+    account: { id, name: user.name, created: time(user.created_at), lastUsed: time(user.last_seen), blocked: !!user.blocked, noteByTheOwner: user.memo, signInWith: who.map(w => ({ provider: w.provider, theirIdForYou: w.subject })) },
+    sharedAI: { agreed: time(user.agreed_at), agreedToText: user.agreed_to, allowed: user.ai_on == null ? 'general setting' : !!user.ai_on, waitsForTheOwner: !!user.waiting, ownLimitPerDay: user.ai_day, ownLimitPerMonthInDollars: dollars(user.ai_month),
+      months: months.map(m => ({ month: m.month, requests: m.requests, dollars: dollars(m.micros) })),
+      days: use.map(u => ({ day: day(u.day), model: u.model, helper: u.job, requests: u.requests, failed: u.failed, stoppedByALimit: u.refused, tokensIn: u.tok_in, tokensOut: u.tok_out, dollars: dollars(u.micros) })) },
+    devices: devices.map(d => ({ app: d.app, signedIn: time(d.created_at), lastUsed: time(d.used_at), signedInUntil: time(d.expires_at) })), daysYouUsedTheApp: days.map(d => day(d.day)),
+    history: events.map(e => ({ at: time(e.at), what: e.text })), syncedRecords: records[0].n,
+  }, null, 2));
+}
+
+/** Delete My Account: everything, at once (the app stores require this inside the app). */
+export async function deleteAccount(user, env) {
+  await wipe(user.id, env); await note(env, 'person', 'Somebody deleted their own account');
+  return json({ ok: true });
+}
+
+// a fingerprint of the sign-in: enough to know somebody who comes back, not who they are
+const printOf = (provider, subject) => hash('gone:' + provider + ':' + subject);
+/** Removes an account. If it was limited or used the AI this month, only that stays, under a fingerprint: deleting must not be a way around a limit. */
+export async function wipe(id, env) {
+  const db = env.DB, month = monthOf(), next = new Date(); next.setUTCMonth(next.getUTCMonth() + 1, 1); next.setUTCHours(0, 0, 0, 0);
+  const [us, ids, use, held] = (await db.batch([db.prepare('SELECT * FROM users WHERE id = ?').bind(id), db.prepare('SELECT provider, subject FROM identities WHERE user_id = ?').bind(id),
+    db.prepare('SELECT requests, micros FROM ai_month WHERE month = ? AND user_id = ?').bind(month, id), db.prepare('SELECT count(*) AS requests, coalesce(sum(micros), 0) AS micros FROM ai_holds WHERE month = ? AND user_id = ?').bind(month, id)])).map(r => r.results);
+  const u = us[0], used = { requests: (use[0] ? use[0].requests : 0) + held[0].requests, micros: (use[0] ? use[0].micros : 0) + held[0].micros };   // questions still running count with the most they can cost
+  const off = u && u.ai_on === 0 && !u.waiting, decided = u && (u.blocked || off || u.ai_day != null || u.ai_month != null), keep = u && (decided || used.requests) ? ids : [];
+  const prints = await Promise.all(keep.map(i => printOf(i.provider, i.subject)));
+  await db.batch([
+    ...prints.map(p => db.prepare('INSERT OR REPLACE INTO gone (who, until, month, requests, micros, used_day, used, blocked, ai_on, ai_day, ai_month) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(p, decided ? Date.now() + DECIDED : +next, month, used.requests, used.micros, u.ai_used_day, u.ai_used, u.blocked, off ? 0 : null, u.ai_day, u.ai_month)),
+    ...['records', 'sessions', 'identities', 'active_days', 'ai_usage', 'ai_month', 'events'].map(t => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(id),
+  ]);
 }

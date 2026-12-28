@@ -20,7 +20,10 @@ CREATE TABLE users (
   ai_bonus       INTEGER NOT NULL DEFAULT 0,   -- extra allowance given in the control room, millionths of a dollar...
   ai_bonus_month TEXT,                         -- ...for this month only
   waiting     INTEGER NOT NULL DEFAULT 0,      -- 1 = new here, and waits for the owner's OK for the AI
-  memo        TEXT                             -- the owner's own note about this person
+  memo        TEXT,                            -- the owner's own note about this person
+  agreed_at   INTEGER,                         -- when they said yes to the shared AI (health data goes to Anthropic); NULL = not, or taken back
+  agreed_to   INTEGER,                         -- ...and to which version of the text (src/accounts.js CONSENT)
+  stored      INTEGER NOT NULL DEFAULT 0       -- bytes of synced records: may be too high, never too low (src/sync.js)
 );
 
 -- how a person signs in. Never an email: only the provider's own id for them.
@@ -88,6 +91,30 @@ CREATE TABLE ai_days (
   PRIMARY KEY (day, model, job)
 ) WITHOUT ROWID;
 
+-- a question that is being answered right now, with the most it can cost. It counts against every limit until the real cost is known
+-- (src/ai.js); then the row goes. No REFERENCES: it must outlive an account that is deleted in the middle of an answer.
+CREATE TABLE ai_holds (
+  id      TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  month   TEXT NOT NULL,
+  day     INTEGER NOT NULL,
+  model   TEXT NOT NULL,
+  job     TEXT NOT NULL,
+  micros  INTEGER NOT NULL,         -- the most it can cost
+  seen    INTEGER,                  -- what it has cost so far, noted while a long answer runs
+  at      INTEGER NOT NULL
+) WITHOUT ROWID;
+
+-- What stays for a while when an account is deleted, so that deleting it does not undo a limit or a block: a fingerprint of the sign-in,
+-- this month's AI use and what the owner had decided. Used if the same person comes back; gone after "until" (src/accounts.js).
+CREATE TABLE gone (
+  who      TEXT PRIMARY KEY,
+  until    INTEGER NOT NULL,
+  month    TEXT NOT NULL, requests INTEGER NOT NULL, micros INTEGER NOT NULL,
+  used_day INTEGER NOT NULL, used INTEGER NOT NULL,
+  blocked  INTEGER NOT NULL, ai_on INTEGER, ai_day INTEGER, ai_month INTEGER
+) WITHOUT ROWID;
+
 -- how busy the server is, per hour. No addresses, no people.
 CREATE TABLE traffic (
   day      INTEGER NOT NULL,
@@ -117,5 +144,6 @@ CREATE TABLE events (
   at      INTEGER NOT NULL,
   kind    TEXT NOT NULL,            -- 'error' | 'ai' | 'person' | 'control'
   user_id TEXT,
-  text    TEXT NOT NULL
+  text    TEXT NOT NULL,
+  undo    TEXT                      -- for "Undo" in the control room: what was changed, { was, now }; NULL = nothing to undo
 );

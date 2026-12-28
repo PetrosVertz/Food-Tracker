@@ -6,11 +6,13 @@ export const DEFAULTS = {
   aiDay: 50,                     // one person: requests a day
   aiMonth: 500000,               // one person: $0.50 a month
   aiTotal: 5000000,              // everybody together: $5 a month
+  aiDayTotal: 1000000,           // everybody together: $1 a day, so one bad day cannot use up the month (0 = no such limit)
   pausedUntil: 0,                // the AI rests until this time (ms), then comes back by itself
   aiNeedsOk: false,              // a new person gets the AI only after the owner's OK
   smart: true,                   // the stronger, dearer models may be used; off = everybody gets the fast one
   saverAt: 80,                   // from this % of the month's budget on, everybody gets the fast one (0 = never)
   notice: '', noticeEl: '',      // a message shown once to everybody in the app: English, Greek
+  syncOn: false,                 // copying food and workouts to the server: shut until the app can do it
 };
 export const aiIsOn = set => set.aiOn && Date.now() >= set.pausedUntil;
 
@@ -20,11 +22,11 @@ export async function getSettings(db) {
 }
 export const saveSettings = (db, s) => db.prepare("INSERT INTO settings (key, value) VALUES ('general', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(s));
 
-/** never throws: noting a problem must not cause another one */
-export async function note(env, kind, text, userId = null) {
+/** never throws: noting a problem must not cause another one. undo: { was, now } of a change that can be taken back */
+export async function note(env, kind, text, userId = null, undo = null) {
   try {
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO events (at, kind, user_id, text) VALUES (?, ?, ?, ?)').bind(Date.now(), kind, userId, String(text).slice(0, 300)),
+      env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo)),
       env.DB.prepare('DELETE FROM events WHERE id <= (SELECT max(id) FROM events) - 1000'),
     ]);
   } catch (e) { console.error('note', e && e.message); }
@@ -45,10 +47,3 @@ export async function countTraffic(env, area, status, ms) {
       .bind(dayNo(), now.getUTCHours(), area, status >= 400 && status < 500 ? 1 : 0, status >= 500 ? 1 : 0, Math.max(0, ms)).run();
   } catch (e) { console.error('traffic', e && e.message); }
 }
-
-/** once a night (wrangler.jsonc "triggers"): what is too old to be useful goes, so the free database never fills up with it */
-export const tidy = env => env.DB.batch([
-  env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(Date.now()),
-  env.DB.prepare('DELETE FROM traffic WHERE day < ?').bind(dayNo() - 100),
-  ...['active_days', 'ai_usage', 'ai_days'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - 400)),
-]);
