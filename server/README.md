@@ -19,7 +19,19 @@ Costs are worked out from the prices in `src/ai.js` (checked 28 Dec 2026). The r
 Only the models listed there can be used; web search is not included.
 
 ## The control room (`/control/`)
-One private page for the server and its people: accounts, AI use and cost per person and per day, limits (general and per person), block, sign out everywhere, delete, new sign-ups on or off, database size, app versions, problems. It shows how much people use, never what they saved or asked. To change the password, change `CONTROL_KEY` in GitHub and run server-deploy again.
+One private page for the server and its people. To look around without a server: open `/control/?demo` (made-up people, nothing is saved).
+
+| Page | What you see and can do |
+|---|---|
+| **Overview** | what needs your attention, with a button that fixes it; cost and a forecast for the month; active people; quick controls: AI on / pause for a while, smart models, new accounts, "ask me first", a message to everybody |
+| **People** | search, filters (waiting for your OK, at a limit, blocked, quiet for a month), save as a file. One person: cost per day, active days, what they use the AI for, own limits, a fresh day or extra for this month, your private note, devices (sign out one or all), block, delete |
+| **AI** | budget, cost, requests, speed, failures and stopped requests, by helper, model and day |
+| **Activity** | who joined, limits reached, problems, every change you made (the newest 1,000) |
+| **Server** | "Run a Check" (database, Claude, Google; free), today's free limits, app versions, busiest hours |
+| **Settings** | limits for everybody, budget saver (from 80% of the budget everybody gets the fast model), new people, look, emergency |
+
+It shows how much people use, never what they saved or asked. To change the password, change `CONTROL_KEY` in GitHub and run server-deploy again.
+Counts are kept 400 days, traffic 100 days; a nightly job removes older ones.
 
 ## Why the rest stays free
 | Free plan (checked 28 Dec 2026) | What happens at the limit |
@@ -44,9 +56,10 @@ The app may send `x-app: ios/0.9.1` (or web, android) so the control room can sh
 | Address | What it does |
 |---|---|
 | `GET /v1/health` | is the server and its database up |
-| `POST /v1/auth/signin` `{ provider: 'google' \| 'apple', idToken }` | → `{ token, expiresAt, isNew, user }` |
+| `GET /v1/config` | what the app needs before sign-in: the website's Google client id (the first in `GOOGLE_CLIENT_IDS`), is the AI set up |
+| `POST /v1/auth/signin` `{ provider: 'google' \| 'apple', idToken, nonce }` | → `{ token, expiresAt, isNew, user }` |
 | `POST /v1/auth/signout` | signs this device out |
-| `GET /v1/me` · `DELETE /v1/me` | account facts · delete the account and everything in it |
+| `GET /v1/me` · `DELETE /v1/me` | account facts, how much of the AI is left, the owner's message · delete the account and everything in it |
 | `POST /ai/v1/messages` · `GET /ai/v1/models` | the AI, in Claude's own format; the key is the person's sign-in token (`x-api-key`). In the app: `settings.aiBase.anthropic` = `<server>/ai` |
 | `/control/api/…` | the control room's data (password) |
 | `POST /v1/sync/push` `{ schema, changes: [{ name, key, at, value }] }` | save changes (`deleted: true` instead of `value` for a delete) |
@@ -56,7 +69,7 @@ The app may send `x-app: ios/0.9.1` (or web, android) so the control room can sh
 Names are the ones Store marks as synced. Keys, chats and settings are refused. The test fails when the two lists differ.
 
 ## Privacy
-Kept: a random account id, the provider's id for the person, their name from Google (so you know who is who in the control room), when they were last here, the synced records, and AI counts and cost per day. Not kept: email, address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU. This is health data: before other people sign in, the app needs a consent screen and a privacy page.
+Kept: a random account id, the provider's id for the person, their name from Google (so you know who is who in the control room), the days they used the app, app version and last use of each signed-in device, the synced records, and AI counts and cost per day, model and helper ("Gym Coach"). Not kept: email, address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU. This is health data: before other people sign in, the app needs a consent screen and a privacy page.
 
 ## Working on it
 ```bash

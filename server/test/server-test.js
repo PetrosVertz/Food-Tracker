@@ -36,6 +36,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
   compatibilityDate: '2026-12-01', d1Databases: ['DB'],
   bindings: { ALLOWED_ORIGINS: 'https://petrosvertz.github.io,capacitor://localhost,https://localhost', GOOGLE_CLIENT_IDS: 'web-id,ios-id', APPLE_CLIENT_IDS: 'app-id', ANTHROPIC_API_KEY: 'sk-real', CONTROL_KEY: 'a-long-control-password' },
   outboundService(req) {
+    if (req.url.startsWith('https://api.anthropic.com/v1/models')) return req.headers.get('x-api-key') === 'sk-real' ? MfResponse.json({ data: [{ id: 'claude-haiku-5-5' }] }) : new MfResponse('no', { status: 401 });
     if (req.url === 'https://api.anthropic.com/v1/messages') return fakeClaude(req);
     keyCalls++;
     return ['https://www.googleapis.com/oauth2/v3/certs', 'https://appleid.apple.com/auth/keys'].includes(req.url) ? MfResponse.json({ keys: [jwk] }) : new MfResponse('no', { status: 404 });
@@ -89,7 +90,7 @@ try {
   ok('Google keys are remembered, not fetched each time', keyCalls <= 2, keyCalls);
   const stored = JSON.stringify([(await db.prepare('SELECT * FROM users').all()).results, (await db.prepare('SELECT * FROM identities').all()).results, (await db.prepare('SELECT * FROM sessions').all()).results]);
   ok('the name is kept for the control room, the token is not', stored.includes('Γιώργος') && !stored.includes(a1.data.token));
-  const A = a1.data.token, A2 = a2.data.token, B = (await signIn('friend')).data.token;
+  const A = a1.data.token, A2 = a2.data.token, friendIn = await signIn('friend'); let B = friendIn.data.token;
   ok('no token = signed out', (await pull(undefined)).code === 'signed_out' && (await pull('0'.repeat(64))).code === 'signed_out');
 
   // ---------- sync ----------
@@ -213,16 +214,72 @@ try {
   const sum = k => o.data.usage.reduce((a, x) => a + x[k], 0);
   ok('its totals add up', sum('micros') === o.data.total.micros && sum('requests') === o.data.total.requests && sum('failed') === 2, { usage: o.data.usage, total: o.data.total });
   const one = await call('GET', '/control/api/users/' + friend, { token: owner });
-  ok('one person: use and amount saved', one.data.usage.length === 1 && one.data.records === 1208, one.data);
+  ok('one person: use and amount saved', one.data.usage.length === 2 && one.data.active.length === 1 && one.data.devices.length > 0 && one.data.devices.every(d => /^[0-9a-f]{16}$/.test(d.id)) && one.data.records === 1208, one.data);
   for (const bad of [{ aiDay: -1 }, { aiDay: 1.5 }, { aiDay: '5' }, { id: 'x' }, {}, { name: '' }]) ok('refused change: ' + JSON.stringify(bad), (await set(bad)).code === 'bad_value');
   await call('GET', '/v1/me', { token: B, headers: { 'x-app': 'ios/0.9.1' } });
   ok('it shows app versions', (await room()).data.devices.some(d => d.app === 'ios/0.9.1'));
   await settings({ signups: false }); ok('sign-ups closed', (await signIn('late')).code === 'full'); await settings({ signups: true });
   await set({ blocked: true }); ok('a blocked person is refused everywhere', (await pull(B)).code === 'blocked' && (await ask()).status === 403); await set({ blocked: false });
   ok('… and let in again', (await pull(B)).status === 200);
-  await call('POST', `/control/api/users/${friend}/signout`, { token: owner }); ok('signed out everywhere', (await pull(B)).code === 'signed_out');
+  // ---------- the bigger control room ----------
+  const api = (m, p, body) => call(m, '/control/api' + p, { token: owner, body });
+  const tile = async (area, k) => ((await room()).data.traffic.find(t => t.area === area) || {})[k] || 0;
+  ok('traffic is counted by area, wrong passwords too', await tile('sync', 'requests') > 20 && await tile('ai', 'refused') > 0 && await tile('door', 'refused') >= 2, (await room()).data.traffic);
+  const tr = await api('GET', '/traffic'); ok('… by hour and by day', tr.data.hours.length > 0 && tr.data.days.some(d => d.area === 'signin' && d.requests > 5), tr.data);
+  await ask({}, B); await call('POST', '/ai/v1/messages', { headers: { 'x-api-key': B, 'x-job': 'coach-gym' }, body: { model: 'claude-haiku-5-5', max_tokens: 10, messages: [] } });
+  await call('POST', '/ai/v1/messages', { headers: { 'x-api-key': B, 'x-job': 'my secret' }, body: { model: 'claude-haiku-5-5', max_tokens: 10, messages: [] } }); await settle();
+  let jobs = [...new Set((await room()).data.usage.map(x => x.job))].sort().join();
+  ok('AI use per helper, only names from the list', jobs === 'coach-gym,other', jobs);
+  ok('requests stopped by a limit are counted apart', (await room()).data.usage.reduce((a, x) => a + x.refused, 0) === 11);
+  ok('active people per day', (await room()).data.active.reduce((a, x) => a + x.n, 0) >= 1, (await room()).data.active);
+  // the stronger model gives way
+  await settings({ smart: false }); await ask({ model: 'claude-sonnet-5-5' }); ok('smart models off: the fast one answers', claude.last.body.model === 'claude-haiku-5-5'); await settings({ smart: true });
+  await ask({ model: 'claude-sonnet-5-5' }); ok('… and on again', claude.last.body.model === 'claude-sonnet-5-5'); await settle();
+  await settings({ aiTotal: Math.ceil((await room()).data.total.micros / 0.85) }); await ask({ model: 'claude-sonnet-5-5' }); ok('budget saver: from 80% on, the fast one answers', claude.last.body.model === 'claude-haiku-5-5'); await settings({ saverAt: 0 });
+  await ask({ model: 'claude-sonnet-5-5' }); ok('… unless it is switched off', claude.last.body.model === 'claude-sonnet-5-5'); await settings({ saverAt: 80, aiTotal: 5e6 }); await settle();
+  // pause, extra, notes
+  await settings({ pausedUntil: Date.now() + 6e4 }); ok('AI paused for a while', (await ask()).code === 'ai_paused' && (await room()).data.aiIsOn === false); await settings({ pausedUntil: Date.now() - 1 }); ok('… comes back by itself', (await ask()).status === 200); await settle();
+  await set({ aiDay: 1 }); ok('day used up', (await ask()).code === 'ai_day_limit'); await api('POST', `/users/${friend}/extra`, { today: true }); ok('a fresh day', (await ask()).status === 200); await set({ aiDay: null }); await settle();
+  await set({ aiMonth: 1 }); await api('POST', `/users/${friend}/extra`, { bonus: 250000 }); await api('POST', `/users/${friend}/extra`, { bonus: 250000 }); ok('more money for this month, added up', (await mine()).limits.month === 500001 && (await ask()).status === 200, (await mine()).limits);
+  await db.prepare("UPDATE users SET ai_bonus_month = '2020-01'").run(); ok('… is gone next month', (await mine()).limits.month === 1); await set({ aiMonth: null });
+  await set({ memo: 'my cousin' }); ok('a note about a person', (await mine()).memo === 'my cousin');
+  for (const bad of [{ bonus: -1 }, { bonus: 1.5 }, { today: false }, {}]) ok('refused extra: ' + JSON.stringify(bad), (await api('POST', `/users/${friend}/extra`, bad)).code === 'bad_value');
+  // new people wait for an OK
+  await settings({ aiNeedsOk: true }); const nw = await signIn('newbie'), N = nw.data.token; await settings({ aiNeedsOk: false });
+  ok('a new person waits for the OK', (await ask({}, N)).code === 'ai_waiting' && (await call('GET', '/v1/me', { token: N })).data.ai.waiting === true);
+  await api('PATCH', '/users/' + nw.data.user.id, { aiOn: null }); ok('… and gets the AI with it', (await ask({}, N)).status === 200 && !(await room()).data.users.find(x => x.id === nw.data.user.id).waiting);
+  // devices, activity, checks
+  const dv = (await api('GET', '/users/' + friend)).data.devices, B2 = (await signIn('friend')).data.token;
+  await api('POST', `/users/${friend}/signout`, { device: dv[0].id }); ok('one device signed out, the other stays', (await pull(B)).code === 'signed_out' && (await pull(B2)).status === 200);
+  B = B2;
+  const ev = await api('GET', '/events?kind=person'); ok('activity can be filtered', ev.data.events.length > 2 && ev.data.events.every(e => e.kind === 'person') && ev.data.events.some(e => /^Joined with Google/.test(e.text)) && ev.data.events.some(e => /^Used all \d+ AI requests/.test(e.text)), ev.data.events.map(e => e.text));
+  const e2 = await api('GET', '/events?before=' + ev.data.events[0].id); ok('… and paged', e2.data.events.length && e2.data.events.every(e => e.id < ev.data.events[0].id));
+  const ck = await api('POST', '/check', {}); ok('the check finds everything working', ck.data.checks.length === 3 && ck.data.checks.every(c => c.ok), ck.data);
+  // what the app is told
+  await settings({ notice: 'Back at 20:00', noticeEl: 'Επιστροφή στις 20:00' }); const meB = (await call('GET', '/v1/me', { token: B })).data;
+  ok('the app gets its limits and the message to everybody', meB.notice.el === 'Επιστροφή στις 20:00' && meB.ai.ready && meB.ai.on && meB.ai.day === 50 && meB.ai.month > 0 && meB.ai.month < 1 && meB.user.name === 'Γιώργος', meB);
+  const cf = await call('GET', '/v1/config', { origin: 'https://petrosvertz.github.io' }); ok('public address: the website\'s Google id, nothing secret', cf.data.google === 'web-id' && cf.data.ai === true && Object.keys(cf.data).length === 2 && !!cf.headers.get('access-control-allow-origin'), cf.data);
+  // the demo (public/control/demo.js) must look like the real thing: same fields everywhere
+  const { api: fake } = await import('../public/control/demo.js'), shape = x => Array.isArray(x) ? [x.length ? shape(x[0]) : null] : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, shape(x[k])])) : 0;
+  const differs = (a, b, at = '') => a === null || b === null ? [] : typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) ? [at] : typeof a !== 'object' ? [] : Array.isArray(a) ? differs(a[0], b[0], at + '[]') : [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap(k => k in a && k in b ? differs(a[k], b[k], at + '.' + k) : [at + '.' + k]);
+  const fakeId = (await fake('GET', '/overview?days=30')).users[0].id, pairs = [['/overview?days=30'], ['/traffic'], ['/events?kind=person'], ['/users/' + friend, '/users/' + fakeId]];
+  const off = []; for (const [real, made] of pairs) off.push(...differs(shape((await api('GET', real)).data), shape(await fake('GET', made || real))));
+  ok('the demo has the same fields as the real server', off.length === 0, off);
+  // nonce
+  await settings({ maxUsers: 50 });
+  const nn = async (claims, nonce) => (await call('POST', '/v1/auth/signin', { body: { provider: 'google', idToken: await idToken('petros', claims), nonce } })).status;
+  const h = Buffer.from(await crypto.subtle.digest('SHA-256', Buffer.from('w1'))).toString('hex');
+  ok('one-time word: right, or its fingerprint', await nn({ nonce: 'w1' }, 'w1') === 200 && await nn({ nonce: h }, 'w1') === 200);
+  ok('refused: another or no one-time word', await nn({ nonce: 'w1' }, 'w2') === 401 && await nn({ nonce: 'w1' }) === 401 && await nn({}, 'w1') === 401);
+  // the nightly clean-up
+  await db.prepare("INSERT INTO traffic VALUES (1, 1, 'ai', 1, 0, 0, 1)").run(); await db.prepare('INSERT INTO active_days VALUES (?, 1)').bind(friend).run();
+  await (await mf.getWorker()).scheduled({ cron: '17 3 * * *' }); await settle();
+  ok('the nightly clean-up removes only old counts', await db.prepare('SELECT count(*) AS n FROM traffic WHERE day = 1').first('n') === 0 && await db.prepare('SELECT count(*) AS n FROM active_days').first('n') > 0 && await db.prepare('SELECT count(*) AS n FROM traffic').first('n') > 0);
+  o.data.total = (await room()).data.total;
+  await call('POST', `/control/api/users/${friend}/signout`, { token: owner, body: {} }); ok('signed out everywhere', (await pull(B)).code === 'signed_out');
   await call('DELETE', '/control/api/users/' + friend, { token: owner });
   const gone = await room();
+  await api('POST', '/signout-all', {}); ok('everybody signed out', (await call('GET', '/v1/me', { token: N })).code === 'signed_out');
   ok('account deleted from the control room; the month total stays right', !gone.data.users.some(u => u.id === friend) && gone.data.total.micros === o.data.total.micros);
 } catch (e) { ok('the test ran to the end', false, String(e && e.stack)); }
 await mf.dispose();

@@ -16,7 +16,11 @@ CREATE TABLE users (
   ai_day      INTEGER,                      -- requests a day
   ai_month    INTEGER,                      -- millionths of a dollar a month
   ai_used_day INTEGER NOT NULL DEFAULT 0,   -- UTC day of the counter below
-  ai_used     INTEGER NOT NULL DEFAULT 0
+  ai_used     INTEGER NOT NULL DEFAULT 0,
+  ai_bonus       INTEGER NOT NULL DEFAULT 0,   -- extra allowance given in the control room, millionths of a dollar...
+  ai_bonus_month TEXT,                         -- ...for this month only
+  waiting     INTEGER NOT NULL DEFAULT 0,      -- 1 = new here, and waits for the owner's OK for the AI
+  memo        TEXT                             -- the owner's own note about this person
 );
 
 -- how a person signs in. Never an email: only the provider's own id for them.
@@ -33,7 +37,9 @@ CREATE TABLE sessions (
   token_hash TEXT PRIMARY KEY,
   user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL,
-  app        TEXT                  -- what the app says it is, e.g. "ios/0.9.1"
+  app        TEXT,                 -- what the app says it is, e.g. "ios/0.9.1"
+  created_at INTEGER NOT NULL DEFAULT 0,
+  used_at    INTEGER NOT NULL DEFAULT 0   -- to the hour
 ) WITHOUT ROWID;
 CREATE INDEX sessions_user ON sessions(user_id);
 
@@ -49,17 +55,50 @@ CREATE TABLE records (
 ) WITHOUT ROWID;
 CREATE INDEX records_seq ON records(user_id, seq);
 
--- AI use: counts and cost only, never a question, an answer or a photo
+-- the days a person used the app (UTC day numbers), for "active people" in the control room
+CREATE TABLE active_days (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day     INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
+) WITHOUT ROWID;
+CREATE INDEX active_days_day ON active_days(day);
+
+-- AI use of one person: counts and cost only, never a question, an answer or a photo
 CREATE TABLE ai_usage (
   user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   day      INTEGER NOT NULL,        -- UTC day number
   model    TEXT NOT NULL,
+  job      TEXT NOT NULL,           -- which helper asked, from the fixed list in src/ai.js
   requests INTEGER NOT NULL, failed INTEGER NOT NULL,
+  refused  INTEGER NOT NULL,        -- stopped by a limit before reaching Claude (not in requests)
   tok_in   INTEGER NOT NULL, tok_out INTEGER NOT NULL,
   micros   INTEGER NOT NULL,        -- cost in millionths of a dollar
-  PRIMARY KEY (user_id, day, model)
+  ms       INTEGER NOT NULL,        -- time until the whole answer was there, added up
+  PRIMARY KEY (user_id, day, model, job)
 ) WITHOUT ROWID;
-CREATE INDEX ai_usage_day ON ai_usage(day);
+
+-- the same for everybody together: quick to read, and it stays right when an account is deleted
+CREATE TABLE ai_days (
+  day      INTEGER NOT NULL,
+  model    TEXT NOT NULL,
+  job      TEXT NOT NULL,
+  requests INTEGER NOT NULL, failed INTEGER NOT NULL, refused INTEGER NOT NULL,
+  tok_in   INTEGER NOT NULL, tok_out INTEGER NOT NULL,
+  micros   INTEGER NOT NULL, ms INTEGER NOT NULL,
+  PRIMARY KEY (day, model, job)
+) WITHOUT ROWID;
+
+-- how busy the server is, per hour. No addresses, no people.
+CREATE TABLE traffic (
+  day      INTEGER NOT NULL,
+  hour     INTEGER NOT NULL,        -- UTC
+  area     TEXT NOT NULL,           -- 'account' | 'signin' | 'sync' | 'ai' | 'door' (wrong control room password)
+  requests INTEGER NOT NULL,
+  refused  INTEGER NOT NULL,        -- answered 4xx
+  errors   INTEGER NOT NULL,        -- answered 5xx
+  ms       INTEGER NOT NULL,        -- time until the answer began, added up
+  PRIMARY KEY (day, hour, area)
+) WITHOUT ROWID;
 
 -- month totals, so a limit is checked by reading two rows. user_id '' = everybody (stays right when an account is deleted)
 CREATE TABLE ai_month (
@@ -72,11 +111,11 @@ CREATE TABLE ai_month (
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 
--- what went wrong and what was changed in the control room; the newest 200 are kept
+-- what happened: problems, people joining, limits reached, changes made in the control room; the newest 1000 are kept
 CREATE TABLE events (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   at      INTEGER NOT NULL,
-  kind    TEXT NOT NULL,            -- 'error' | 'ai' | 'control'
+  kind    TEXT NOT NULL,            -- 'error' | 'ai' | 'person' | 'control'
   user_id TEXT,
   text    TEXT NOT NULL
 );

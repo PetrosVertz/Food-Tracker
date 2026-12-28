@@ -15,6 +15,8 @@
     // the id is filled in by .github/workflows/server-deploy.yml, which also creates the database (EU) the first time
     { "binding": "DB", "database_name": "food-track", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
+  // the nightly clean-up of old counts (src/settings.js tidy), 03:17 UTC
+  "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     // who may call from a web view: the GitHub Pages app, then Capacitor on iPhone and on Android
     "ALLOWED_ORIGINS": "https://petrosvertz.github.io,capacitor://localhost,https://localhost",

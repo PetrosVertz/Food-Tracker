@@ -7,6 +7,7 @@ const PROVIDERS = {
   apple: { keys: 'https://appleid.apple.com/auth/keys', issuers: ['https://appleid.apple.com'], ids: 'APPLE_CLIENT_IDS' },
 };
 const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, KEEP = 3600e3, RETRY = 60e3, SKEW = 60;
+const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cache = {};   // provider → { at, keys }; public keys only
 
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -29,7 +30,7 @@ async function findKey(provider, kid) {
 }
 
 /** → { subject: the provider's stable id for this person, name: theirs, or null }. Throws when the token is not genuine, not for this app, or expired. */
-export async function verifyIdToken(env, provider, token) {
+export async function verifyIdToken(env, provider, token, nonce) {
   const p = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null, ids = p ? list(env[p.ids]) : [];
   if (!ids.length) throw new ApiError(400, 'provider_off');
   const bad = () => new ApiError(401, 'bad_token');
@@ -45,5 +46,7 @@ export async function verifyIdToken(env, provider, token) {
   if (!await crypto.subtle.verify(RSA, key, sig, new TextEncoder().encode(seg[0] + '.' + seg[1]))) throw bad();
   const now = Date.now() / 1000;
   if (!p.issuers.includes(claims.iss) || !ids.includes(claims.aud) || !(claims.exp > now - SKEW) || typeof claims.sub !== 'string' || !claims.sub) throw bad();
+  // the app's one-time word: a token made for one sign-in cannot be used for another. (Apple's phones send its fingerprint instead.)
+  if ((claims.nonce || nonce) && claims.nonce !== nonce && claims.nonce !== await sha256(String(nonce))) throw bad();
   return { subject: claims.sub, name: typeof claims.name === 'string' && claims.name.trim().slice(0, 60) || null };
 }

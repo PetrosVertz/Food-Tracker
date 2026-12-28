@@ -1,19 +1,18 @@
-// The control room page. Everything comes from /control/api (server/src/control.js). Text is only ever set as text, never as HTML.
-const $ = id => document.getElementById(id), KEY = 'control.key';
-const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids.filter(k => k != null)); return n; };
-const svg = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
-let key = sessionStorage.getItem(KEY) || localStorage.getItem(KEY), data = null, open = null, dirty = false;
+// The control room's pages. Everything comes from /control/api (server/src/control.js), or from demo.js when the address ends in ?demo.
+import { $, ago, ask, bars, btn, calendar, card, choose, count, day, download, el, headed, heat, icon, keep, kept, meter, money, none, plural, ranked, secs, share, size, spark, state, table, tile, tip, toast, toggle, total, versus, when } from './kit.js';
 
-// ---------- words and numbers ----------
-const count = n => Number(n).toLocaleString('en');
-const money = m => { const d = m / 1e6; return '$' + (d === 0 || d >= 0.01 ? d.toFixed(2) : d.toFixed(4)); };
-const day = d => new Date(d * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const ago = t => { if (!t) return 'never'; const h = (data.now - t) / 3600e3; return h < 1.5 ? 'in the last hour' : h < 48 ? Math.round(h) + ' hours ago' : Math.round(h / 24) + ' days ago'; };
-const nameOf = u => u.name || 'Person ' + u.id.slice(0, 4);
-const plural = (n, one) => `${count(n)} ${one}${n === 1 ? '' : 's'}`;
+const DEMO = new URLSearchParams(location.search).has('demo'), FREE = { requests: 100000, db: 500e6 };
+const demo = DEMO && await import('./demo.js');
+let key = null, data = null, page = null, days = [7, 30, 90].includes(+kept('days')) ? +kept('days') : 30;
+try { key = sessionStorage.getItem('control.key') || kept('key'); } catch {}
+
+const JOBS = { 'coach-food': 'Food Coach', 'coach-gym': 'Gym Coach', 'coach-gym-live': 'Gym Coach in a Workout', 'coach-exam': 'Coach Exam', coachkw: 'Coach Word Helper', 'food-suggest': 'Meal Suggestions', 'food-meal': 'Meals From Text', 'food-web': 'Food Look-Up', 'food-coach-photo': 'Food Photos', fridge: 'Kitchen Helper', 'ai-test': 'AI Test', other: 'Everything Else' };
+const AREAS = { ai: 'AI', sync: 'Sync', account: 'Account', signin: 'Sign-In', door: 'Control Room Password' };
+const MODELS = { 'claude-haiku-5-5': 'Haiku 5.5 (Fast)', 'claude-sonnet-5-5': 'Sonnet 5.5 (Smart)', 'claude-sonnet-5-6': 'Sonnet 5.6 (Smart)' };
 const ERR = { wrong_password: 'That password is not right.', control_off: 'The control room has no password yet. Set CONTROL_KEY (20 letters or more) and deploy again.', bad_value: 'One of the numbers is not allowed.', no_user: 'This person is gone.' };
 
 async function api(method, path, body) {
+  if (demo) return demo.api(method, path, body);
   let r; try { r = await fetch('/control/api' + path, { method, headers: { authorization: 'Bearer ' + key }, body: body && JSON.stringify(body) }); } catch { throw new Error('The server could not be reached.'); }
   const j = await r.json().catch(() => ({}));
   if (r.ok) return j;
@@ -21,132 +20,295 @@ async function api(method, path, body) {
   if (code === 'wrong_password' || code === 'control_off') signOut();
   throw new Error(ERR[code] || 'Something went wrong (' + (code || r.status) + ').');
 }
+/** changes something, then shows the new state. → did it work */
+async function act(method, path, body, said) {
+  try { await api(method, path, body); await load(); toast(said || 'Saved'); return true; } catch (e) { toast(e.message, true); return false; }
+}
+const set = (body, said) => act('PATCH', '/settings', body, said);
 
-// ---------- pieces ----------
-function meter(used, max, label) {
-  const p = max > 0 ? Math.min(100, used / max * 100) : 100, i = el('i'); i.style.width = p + '%';
-  const m = el('div', { className: 'meter' + (p >= 100 ? ' full' : '') }, i);
-  m.setAttribute('role', 'meter'); m.setAttribute('aria-label', label); m.setAttribute('aria-valuemin', 0); m.setAttribute('aria-valuemax', 100); m.setAttribute('aria-valuenow', Math.round(p));
-  return m;
+// ---------- what the numbers mean ----------
+const nameOf = u => u.name || 'Person ' + u.id.slice(0, 4), micros = v => Math.round(v * 1e6), DAY = 864e5;
+const person = id => data.users.find(u => u.id === id);
+const fast = m => m === data.fastModel;
+const zone = () => { const d = new Date(data.today * DAY); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };   // when a new (UTC) day starts on this clock
+function stateOf(u) {
+  if (u.blocked) return ['Blocked', 'bad', 'blocked'];
+  if (u.waiting) return ['Waits for your OK', 'warn', 'waiting'];
+  if (!u.limits.on) return ['AI off', 'bad', 'off'];
+  if (u.micros >= u.limits.month) return ['Month limit reached', 'bad', 'limit'];
+  if (u.today >= u.limits.day) return ['Day limit reached', 'warn', 'limit'];
+  return ['OK', 'good', 'ok'];
 }
-const tile = (label, value, sub, bar) => el('div', { className: 'tile' }, el('small', { textContent: label }), el('b', { textContent: value }), el('span', { textContent: sub }), bar);
-function table(node, heads, rows) {
-  node.replaceChildren(el('thead', {}, el('tr', {}, ...heads.map(([h, num]) => el('th', { textContent: h, className: num ? 'num' : '', scope: 'col' })))),
-    el('tbody', {}, ...rows.map(r => el('tr', {}, ...r.map((c, i) => c instanceof HTMLTableCellElement ? c : el('td', { className: heads[i][1] ? 'num' : '' }, c))))));
+/** one entry per day of the period; back = 1 gives the period before */
+function perDay(rows, n, back = 0) {
+  const by = {}; rows.forEach(r => (by[r.day] || (by[r.day] = [])).push(r));
+  return Array.from({ length: n }, (_, i) => { const d = data.today - n * (back + 1) + 1 + i; return { day: d, rows: by[d] || [] }; });
 }
-function tip(text, e) { const t = $('tip'); if (!text) { t.hidden = true; return; } t.textContent = text; t.hidden = false; const b = t.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, e.x - b.width / 2)) + 'px'; t.style.top = Math.max(8, e.y - b.height - 12) + 'px'; }
+const inPeriod = (rows, back = 0) => rows.filter(r => r.day > data.today - days * (back + 1) && r.day <= data.today - days * back);
+function groups(rows, k, names) {
+  const g = {}; rows.forEach(r => { const o = g[r[k]] || (g[r[k]] = { id: r[k], name: names[r[k]] || r[k], requests: 0, failed: 0, refused: 0, micros: 0, ms: 0 }); ['requests', 'failed', 'refused', 'micros', 'ms'].forEach(f => { o[f] += r[f]; }); });
+  return Object.values(g).sort((a, b) => b.micros - a.micros || b.requests - a.requests);
+}
+/** the month's cost if the last 7 days go on like this */
+function forecast() {
+  const d = new Date(data.now), left = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - data.now) / DAY;
+  const week = total(data.usage.filter(r => r.day < data.today && r.day >= data.today - 7), 'micros') / 7;
+  return data.total.micros + week * left;
+}
+const costChart = (rows, n) => bars(perDay(rows, n).map(d => { const a = total(d.rows.filter(r => fast(r.model)), 'micros'), b = total(d.rows, 'micros') - a, q = total(d.rows, 'requests');
+  return { day: d.day, parts: [a, b], tip: [{ c: 's1', t: 'Fast model ' + money(a) }, { c: 's2', t: 'Smart models ' + money(b) }, plural(q, 'request')] }; }), { show: money, label: 'AI cost per day', names: ['Fast Model', 'Smart Models'] });
+const period = () => choose([[7, '7 Days'], [30, '30 Days'], [90, '90 Days']], days, v => { days = v; keep('days', v); reload(); }, 'Period');
 
-// one bar per day. values: [{ day, v, text }]
-function bars(node, values, show, label) {
-  const W = Math.max(280, Math.round(node.clientWidth) || 600), H = 170, L = 48, B = 22, T = 10, top = Math.max(...values.map(x => x.v));
-  if (!top) { node.replaceChildren(el('p', { className: 'sub', textContent: 'Nothing yet.' })); return; }
-  const step = (W - L) / values.length, w = Math.min(24, step - 2), y = v => T + (H - T - B) * (1 - v / top);
-  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': label });
-  [top, top / 2, 0].forEach(v => { if (v % 1 && show === count) return; s.append(svg('line', { class: 'grid', x1: L, x2: W, y1: y(v), y2: y(v) })); const t = svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = show(v); s.append(t); });
-  values.forEach((x, i) => {
-    const left = L + i * step, h = x.v ? Math.max(2, y(0) - y(x.v)) : 0, r = Math.min(4, h, w / 2), bx = left + (step - w) / 2, by = y(0) - h;
-    const hit = svg('rect', { class: 'hit', x: left, y: T, width: step, height: H - T - B, tabindex: 0, role: 'img', 'aria-label': x.text.replace(/\n/g, ', ') });
-    const at = () => { const b = hit.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + 20 }; };
-    hit.addEventListener('pointermove', e => tip(x.text, { x: e.clientX, y: e.clientY })); hit.addEventListener('pointerleave', () => tip()); hit.addEventListener('focus', () => tip(x.text, at())); hit.addEventListener('blur', () => tip());
-    s.append(hit, svg('path', { class: 'bar', 'pointer-events': 'none', d: h ? `M${bx} ${by + h}v${r - h}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` : 'M0 0' }));
-    if ((values.length - 1 - i) % 7 === 0) { const t = svg('text', { x: i === values.length - 1 ? W : left + step / 2, y: H - 5, 'text-anchor': i === values.length - 1 ? 'end' : 'middle' }); t.textContent = day(x.day); s.append(t); }
-  });
-  node.replaceChildren(s);
+/** what needs the owner's eyes: [kind, title, text, button, what it does] */
+function alerts() {
+  const s = data.settings, a = [], t = data.total.micros, f = forecast(), add = (...x) => a.push(x), errors = total(data.traffic, 'errors');
+  const today = data.usage.filter(r => r.day === data.today), asked = total(today, 'requests'), failed = total(today, 'failed'), cost = total(today, 'micros'), usual = total(data.usage.filter(r => r.day < data.today && r.day >= data.today - 7), 'micros') / 7;
+  const wait = data.users.filter(u => u.waiting && !u.blocked), full = data.users.filter(u => stateOf(u)[2] === 'limit'), door = data.traffic.find(x => x.area === 'door');
+  if (!data.ready.ai) add('bad', 'The shared AI has no key', 'Add ANTHROPIC_API_KEY to the GitHub secrets, then run the deploy again.');
+  if (!data.ready.google && !data.ready.apple) add('bad', 'Nobody can sign in yet', 'Add GOOGLE_CLIENT_IDS to the GitHub variables, then run the deploy again.');
+  if (!s.aiOn) add('bad', 'The AI is off for everybody', 'It stays off until you switch it on.', 'Switch AI On', () => set({ aiOn: true }, 'The AI is on'));
+  else if (!data.aiIsOn) add('warn', 'The AI is paused', `It comes back by itself on ${when(s.pausedUntil)}.`, 'End Pause', () => set({ pausedUntil: 0 }, 'The AI is on'));
+  for (const u of wait) add('warn', `${nameOf(u)} waits for your OK`, 'They have an account, but no AI yet.', 'Allow the AI', () => act('PATCH', '/users/' + u.id, { aiOn: null }, `${nameOf(u)} can use the AI`));
+  if (t >= s.aiTotal) add('bad', "This month's AI budget is used up", `${money(t)} of ${money(s.aiTotal)}. Nobody gets AI answers until the 1st, or until you raise it.`, 'Change Budget', () => go('settings'));
+  else if (t >= s.aiTotal * .8) add('warn', `${share(t, s.aiTotal)} of this month's AI budget is used`, s.saverAt && t >= s.aiTotal * s.saverAt / 100 ? 'The budget saver is on: everybody gets the fast model.' : `${money(s.aiTotal - t)} is left.`, 'Change Budget', () => go('settings'));
+  else if (f > s.aiTotal) add('warn', 'The AI budget may run out this month', `At this pace the month costs ${money(f)}. The budget is ${money(s.aiTotal)}.`, 'Change Budget', () => go('settings'));
+  if (cost > 1e5 && cost > usual * 3) add('warn', 'The AI costs much more than usual today', `${money(cost)} so far. A usual day costs ${money(usual)}.`, 'See Why', () => go('ai'));
+  if (asked >= 5 && failed / asked > .1) add('bad', 'Many AI answers fail today', `${count(failed)} of ${count(asked)} failed.`, 'See Problems', () => go('activity/ai'));
+  if (data.problems) add('bad', `${plural(data.problems, 'server problem')} in the last 24 hours`, 'The list says what went wrong.', 'See Problems', () => go('activity/error'));
+  else if (errors) add('warn', `${plural(errors, 'request')} failed on the server today`, 'If this goes on, run a check.', 'Open Server', () => go('server'));
+  if (full.length) add('warn', full.length === 1 ? `${nameOf(full[0])} reached a limit` : `${count(full.length)} people reached a limit`, 'They get AI answers again when the day or the month is over.', full.length === 1 ? 'Open' : 'Show Them', () => go(full.length === 1 ? 'person/' + full[0].id : 'people/limit'));
+  if (total(data.traffic, 'requests') > FREE.requests * .7) add('bad', "Close to today's free limit", `${count(total(data.traffic, 'requests'))} of ${count(FREE.requests)} requests are used. After that the server rests until ${zone()}.`, 'Open Server', () => go('server'));
+  if (data.dbBytes > FREE.db * .8) add('bad', 'The free database is almost full', `${size(data.dbBytes)} of 500 MB.`, 'Open Server', () => go('server'));
+  if (data.users.length >= s.maxUsers) add('warn', 'No room for new people', `All ${count(s.maxUsers)} accounts are taken.`, 'Change', () => go('settings'));
+  if (door && door.refused >= 5) add('warn', 'Somebody tries passwords here', `${plural(door.refused, 'wrong password')} today. Yours is long, so guessing it will not work.`);
+  return a.sort((x, y) => (y[0] === 'bad') - (x[0] === 'bad'));
 }
-const last30 = rows => Array.from({ length: 30 }, (_, i) => { const d = data.today - 29 + i, r = rows.filter(x => x.day === d), sum = k => r.reduce((a, x) => a + x[k], 0); return { day: d, requests: sum('requests'), failed: sum('failed'), tokIn: sum('tokIn'), tokOut: sum('tokOut'), micros: sum('micros') }; });
+const alertList = list => list.length ? el('ul', { className: 'alerts' }, list.map(([kind, title, text, label, run]) => el('li', { className: kind }, icon(kind, 22), el('div', {}, el('b', { textContent: title }), el('span', { textContent: text })), label && btn(label, run))))
+  : el('p', { className: 'allgood' }, icon('good', 22), 'Everything is fine.');
+const eventRow = (e, who = true) => el('li', { className: e.kind }, el('i', { className: 'mark' }), el('div', {}, who && e.userId && person(e.userId) ? btn(e.name || 'Person ' + e.userId.slice(0, 4), () => go('person/' + e.userId), 'link') : null, el('span', { textContent: (e.userId && who && person(e.userId) ? ' ' : '') + e.text })), el('time', { textContent: when(e.at) }));
+const eventList = (list, who) => list.length ? el('ul', { className: 'events' }, list.map(e => eventRow(e, who))) : none('Nothing yet.');
 
-// ---------- the page ----------
-function state(u) {
-  if (u.blocked) return ['Blocked', 'bad'];
-  if (!data.settings.aiOn || !u.limits.on) return ['AI off', 'bad'];
-  if (u.today >= u.limits.day) return ['Day limit reached', 'bad'];
-  if (u.micros >= u.limits.month) return ['Month limit reached', 'bad'];
-  return ['OK', 'good'];
+// ---------- buttons used in several places ----------
+const backTo = (text, id) => { const b = btn('', () => go(id), 'small back'); b.append(icon('back', 18), text); return b; };
+async function pauseAI() {
+  const now = new Date(), tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1); tomorrow.setHours(8, 0, 0, 0); let until = Date.now() + 36e5;
+  const pick = choose([['1', '1 Hour'], ['8', '8 Hours'], ['t', 'Until Tomorrow 08:00'], ['x', 'Until I Switch It On']], '1', v => { until = v === 'x' ? 0 : v === 't' ? +tomorrow : Date.now() + v * 36e5; }, 'How long');
+  if (await ask({ title: 'Pause the AI for Everybody?', text: 'The app keeps working. Only AI answers stop. People with their own key are not affected.', ok: 'Pause AI', fields: [pick] })) set(until ? { pausedUntil: until } : { aiOn: false }, 'The AI is paused');
 }
-function drawPeople() {
-  const q = $('find').value.trim().toLowerCase(), list = data.users.filter(u => nameOf(u).toLowerCase().includes(q));
-  if (!list.length) { $('people').replaceChildren(el('tbody', {}, el('tr', {}, el('td', { textContent: data.users.length ? 'Nobody with that name.' : 'Nobody has signed in yet.' })))); return; }
-  table($('people'), [['Name'], ['AI Today', 1], ['AI This Month'], ['Requests This Month', 1], ['Last Seen']], list.map(u => {
-    const b = el('button', { textContent: nameOf(u) }); b.addEventListener('click', () => showPerson(u.id));
-    const [s, c] = state(u);
-    return [el('div', { className: 'who' }, b, el('span', { className: 'state ' + c, textContent: s })), `${count(u.today)} of ${count(u.limits.day)}`,
-      el('div', {}, `${money(u.micros)} of ${money(u.limits.month)}`, meter(u.micros, u.limits.month, 'AI cost this month')), count(u.requests), ago(u.lastSeen)];
-  }));
+const resumeAI = () => set({ aiOn: true, pausedUntil: 0 }, 'The AI is on');
+async function writeNotice() {
+  const s = data.settings, a = el('textarea', { maxLength: 300, rows: 3, value: s.notice }), b = el('textarea', { maxLength: 300, rows: 3, value: s.noticeEl });
+  if (await ask({ title: 'Message to Everybody', text: 'Signed-in people see it once in the app. Leave both empty to remove it.', ok: 'Save Message', fields: [el('label', {}, 'English', a), el('label', {}, 'Greek', b)] })) set({ notice: a.value.trim(), noticeEl: b.value.trim() }, a.value.trim() || b.value.trim() ? 'The message is out' : 'The message is removed');
 }
-function draw() {
-  const d = data, days = last30(d.usage), today = days[29], active = d.users.filter(u => d.now - u.lastSeen < 864e5).length, mb = d.dbBytes / 1e6;
-  $('tiles').replaceChildren(
-    tile('People', count(d.users.length), `${count(active)} active in the last 24 hours`),
-    tile('AI cost this month', money(d.total.micros), `of ${money(d.settings.aiTotal)} for everybody`, meter(d.total.micros, d.settings.aiTotal, 'AI budget of this month')),
-    tile('AI requests today', count(today.requests), today.failed ? `${count(today.failed)} failed` : 'none failed'),
-    tile('Database', mb < 0.1 ? '0.1 MB' : mb.toFixed(1) + ' MB', 'of 500 MB free', meter(mb, 500, 'Database size')));
-  const text = x => `${day(x.day)}\n${money(x.micros)}\n${plural(x.requests, 'request')}${x.failed ? `\n${count(x.failed)} failed` : ''}`;
-  bars($('chart'), days.map(x => ({ day: x.day, v: x.micros, text: text(x) })), money, 'AI cost per day');
-  table($('days'), [['Day'], ['Cost', 1], ['Requests', 1], ['Failed', 1], ['Words In (Tokens)', 1], ['Words Out (Tokens)', 1]], [...days].reverse().filter(x => x.requests).map(x => [day(x.day), money(x.micros), count(x.requests), count(x.failed), count(x.tokIn), count(x.tokOut)]));
-  drawPeople();
-  const on = (t, good, yes, no) => el('li', {}, t, el('span', { className: 'state ' + (good ? 'good' : 'bad'), textContent: good ? yes : no }));
-  $('ready').replaceChildren(on('Server and database', true, 'Working'), on('Shared AI key', d.ready.ai, 'Set', 'Not set'), on('Google sign-in', d.ready.google, 'On', 'Off'), on('Apple sign-in', d.ready.apple, 'On', 'Off'));
-  $('devices').replaceChildren(...(d.devices.length ? d.devices.map(x => el('li', {}, x.app === 'unknown' ? 'Unknown version' : x.app.replace('/', ' '), el('span', { textContent: count(x.n) }))) : [el('li', { textContent: 'None yet' })]));
-  $('events').replaceChildren(...(d.events.length ? d.events.map(e => el('li', {}, el('span', { textContent: ({ error: 'Problem: ', ai: 'AI: ', control: '' }[e.kind] || '') + (e.userId ? (e.name || 'Person ' + e.userId.slice(0, 4)) + ': ' : '') + e.text }), el('time', { textContent: new Date(e.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) }))) : [el('li', { textContent: 'Nothing yet' })]));
-  if (!dirty) { const f = $('general').elements, s = d.settings; f.aiOn.checked = s.aiOn; f.signups.checked = s.signups; f.aiDay.value = s.aiDay; f.maxUsers.value = s.maxUsers; f.aiMonth.value = s.aiMonth / 1e6; f.aiTotal.value = s.aiTotal / 1e6; }
-  $('fresh').textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+async function signOutAll() { if (await ask({ title: 'Sign Everybody Out?', text: 'Everybody has to sign in again on every device. Nothing they saved is lost.', ok: 'Sign Everybody Out', danger: true, word: 'EVERYBODY' })) act('POST', '/signout-all', {}, 'Everybody is signed out'); }
+const savePeople = () => download('food-track-people', ['Name', 'State', 'Joined', 'Last Seen', 'AI Requests This Month', 'AI Cost This Month ($)', 'Month Limit ($)', 'Day Limit', 'Note'], data.users.map(u => [nameOf(u), stateOf(u)[0], new Date(u.createdAt).toISOString().slice(0, 10), u.lastSeen ? new Date(u.lastSeen).toISOString().slice(0, 10) : '', u.requests, (u.micros / 1e6).toFixed(4), (u.limits.month / 1e6).toFixed(2), u.limits.day, u.memo || '']));
+const saveUsage = () => download('food-track-ai-use', ['Day', 'Helper', 'Model', 'Requests', 'Failed', 'Stopped by a Limit', 'Tokens In', 'Tokens Out', 'Cost ($)'], inPeriod(data.usage).map(r => [new Date(r.day * DAY).toISOString().slice(0, 10), JOBS[r.job] || r.job, MODELS[r.model] || r.model, r.requests, r.failed, r.refused, r.tokIn, r.tokOut, (r.micros / 1e6).toFixed(6)]));
+
+// ---------- the pages: each gives { title, draw() → what is on it }. draw runs again after every refresh ----------
+const PAGES = {
+  overview: { title: 'Overview', icon: 'home', draw() {
+    const d = data, s = d.settings, act7 = d.users.filter(u => d.now - u.lastSeen < 7 * DAY).length, act1 = (d.active.find(x => x.day === d.today) || {}).n || 0, f = forecast(), mine = inPeriod(d.usage), today = d.usage.filter(r => r.day === d.today);
+    const activeDays = perDay(d.active, days).map(x => ({ day: x.day, n: total(x.rows, 'n') })), newOnes = d.users.filter(u => u.createdAt / DAY > d.today - days).length, served = total(d.traffic, 'requests');
+    const list = alerts();
+    return [
+      headed(card('Needs Your Attention', null, alertList(list)), list.length ? el('span', { className: 'badge', textContent: list.length }) : null),
+      el('div', { className: 'tiles' },
+        tile('AI cost this month', money(d.total.micros), `of ${money(s.aiTotal)}. At this pace ${money(f)} by the end`, meter(d.total.micros, s.aiTotal, "This month's AI budget")),
+        tile('People', count(d.users.length), `${count(newOnes)} new in ${days} days, ${count(s.maxUsers - d.users.length)} places left`),
+        tile('Active today', count(act1), `${count(act7)} in the last 7 days`, spark(activeDays.map(x => x.n), `Active people per day, last ${days} days`)),
+        tile('AI requests today', count(total(today, 'requests')), total(today, 'failed') ? `${count(total(today, 'failed'))} failed` : 'none failed', spark(perDay(d.usage, days).map(x => total(x.rows, 'requests')), `AI requests per day, last ${days} days`))),
+      headed(card('AI Cost per Day', [versus(total(mine, 'micros'), total(inPeriod(d.usage, 1), 'micros'), days), `${money(total(mine, 'micros'))} in ${days} days`].filter(Boolean).reverse().join(', ') + '.', costChart(d.usage, days)), period()),
+      el('div', { className: 'two' },
+        card('Quick Controls', 'They work at once, for everybody.',
+          toggle('Shared AI', !d.ready.ai ? 'It has no key yet' : d.aiIsOn ? 'On' : s.aiOn ? 'Paused until ' + when(s.pausedUntil) : 'Off until you switch it on', d.aiIsOn, (on, i) => { i.checked = d.aiIsOn; on ? resumeAI() : pauseAI(); }),
+          toggle('Smart Models', 'Better answers for hard questions, about 20 times the price', s.smart, on => set({ smart: on })),
+          toggle('New Accounts', 'New people can sign in', s.signups, on => set({ signups: on })),
+          toggle('Ask Me First', 'New people get the AI only after your OK', s.aiNeedsOk, on => set({ aiNeedsOk: on })),
+          el('div', { className: 'row' }, btn(s.notice || s.noticeEl ? 'Change the Message to Everybody' : 'Write to Everybody', writeNotice))),
+        card('Who Uses the AI Most', 'Cost this month.', ranked(d.users.filter(u => u.micros).slice(0, 6).map(u => ({ name: nameOf(u), v: u.micros, text: money(u.micros), onclick: () => go('person/' + u.id) })))),
+        card('What the AI Is Used For', `Cost in the last ${days} days.`, ranked(groups(mine, 'job', JOBS).slice(0, 6).map(g => ({ name: g.name, v: g.micros, text: money(g.micros) })))),
+        headed(card('Latest', null, eventList(d.events.slice(0, 7))), btn('See All', () => go('activity'), 'small'))),
+      card('Active People per Day', 'Everybody who opened the app signed in.', bars(activeDays.map(x => ({ day: x.day, parts: [x.n], tip: [plural(x.n, 'person', 'people')] })), { show: count, whole: true, label: 'Active people per day' })),
+      el('p', { className: 'sub', textContent: `The server received ${plural(served, 'request')} today. A new day starts at ${zone()} on your clock.` }),
+    ];
+  } },
+
+  people: { title: 'People', icon: 'people', build(arg) {
+    let show = arg || 'all', sort = kept('sort') || 'cost', q = '';
+    const quiet = u => data.now - u.lastSeen > 30 * DAY, FILTERS = { all: ['All', () => true], active: ['Active This Week', u => data.now - u.lastSeen < 7 * DAY], waiting: ['Waiting for Your OK', u => u.waiting && !u.blocked], limit: ['At a Limit', u => stateOf(u)[2] === 'limit'], off: ['AI Off', u => stateOf(u)[2] === 'off'], quiet: ['Quiet for a Month', quiet], blocked: ['Blocked', u => u.blocked] };
+    const SORTS = { cost: ['Highest AI Cost', (a, b) => b.micros - a.micros], seen: ['Last Seen', (a, b) => b.lastSeen - a.lastSeen], joined: ['Newest', (a, b) => b.createdAt - a.createdAt], name: ['Name', (a, b) => nameOf(a).localeCompare(nameOf(b))] };
+    if (!FILTERS[show]) show = 'all'; if (!SORTS[sort]) sort = 'cost';
+    const find = el('input', { type: 'search', placeholder: 'Find a person or a note' }), by = el('select', {}, Object.entries(SORTS).map(([v, [t]]) => el('option', { value: v, textContent: t, selected: v === sort }))), chips = el('div', { className: 'chips' }), list = el('div');
+    find.setAttribute('aria-label', 'Find a person'); by.setAttribute('aria-label', 'Sort by');
+    const draw = () => {
+      chips.replaceChildren(choose(Object.entries(FILTERS).map(([v, [t, f]]) => [v, t, data.users.filter(f).length]).filter(x => x[0] === 'all' || x[0] === show || x[2]), show, v => { show = v; draw(); }, 'Show'));
+      const rows = data.users.filter(FILTERS[show][1]).filter(u => (nameOf(u) + ' ' + (u.memo || '')).toLowerCase().includes(q)).sort(SORTS[sort][1]);
+      list.replaceChildren(rows.length ? el('ul', { className: 'people' }, rows.map(u => { const [t, k] = stateOf(u), b = btn('', () => go('person/' + u.id));
+        b.append(el('span', { className: 'who' }, el('b', { textContent: nameOf(u) }), state(t, k), u.memo && el('small', { textContent: u.memo })), el('span', { className: 'use' }, el('span', {}, el('b', { textContent: money(u.micros) }), ` of ${money(u.limits.month)}`), meter(u.micros, u.limits.month, 'AI cost this month')), el('span', { className: 'td' }, `${count(u.today)} of ${count(u.limits.day)}`, el('small', { textContent: 'AI requests today' })), el('span', { className: 'seen' }, ago(u.lastSeen, data.now), el('small', { textContent: 'last seen' })), icon('next', 18)); return el('li', {}, b); })) : none(data.users.length ? 'Nobody fits this.' : 'Nobody has signed in yet.'));
+    };
+    find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); draw(); }); by.addEventListener('change', () => { sort = by.value; keep('sort', sort); draw(); });
+    draw(); return { node: [el('section', { className: 'card' }, el('div', { className: 'bar' }, find, by, btn('Save as File', savePeople)), chips, list)], draw };
+  } },
+
+  person: { title: '', parent: 'people', build(id) {
+    let more = null; const box = el('div', { className: 'stack' }), form = el('form'); let dirty = false;
+    const say = (text, bad) => { const m = form.querySelector('.msg'); if (m) { m.textContent = text; m.classList.toggle('bad', !!bad); } };
+    const fill = () => { const u = person(id), s = data.settings; if (!u) return;
+      const num = (name, label, max, step, v, general) => el('label', {}, label, el('input', { type: 'number', name, min: 0, max, step, value: v ?? '', placeholder: `General: ${general}` }));
+      form.replaceChildren(toggle('Can Use the AI', null, u.limits.on), num('aiDay', 'AI requests per day', 100000, 1, u.own.aiDay, s.aiDay), num('aiMonth', 'AI cost per month ($)', 1000, .01, u.own.aiMonth == null ? null : u.own.aiMonth / 1e6, s.aiMonth / 1e6),
+        el('p', { className: 'sub', textContent: 'Leave a box empty to use the general limit.' }), el('label', {}, 'Name shown here', el('input', { name: 'name', maxLength: 60, value: u.name || '' })), el('label', {}, 'Your private note', el('textarea', { name: 'memo', maxLength: 500, rows: 2, value: u.memo || '' })),
+        el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Save' }), el('span', { className: 'msg' }))); form.querySelector('[role=switch]').name = 'aiOn'; };
+    form.addEventListener('input', () => { dirty = true; say('Not saved yet'); });
+    form.addEventListener('submit', async e => { e.preventDefault(); const f = form.elements, u = person(id); dirty = false;
+      if (!await act('PATCH', '/users/' + id, { ...(f.aiOn.checked !== u.limits.on && { aiOn: f.aiOn.checked ? null : false }), aiDay: f.aiDay.value === '' ? null : +f.aiDay.value, aiMonth: f.aiMonth.value === '' ? null : micros(f.aiMonth.value), name: f.name.value.trim() || null, memo: f.memo.value.trim() || null })) { dirty = true; say('Not saved', true); } });
+    const draw = async first => {
+      const u = person(id); if (!u) { box.replaceChildren(card('Not Here', 'This account does not exist any more.', btn('Back to People', () => go('people')))); return; }
+      const n = nameOf(u), [t, k] = stateOf(u), P = '/users/' + id, m = more, rows = m ? m.usage : [], use = {}; rows.forEach(r => { use[r.day] = (use[r.day] || 0) + r.requests; }); $('title').textContent = n;
+      if (!dirty) fill();
+      const extra = async () => { let v = 250000; const pick = choose([[250000, '$0.25'], [500000, '$0.50'], [1e6, '$1'], [2e6, '$2']], v, x => { v = x; }, 'How much'); if (await ask({ title: `More AI for ${n}?`, text: 'It counts for this month only. Next month the normal limit is back.', ok: 'Give It', fields: [pick] })) act('POST', P + '/extra', { bonus: v }, 'Given'); };
+      box.replaceChildren(...[
+        el('div', { className: 'phead' }, backTo('People', 'people'), state(t, k), el('span', { className: 'sub', textContent: `Joined ${day(Math.floor(u.createdAt / DAY))} with ${u.via === 'apple' ? 'Apple' : 'Google'}, last seen ${ago(u.lastSeen, data.now)}` })),
+        u.waiting && !u.blocked && el('section', { className: 'card' }, el('ul', { className: 'alerts' }, el('li', { className: 'warn' }, icon('warn', 22), el('div', {}, el('b', { textContent: 'Waits for your OK' }), el('span', { textContent: 'They can use the app, but not the shared AI.' })), btn('Allow the AI', () => act('PATCH', P, { aiOn: null }, `${n} can use the AI`), 'main'), btn('Not Now', () => act('PATCH', P, { aiOn: false }, 'The AI stays off for them'))))),
+        el('div', { className: 'tiles' }, tile('AI cost this month', money(u.micros), `of ${money(u.limits.month)}${u.bonus ? `, with ${money(u.bonus)} extra` : ''}`, meter(u.micros, u.limits.month, 'AI cost this month')), tile('AI requests today', count(u.today), `of ${count(u.limits.day)}`, meter(u.today, u.limits.day, 'AI requests today')),
+          tile('Days active', m ? count(m.active.filter(d => d > data.today - 30).length) : '…', 'of the last 30'), tile('Saved on the server', m ? count(m.records) : '…', m ? `records, ${size(m.chars)}. You cannot read them here` : '')),
+        el('div', { className: 'row' }, btn('Give a Fresh Day', () => act('POST', P + '/extra', { today: true }, 'Today starts again from 0')), btn('Give Extra This Month', extra), btn(u.blocked ? 'Unblock' : 'Block', async () => { if (u.blocked || await ask({ title: `Block ${n}?`, text: 'The server refuses them until you unblock them. Their data stays.', ok: 'Block', danger: true })) act('PATCH', P, { blocked: !u.blocked }, u.blocked ? 'Unblocked' : 'Blocked'); })),
+        el('div', { className: 'two' },
+          el('div', { className: 'stack top' },
+            card('AI Cost per Day', 'Last 30 days.', m ? costChart(rows, 30) : none('Loading…')),
+            card('Active Days', 'The last 13 weeks. A stronger blue means more AI requests.', m ? calendar(data.today, m.active, use) : none('Loading…')),
+            card('Devices', null, m ? m.devices.length ? el('ul', { className: 'plain' }, m.devices.map(d => el('li', {}, el('div', {}, el('b', { textContent: appName(d.app) }), el('small', { textContent: `used ${ago(d.usedAt, data.now)}, signed in ${day(Math.floor(d.createdAt / DAY))}` })), btn('Sign Out', () => act('POST', P + '/signout', { device: d.id }, 'That device is signed out'), 'small')))) : none('Not signed in anywhere.') : none('Loading…'), m && m.devices.length > 1 && el('div', { className: 'row' }, btn('Sign Out Everywhere', async () => { if (await ask({ title: `Sign ${n} Out Everywhere?`, text: 'They have to sign in again on every device.', ok: 'Sign Out' })) act('POST', P + '/signout', {}, 'Signed out everywhere'); })))),
+          el('div', { className: 'stack top' },
+            card('Limits and Name', null, form),
+            card('What They Use the AI For', 'Cost in the last 90 days. You never see what they ask.', m ? ranked(groups(rows, 'job', JOBS).map(g => ({ name: g.name, v: g.micros, text: `${money(g.micros)}, ${plural(g.requests, 'time')}` }))) : none('Loading…')),
+            card('History', null, m ? eventList(m.events, false) : none('Loading…')))),
+        card('Delete This Account', 'Removes the account and everything it saved on the server. What is on their phone stays there. It cannot be undone.', el('div', { className: 'row' }, btn('Delete Account', async () => { if (await ask({ title: `Delete ${n}?`, text: 'The account and everything saved on the server is gone for good.', ok: 'Delete for Good', danger: true, word: 'DELETE' }) && await act('DELETE', P, null, 'The account is deleted')) go('people'); }, 'danger'))),
+      ].filter(Boolean));
+      if (first !== 'again') try { more = await api('GET', P); if (page && page.id === 'person/' + id) draw('again'); } catch (e) { toast(e.message, true); }
+    };
+    draw(); return { node: [box], draw };
+  } },
+
+  ai: { title: 'AI', icon: 'ai', build() {
+    let what = 'cost'; const box = el('div', { className: 'stack' });
+    const draw = () => {
+      const d = data, s = d.settings, now = inPeriod(d.usage), old = inPeriod(d.usage, 1), q = total(now, 'requests'), c = total(now, 'micros'), bad = total(now, 'failed'), stop = total(now, 'refused'), f = forecast(), per = perDay(d.usage, days);
+      const n = new Date(d.now), last = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 0)), people = d.users.filter(u => u.requests).length;
+      const chart = what === 'cost' ? costChart(d.usage, days) : what === 'requests' ? bars(per.map(x => { const a = total(x.rows.filter(r => fast(r.model)), 'requests'), b = total(x.rows, 'requests') - a; return { day: x.day, parts: [a, b], tip: [{ c: 's1', t: `Fast model ${count(a)}` }, { c: 's2', t: `Smart models ${count(b)}` }] }; }), { show: count, whole: true, label: 'AI requests per day', names: ['Fast Model', 'Smart Models'] })
+        : bars(per.map(x => { const a = total(x.rows, 'failed'), b = total(x.rows, 'refused'); return { day: x.day, parts: [a, b], tip: [{ c: 's1', t: `${count(a)} failed` }, { c: 's2', t: `${count(b)} stopped by a limit` }] }; }), { show: count, whole: true, label: 'AI requests without an answer', names: ['Failed', 'Stopped by a Limit'] });
+      const by = (title, sub, k, names) => card(title, sub, groups(now, k, names).length ? table([['Name'], ['Cost', 1], ['Share', 1], ['Requests', 1], ['Average Time', 1], ['Failed', 1]], groups(now, k, names).map(g => [g.name, money(g.micros), share(g.micros, c), count(g.requests), g.requests ? secs(g.ms / g.requests) : '', g.failed ? count(g.failed) : '0'])) : none('Nothing yet.'));
+      box.replaceChildren(
+        card('Budget of This Month', null, el('p', { className: 'big' }, el('b', { textContent: money(d.total.micros) }), ` of ${money(s.aiTotal)}`), meter(d.total.micros, s.aiTotal, "This month's AI budget"),
+          el('p', { className: 'sub', textContent: `At this pace: ${money(f)} by ${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}. Last month: ${money(d.lastMonth.micros)}. ${people ? `Per person who used it this month: ${money(d.total.micros / people)}.` : ''}` }),
+          el('p', { className: 'sub', textContent: !s.saverAt ? 'The budget saver is off.' : d.total.micros >= s.aiTotal * s.saverAt / 100 ? 'The budget saver is working: everybody gets the fast model.' : `The budget saver starts at ${money(s.aiTotal * s.saverAt / 100)}: from there everybody gets the fast model.` }),
+          el('div', { className: 'row' }, d.aiIsOn ? btn('Pause AI', pauseAI) : btn('Switch AI On', resumeAI, 'main'), btn('Change Limits', () => go('settings')))),
+        el('div', { className: 'bar end' }, period()),
+        el('div', { className: 'tiles' }, tile('Cost', money(c), versus(c, total(old, 'micros'), days)), tile('Requests', count(q), versus(q, total(old, 'requests'), days)), tile('Average request', q ? money(c / q) : money(0), q ? `${secs(total(now, 'ms') / q)} until the answer is complete` : ''), tile('Failed', share(bad, q), `${count(bad)} of ${count(q)} requests`), tile('Stopped by a limit', count(stop), 'they cost nothing')),
+        headed(card('Per Day', null, chart), choose([['cost', 'Cost'], ['requests', 'Requests'], ['problems', 'Problems']], what, v => { what = v; draw(); }, 'Show')),
+        by('By Helper', `Which part of the app asked, last ${days} days.`, 'job', JOBS), by('By Model', `Last ${days} days.`, 'model', MODELS),
+        el('details', { className: 'card' }, el('summary', { textContent: 'Every Day as a Table' }), table([['Day'], ['Cost', 1], ['Requests', 1], ['Failed', 1], ['Stopped', 1], ['Tokens In', 1], ['Tokens Out', 1]], [...per].reverse().filter(x => x.rows.length).map(x => [day(x.day), money(total(x.rows, 'micros')), count(total(x.rows, 'requests')), count(total(x.rows, 'failed')), count(total(x.rows, 'refused')), count(total(x.rows, 'tokIn')), count(total(x.rows, 'tokOut'))])), el('div', { className: 'row' }, btn('Save as File', saveUsage))));
+    };
+    draw(); return { node: [box], draw };
+  } },
+
+  activity: { title: 'Activity', icon: 'activity', build(arg) {
+    const KIND = [['', 'Everything'], ['error', 'Server Problems'], ['ai', 'AI'], ['person', 'People'], ['control', 'Your Changes']]; let kind = KIND.some(k => k[0] === arg) ? arg : '', list = [], more = false; const box = el('div');
+    const show = () => { const by = {}; list.forEach(e => { const k = new Date(e.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); (by[k] || (by[k] = [])).push(e); });
+      box.replaceChildren(...(list.length ? Object.entries(by).map(([d, es]) => el('div', {}, el('h3', { textContent: d }), eventList(es))) : [none(kind === 'error' ? 'No server problems. Good.' : 'Nothing yet.')]), ...(more ? [el('div', { className: 'row' }, btn('Show Older', () => get(list[list.length - 1].id)))] : [])); };
+    const get = async before => { try { const r = await api('GET', `/events?kind=${kind}${before ? '&before=' + before : ''}`); list = before ? [...list, ...r.events] : r.events; more = r.more; show(); } catch (e) { toast(e.message, true); } };
+    get(); return { node: [card(null, null, el('div', { className: 'chips' }, choose(KIND, kind, v => { kind = v; get(); }, 'Show')), box)], draw: () => { if (list.length <= 50) get(); } };
+  } },
+
+  server: { title: 'Server', icon: 'server', build() {
+    const checks = el('div'), busy = el('div', {}, none('Loading…')), perDayBox = el('div', {}, none('Loading…')), top = el('div', { className: 'stack' });
+    const NAMES = { db: ['Database', 'Reads and writes'], claude: ['Shared AI Key', 'Claude accepts it'], google: ['Google Sign-In', 'Google answers'] };
+    const run = async b => { b.disabled = true; checks.replaceChildren(none('Checking…'));
+      try { const r = await api('POST', '/check', {}); checks.replaceChildren(el('ul', { className: 'plain' }, r.checks.map(c => el('li', {}, el('div', {}, el('b', { textContent: NAMES[c.id][0] }), el('small', { textContent: c.ok ? `${NAMES[c.id][1]}, ${secs(c.ms)}` : c.said === 'off' ? 'Not set up yet' : 'It says: ' + c.said })), state(c.ok ? 'Works' : c.said === 'off' ? 'Not set up' : 'Problem', c.ok ? 'good' : c.said === 'off' ? 'warn' : 'bad'))))); }
+      catch (e) { checks.replaceChildren(none(e.message)); } b.disabled = false; };
+    const draw = async () => {
+      const d = data, q = total(d.traffic, 'requests'), here = d.devices.length ? total(d.devices, 'n') : 0;
+      top.replaceChildren(
+        el('div', { className: 'tiles' }, tile('Requests today', count(q), `of ${count(FREE.requests)} free. Starts again at ${zone()}`, meter(q, FREE.requests, "Today's free requests")), tile('Database', size(d.dbBytes), 'of 500 MB free', meter(d.dbBytes, FREE.db, 'Free database space')), tile('Accounts', count(d.users.length), `of ${count(d.settings.maxUsers)} you allow`, meter(d.users.length, d.settings.maxUsers, 'Accounts')), tile('Signed-in devices', count(here), `${plural(d.devices.length, 'app version')}`)),
+        el('div', { className: 'two' },
+          card('Set Up', 'Change these in GitHub, then run the deploy again.', el('ul', { className: 'plain' }, [['Shared AI key', d.ready.ai], ['Google sign-in', d.ready.google], ['Apple sign-in', d.ready.apple]].map(([t, on]) => el('li', {}, t, state(on ? 'Set' : 'Not set', on ? 'good' : 'warn'))))),
+          card('App Versions', 'On signed-in devices.', ranked(d.devices.map(x => ({ name: appName(x.app), v: x.n, text: plural(x.n, 'device') }))))),
+        card('Today by Part', null, d.traffic.length ? table([['Part'], ['Requests', 1], ['Refused', 1], ['Errors', 1], ['Average Time', 1]], d.traffic.map(t => [AREAS[t.area] || t.area, count(t.requests), count(t.refused), count(t.errors), secs(t.ms / t.requests)])) : none('Nothing yet today.'), el('p', { className: 'sub', textContent: 'Refused means signed out, over a limit or not allowed. Errors are the server\'s own.' })));
+      try { const r = await api('GET', '/traffic'), v = Array.from({ length: 7 }, () => Array(24).fill(0)); r.hours.forEach(h => { const t = new Date((h.day * 24 + h.hour) * 3600e3); v[(t.getDay() + 6) % 7][t.getHours()] += h.requests; }); busy.replaceChildren(heat(v, 'Requests by weekday and hour'));
+        perDayBox.replaceChildren(bars(perDay(r.days, 30).map(x => ({ day: x.day, parts: [total(x.rows, 'requests')], tip: [plural(total(x.rows, 'requests'), 'request'), ...x.rows.map(y => `${AREAS[y.area] || y.area}: ${count(y.requests)}`), ...(total(x.rows, 'errors') ? [plural(total(x.rows, 'errors'), 'error')] : [])] })), { show: count, whole: true, label: 'Requests per day' })); }
+      catch (e) { busy.replaceChildren(none(e.message)); }
+    };
+    draw(); return { node: [headed(card('Is Everything Working?', 'Asks the database, Claude and Google right now. It costs nothing.', checks), btn('Run a Check', e => run(e.currentTarget), 'main')), top, card('Requests per Day', 'Last 30 days.', perDayBox), card('When People Use the App', 'The last 4 weeks, on your clock.', busy)], draw };
+  } },
+
+  settings: { title: 'Settings', icon: 'settings', build() {
+    const f = el('form', { className: 'stack' }); let dirty = false;
+    const num = (name, label, max, step, hint) => el('label', {}, label, el('input', { type: 'number', name, min: 0, max, step, required: true }), hint && el('small', { textContent: hint }));
+    const sw = (name, a, b) => { const t = toggle(a, b, false); t.querySelector('input').name = name; return t; };
+    const worst = el('p', { className: 'sub' }), save = el('div', { className: 'savebar', hidden: true }, el('span', { textContent: 'Not saved yet' }), btn('Undo', () => { dirty = false; fill(); }), el('button', { className: 'main', textContent: 'Save' }));
+    f.append(
+      el('div', { className: 'two' },
+        card('AI Limits', 'For everybody without a limit of their own.', num('aiDay', 'AI requests per person, per day', 100000, 1), num('aiMonth', 'AI cost per person, per month ($)', 1000, .01), num('aiTotal', 'AI budget for everybody together, per month ($)', 10000, .01, 'When it is used up, the shared AI stops until the 1st.'), worst),
+        card('Saving Money', null, sw('smart', 'Smart Models', 'Off: every question goes to the fast, cheap model'), num('saverAt', 'Budget saver starts at (% of the budget)', 100, 1, 'From there on everybody gets the fast model. 0 switches it off.')),
+        card('New People', null, sw('signups', 'New Accounts', 'New people can sign in'), sw('aiNeedsOk', 'Ask Me First', 'New people get the AI only after your OK'), num('maxUsers', 'Most accounts', 10000, 1)),
+        card('Message to Everybody', 'Signed-in people see it once in the app.', el('label', {}, 'English', el('textarea', { name: 'notice', maxLength: 300, rows: 2 })), el('label', {}, 'Greek', el('textarea', { name: 'noticeEl', maxLength: 300, rows: 2 })))), save);
+    const FLAGS = ['smart', 'signups', 'aiNeedsOk'], WHOLE = ['aiDay', 'maxUsers', 'saverAt'], USD = ['aiMonth', 'aiTotal'], TEXT = ['notice', 'noticeEl'];
+    const sum = () => { const e = f.elements, one = micros(e.aiMonth.value), all = micros(e.aiTotal.value), n = data.users.length; worst.textContent = `The most you can pay in a month is ${money(all)}. If all ${count(n)} people used everything they may, it would be ${money(one * n)}${one * n > all ? ', so the budget stops it first' : ''}.`; };
+    const fill = () => { const e = f.elements, s = data.settings; FLAGS.forEach(k => { e[k].checked = s[k]; }); WHOLE.forEach(k => { e[k].value = s[k]; }); USD.forEach(k => { e[k].value = s[k] / 1e6; }); TEXT.forEach(k => { e[k].value = s[k]; }); save.hidden = true; sum(); };
+    f.addEventListener('input', () => { dirty = true; save.hidden = false; sum(); });
+    f.addEventListener('submit', async ev => { ev.preventDefault(); const e = f.elements, b = {}; FLAGS.forEach(k => { b[k] = e[k].checked; }); WHOLE.forEach(k => { b[k] = +e[k].value; }); USD.forEach(k => { b[k] = micros(e[k].value); }); TEXT.forEach(k => { b[k] = e[k].value.trim(); }); dirty = false; if (!await set(b)) dirty = true; });
+    const pause = el('div', { className: 'row' });
+    const draw = () => { if (!dirty) fill(); pause.replaceChildren(data.aiIsOn ? btn('Pause AI', pauseAI) : btn('Switch AI On', resumeAI, 'main'), btn('Sign Everybody Out', signOutAll, 'danger')); };
+    draw(); return { node: [f, el('div', { className: 'two' },
+      card('This Page on This Device', null, el('div', { className: 'field' }, 'Look', choose([['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], kept('look') || 'auto', v => { keep('look', v); look(); }, 'Look')), toggle('Refresh by Itself', 'Every minute while the page is open', kept('auto') !== 'off', on => keep('auto', on ? 'on' : 'off'))),
+      card('Emergency', 'If something goes wrong or a phone is stolen.', pause))], draw, busy: () => dirty };
+  } },
+};
+const appName = a => { const m = /^(web|ios|android)\/(.+)$/.exec(a); return m ? { web: 'Website ', ios: 'iPhone ', android: 'Android ' }[m[1]] + m[2] : 'Unknown version'; };
+
+// ---------- moving around ----------
+function go(id, quiet) {
+  const [name, arg] = id.split('/'), p = Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.overview; if (page && page.busy && page.busy() && page.id !== id && !quiet) { ask({ title: 'Leave Without Saving?', text: 'Your changes on this page are not saved yet.', ok: 'Leave', danger: true }).then(y => { if (y) go(id, true); else mark(); }); return; }
+  tip(); $('title').textContent = p.title;
+  const view = p.build ? p.build(arg) : (() => { const box = el('div', { className: 'stack' }), draw = () => box.replaceChildren(...p.draw()); draw(); return { node: [box], draw }; })();
+  const same = page && page.id === id; page = { ...view, id, name: p === PAGES.overview ? 'overview' : name }; $('view').replaceChildren(...view.node); mark(); if (!same) { scrollTo(0, 0); if (document.activeElement !== document.body) $('title').focus({ preventScroll: true }); }
 }
+function mark() {
+  try { if (location.hash.slice(1) !== page.id) history.pushState(null, '', '#' + page.id); } catch {}
+  const on = PAGES[page.name].parent || page.name; [...$('nav').querySelectorAll('button')].forEach(b => b.dataset.page === on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+addEventListener('popstate', () => { if (data) go(location.hash.slice(1) || 'overview'); });
+$('nav').append(el('b', { className: 'brand', textContent: 'Control Room' }), ...Object.entries(PAGES).filter(([, p]) => p.icon).map(([id, p]) => { const b = btn('', () => go(id)); b.dataset.page = id; b.append(icon(p.icon, 22), el('span', { textContent: p.title }), el('em', { hidden: true })); return b; }));
+
+// ---------- find anything ----------
+function openFinder() {
+  if (!data || document.querySelector('dialog[open]')) return;
+  const all = [...data.users.map(u => ({ t: nameOf(u), s: u.memo || 'Person', run: () => go('person/' + u.id) })), ...Object.entries(PAGES).filter(([, p]) => p.icon).map(([id, p]) => ({ t: p.title, s: 'Page', run: () => go(id) })),
+    ...[[data.aiIsOn ? 'Pause AI' : 'Switch AI On', data.aiIsOn ? pauseAI : resumeAI], ['Write to Everybody', writeNotice], ['Change Limits', () => go('settings')], ['People at a Limit', () => go('people/limit')], ['Server Problems', () => go('activity/error')], ['Save People as a File', savePeople], ['Save AI Use as a File', saveUsage], ['Sign Everybody Out', signOutAll]].map(([t, run]) => ({ t, s: 'Button', run }))];
+  const q = $('fq'), box = $('fl'); let hits = [], at = 0;
+  const run = h => { $('finder').close(); h.run(); };
+  const draw = () => { const w = q.value.trim().toLowerCase(); hits = all.filter(h => (h.t + ' ' + h.s).toLowerCase().includes(w)).sort((a, b) => b.t.toLowerCase().startsWith(w) - a.t.toLowerCase().startsWith(w)).slice(0, w ? 12 : 40); if (!w) hits = hits.filter(h => h.s === 'Page' || h.s === 'Button'); at = Math.min(at, Math.max(0, hits.length - 1));
+    box.replaceChildren(...(hits.length ? hits.map((h, i) => { const b = btn('', () => run(h)); b.append(el('span', { textContent: h.t }), el('small', { textContent: h.s })); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === at); b.tabIndex = -1; return b; }) : [none('Nothing found.')])); if (box.children[at]) box.children[at].scrollIntoView({ block: 'nearest' }); };
+  q.value = ''; q.oninput = () => { at = 0; draw(); }; q.onkeydown = e => { const m = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (m) { e.preventDefault(); at = (at + m + hits.length) % (hits.length || 1); draw(); } else if (e.key === 'Enter' && hits[at]) { e.preventDefault(); run(hits[at]); } };
+  draw(); $('finder').showModal(); q.focus();
+}
+addEventListener('keydown', e => { const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); openFinder(); } });
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+// ---------- start ----------
+function look() { const v = kept('look'); if (v === 'light' || v === 'dark') document.documentElement.dataset.look = v; else delete document.documentElement.dataset.look; }
 async function load() {
-  data = await api('GET', '/overview');
-  $('login').hidden = true; $('room').hidden = false; draw();
+  data = await api('GET', '/overview?days=' + days); $('login').hidden = true; $('room').hidden = false;
+  const n = alerts().length, em = $('nav').querySelector('em'); em.hidden = !n; em.textContent = n; em.setAttribute('aria-label', plural(n, 'thing') + ' to look at');
+  $('fresh').textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (page) page.draw(); else go(location.hash.slice(1) || 'overview');
 }
-const reload = () => load().catch(e => { $('fresh').textContent = e.message; });
-
-function say(form, text, bad) { const m = form.querySelector('.msg'); m.textContent = text; m.classList.toggle('bad', !!bad); }
-const micros = v => Math.round(v * 1e6);
-
-async function showPerson(id) {
-  const u = data.users.find(x => x.id === id); if (!u) return;
-  open = u; $('p-name').textContent = nameOf(u);
-  $('p-sub').textContent = `Joined ${day(Math.floor(u.createdAt / 864e5))} with ${u.via === 'apple' ? 'Apple' : 'Google'}. Last seen ${ago(u.lastSeen)}.`;
-  const tiles = more => $('p-tiles').replaceChildren(tile('AI today', count(u.today), `of ${count(u.limits.day)} requests`, meter(u.today, u.limits.day, 'AI today')), tile('AI this month', money(u.micros), `of ${money(u.limits.month)}`, meter(u.micros, u.limits.month, 'AI this month')), more);
-  tiles(tile('Saved records', '…', '')); $('p-chart').replaceChildren();
-  const f = $('p-form').elements; f.aiOn.checked = u.limits.on; f.aiDay.value = u.own.aiDay ?? ''; f.aiDay.placeholder = `General: ${data.settings.aiDay}`; f.aiMonth.value = u.own.aiMonth == null ? '' : u.own.aiMonth / 1e6; f.aiMonth.placeholder = `General: ${data.settings.aiMonth / 1e6}`; f.name.value = u.name || '';
-  say($('p-form'), ''); $('p-block').textContent = u.blocked ? 'Unblock' : 'Block';
-  if (!$('person').open) $('person').showModal();
-  try {
-    const p = await api('GET', '/users/' + id); if (open !== u) return;
-    tiles(tile('Saved records', count(p.records), `${(p.chars / 1e6).toFixed(1)} MB, ${plural(p.devices.reduce((a, x) => a + x.n, 0), 'device')}`));
-    bars($('p-chart'), last30(p.usage).map(x => ({ day: x.day, v: x.requests, text: `${day(x.day)}\n${plural(x.requests, 'request')}\n${money(x.micros)}` })), count, 'AI requests per day');
-  } catch (e) { say($('p-form'), e.message, true); }
-}
-async function act(method, path, body, form) {
-  const id = open && open.id;
-  try { await api(method, path, body); await load(); if (id && $('person').open && data.users.some(u => u.id === id)) await showPerson(id); say(form, 'Saved'); return true; }
-  catch (e) { say(form, e.message, true); return false; }
-}
-
-// ---------- buttons ----------
-$('general').addEventListener('input', () => { dirty = true; say($('general'), 'Not saved yet'); });
-$('general').addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target.elements; dirty = false;
-  if (!await act('PATCH', '/settings', { aiOn: f.aiOn.checked, signups: f.signups.checked, aiDay: +f.aiDay.value, maxUsers: +f.maxUsers.value, aiMonth: micros(f.aiMonth.value), aiTotal: micros(f.aiTotal.value) }, e.target)) dirty = true;
-});
-$('p-form').addEventListener('submit', e => {
-  e.preventDefault(); const f = e.target.elements;
-  act('PATCH', '/users/' + open.id, { aiOn: f.aiOn.checked ? null : false, aiDay: f.aiDay.value === '' ? null : +f.aiDay.value, aiMonth: f.aiMonth.value === '' ? null : micros(f.aiMonth.value), name: f.name.value.trim() || null }, e.target);
-});
-$('p-block').addEventListener('click', () => { if (open.blocked || confirm(`Block ${nameOf(open)}? The server will refuse them until you unblock them. Their data stays.`)) act('PATCH', '/users/' + open.id, { blocked: !open.blocked }, $('p-form')); });
-$('p-out').addEventListener('click', () => { if (confirm(`Sign ${nameOf(open)} out on every device?`)) act('POST', '/users/' + open.id + '/signout', null, $('p-form')); });
-$('p-del').addEventListener('click', async () => {
-  if (prompt(`This deletes ${nameOf(open)}'s account and everything saved on the server. It cannot be undone.\nType DELETE to go on.`) !== 'DELETE') return;
-  if (await act('DELETE', '/users/' + open.id, null, $('p-form'))) $('person').close();
-});
-$('p-close').addEventListener('click', () => $('person').close());
-$('person').addEventListener('close', () => { open = null; tip(); });
-$('find').addEventListener('input', drawPeople);
-$('refresh').addEventListener('click', reload);
-$('leave').addEventListener('click', signOut);
-function signOut() { key = null; data = null; sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); if ($('person').open) $('person').close(); $('room').hidden = true; $('login').hidden = false; $('key').value = ''; $('login-msg').textContent = ''; }
+const reload = () => load().catch(e => toast(e.message, true));
+function signOut() { key = null; data = null; page = null; keep('key'); try { sessionStorage.removeItem('control.key'); } catch {} document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('view').replaceChildren(); $('room').hidden = true; $('login').hidden = false; $('key').value = ''; $('login-msg').textContent = ''; }
 $('login').addEventListener('submit', async e => {
-  e.preventDefault(); key = $('key').value.trim(); const keep = $('keep').checked;
-  try { await load(); (keep ? localStorage : sessionStorage).setItem(KEY, key); } catch (x) { $('login-msg').textContent = x.message; }
+  e.preventDefault(); key = $('key').value.trim(); const pass = key;
+  try { await load(); if ($('keep').checked) keep('key', pass); else try { sessionStorage.setItem('control.key', pass); } catch {} } catch (x) { $('login-msg').textContent = x.message; }
 });
-let wide = innerWidth; addEventListener('resize', () => { if (data && innerWidth !== wide) { wide = innerWidth; draw(); } });
-setInterval(() => { if (data && !open && document.visibilityState === 'visible') reload(); }, 60000);
-if (key) load().catch(e => { $('login').hidden = false; $('login-msg').textContent = e.message; }); else $('login').hidden = false;
+$('find').append(icon('search', 22)); $('refresh').append(icon('refresh', 22)); $('leave').append(icon('leave', 22));
+$('find').addEventListener('click', openFinder); $('refresh').addEventListener('click', reload); $('leave').addEventListener('click', () => { if (DEMO) location.search = ''; else signOut(); });
+setInterval(() => { if (data && !DEMO && kept('auto') !== 'off' && document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !(page && page.busy && page.busy())) reload(); }, 60000);
+look(); $('demo').hidden = !DEMO;
+if (key || DEMO) load().catch(e => { $('login').hidden = false; $('login-msg').textContent = e.message; }); else $('login').hidden = false;
