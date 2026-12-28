@@ -2,7 +2,7 @@
 name: server-check
 on:
   pull_request:
-    paths: ['server/**', 'js/platform/store.js', '.github/workflows/server-*.yml']
+    paths: ['server/**', 'js/platform/store.js', 'js/platform/server.js', 'js/platform/ai-provider.js', '.github/workflows/server-*.yml']
 permissions:
   contents: read
 jobs:

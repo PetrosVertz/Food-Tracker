@@ -39,7 +39,7 @@ export async function signIn(req, env) {
     db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at < ?').bind(id, now),
     db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, app, created_at, used_at) VALUES (?, ?, ?, ?, ?, ?)').bind(await hash(token), id, expiresAt, appOf(req), now, now),
   ]);
-  return json({ token, expiresAt, isNew, user: { id, provider: body.provider } });
+  return json({ token, expiresAt, isNew, user: { id, provider: body.provider, name } });
 }
 
 /** → the signed-in user's row + `session` (the token's fingerprint), or 401 */

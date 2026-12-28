@@ -8,7 +8,7 @@
 //    were deleted (a tombstone), in one side table — so two devices can merge later without losing or reviving things.
 
 const Account = {
-  // who is the user — always this phone until sign-in exists; sign-in plugs in here
+  // who is the user: this phone, or the signed-in person (js/platform/server.js fills Store name 'account')
   current(){ return Object.assign({ id: 'local', provider: 'local', name: null }, Store.load('account', {})); },
   signedIn(){ return this.current().provider !== 'local'; },
 };

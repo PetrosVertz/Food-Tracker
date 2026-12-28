@@ -64,6 +64,26 @@ try {
   vm.runInContext(fs.readFileSync(path.join(dir, '../js/platform/store.js'), 'utf8') + '\n;this.names = Store.dataNames();', ctx);
   ok('the server accepts exactly the names the app marks as synced', [...ctx.names].sort().join() === [...NAMES].sort().join(), { app: [...ctx.names], server: [...NAMES] });
 
+  // ---------- the app's own code (js/platform/server.js + ai-provider.js) talks to this server ----------
+  {
+    const kept = {}, read = f => fs.readFileSync(path.join(dir, '..', f), 'utf8');
+    const app = { SERVER_URL: 'https://api.test', VERSION: '0.9.1', DEFAULT_MODEL: '', settings: { provider: 'gemini' }, S: { srv_ai_day_limit: 1, srv_full: 1, srv_offline: 1, srv_server: 1, srv_signed_out: 1 }, t: k => k, aiGate() {}, location: { hash: '' }, history: {}, Phone: { platform: () => 'web' },
+      Store: { load: (k, fb) => kept[k] ?? fb, save: (k, v) => { kept[k] = JSON.parse(JSON.stringify(v)); return true; } }, fetchT: (url, o) => mf.dispatchFetch(url, { ...o, headers: { ...o.headers, origin: 'https://petrosvertz.github.io' } }),
+      crypto, URL, URLSearchParams, AbortController, TextDecoder, setTimeout, clearTimeout, console };
+    vm.createContext(app); vm.runInContext(read('js/platform/server.js') + '\n' + read('js/platform/ai-provider.js') + '\n;this.Server = Server; this.shared = SharedProvider;', app);
+    await app.Server.signIn('google', await idToken('app-user', { nonce: 'n1' }), 'n1');
+    ok('the app signs in, knows the name and how much AI is left', kept.account.name === 'Γιώργος' && kept.account.me.ai.day === 50 && kept.account.me.ai.on === true && !app.shared.ready(), kept.account);
+    app.Server.useShared(); const chain = await app.shared.chain({ tier: 'default' }), ask = o => app.shared.generate({ prompt: 'one two', cacheFrom: 4, turns: [{ role: 'user', text: 'a' }, { role: 'coach', text: 'b' }], effort: 'low', task: 'coach-gym', timeoutMs: 5000, ...o }, chain[0]).catch(e => e);
+    const one = await ask(); let live = ''; const two = await ask({ onText: x => { live = x; } });
+    ok('the app asks the shared AI, whole and streamed', one.text === 'Γεια' && two.text === 'say "usage" ' && live === two.text && two.usage.output === 500, { one, two, m: one.message });
+    ok('… counted under the right helper, with the app version', (await db.prepare("SELECT requests FROM ai_usage WHERE job = 'coach-gym'").first('requests')) === 2 && (await db.prepare("SELECT app FROM sessions WHERE app LIKE 'web/0.9.1%'").first('app')) !== null);
+    ok('… and every model the app can pick has a price here', (await Promise.all((await app.shared.chain({ tier: 'advanced' })).map(m => app.shared.generate({ prompt: 'x', timeoutMs: 5000 }, m).then(() => true, e => e.message)))).every(x => x === true));
+    await db.prepare('UPDATE users SET ai_used = 50 WHERE id = ?').bind(kept.account.id).run(); const no = await ask();
+    ok('a limit reaches the person as their own text', no.kind === 'cap' && no.message === 'srv_ai_day_limit' && no.fatal === true, { k: no.kind, m: no.message });
+    await app.Server.erase(); ok('delete account from the app: gone on both sides', !kept.account.token && app.settings.provider === 'gemini' && (await db.prepare('SELECT count(*) n FROM users').first('n')) === 0);
+    await db.batch(['ai_usage', 'ai_days', 'ai_month', 'traffic', 'events', 'active_days'].map(x => db.prepare('DELETE FROM ' + x))); keyCalls = 0; claude.calls = 0;   // the parts below count from zero
+  }
+
   // ---------- basics + web view origins ----------
   ok('health', (await call('GET', '/v1/health')).data?.ok === true);
   ok('unknown address = 404', (await call('GET', '/v1/constructor')).status === 404);

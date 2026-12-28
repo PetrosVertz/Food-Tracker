@@ -15,6 +15,10 @@ const TENDON_ON = typeof window !== 'undefined' && window.__tendonOn ? true : fa
 
 const DEFAULT_MODEL = 'gemini-flash-latest';
 
+// The Food Track server (server/README.md): the address server-deploy prints, e.g. 'https://food-track-api.NAME.workers.dev'. Empty = sign-in and the
+// shared AI do not exist in the app: nothing on screen, no request.
+const SERVER_URL = '';
+
 const KEY_URL = 'https://aistudio.google.com/apikey';
 
 let lang = 'en';

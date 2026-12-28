@@ -7,20 +7,21 @@
 // provider's slot and makes it the one in use (settings.provider). Nothing ever switches by itself and no request goes to a provider that is not in use.
 const PROV_URL = { gemini: KEY_URL, anthropic: 'https://console.anthropic.com/settings/keys', openai: 'https://platform.openai.com/api-keys', openrouter: 'https://openrouter.ai/keys' };
 let SPROV = 'gemini', PDRAFT = {};
-const PROV_T = { gemini: 'provGemini', anthropic: 'provAnthropic', openai: 'provOpenai', openrouter: 'provOpenrouter' }, provName = id => t(PROV_T[id] || 'provGemini');
+const PROV_T = { shared: 'provShared', gemini: 'provGemini', anthropic: 'provAnthropic', openai: 'provOpenai', openrouter: 'provOpenrouter' }, provName = id => t(PROV_T[id] || 'provGemini');
 const provSaved = id => id === 'gemini' ? { key: settings.geminiKey || '', model: settings.model || '', adv: settings.modelAdvanced || '' }
   : { key: (settings.aiKeys || {})[id] || '', model: ((settings.aiModels || {})[id] || {}).default || '', adv: ((settings.aiModels || {})[id] || {}).advanced || '' };
 const provKeep = () => { PDRAFT[SPROV] = { key: $('sKey').value.trim(), model: $('sModel').value.trim(), adv: $('sModelAdv').value.trim() }; };
 // id: the provider to show (null = the one in use); fresh: forget typed drafts (the page was just opened)
 function drawAiProv(id, fresh){ if(fresh) PDRAFT = {}; const reg = AIProvider.registry, use = AIProvider.active();
-  SPROV = reg[id] ? id : use.id; const p = reg[SPROV], v = PDRAFT[SPROV] || provSaved(SPROV), nm = provName(SPROV);
+  SPROV = reg[id] && (id !== 'shared' || Server.on()) ? id : use.id; const p = reg[SPROV], v = PDRAFT[SPROV] || provSaved(SPROV), nm = provName(SPROV);
   setSeg('#sProv', SPROV); $('sProv').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === SPROV)));
   $('sKeyL').textContent = t('aiKeyFor', { p: nm }); $('sModelL').textContent = t('aiModelFor', { p: nm });
   $('sKey').value = v.key; $('sModel').value = v.model; $('sModelAdv').value = v.adv;
   $('sModel').placeholder = (p.models && p.models.default) || ''; $('sModelAdv').placeholder = (p.models && p.models.advanced) || t('aiModelAdvPh');
   $('sGemOnly').classList.toggle('hide', SPROV !== 'gemini');
   const unm = provName(use.id);
-  $('sProvNote').textContent = [SPROV === use.id ? t('aiProvInUse', { p: nm }) : t('aiProvSaveToUse', { p: nm, q: unm }), SPROV !== 'gemini' ? t('aiProvPaid', { p: nm }) : '', p.capabilities && !p.capabilities.search ? t('aiProvNoSearch') : ''].filter(Boolean).join(' ');
+  Acc.drawShared(SPROV === 'shared');
+  $('sProvNote').textContent = SPROV === 'shared' ? (Acc.inUse() ? t('aiProvInUse', { p: nm }) : '') : [SPROV === use.id ? t('aiProvInUse', { p: nm }) : t('aiProvSaveToUse', { p: nm, q: unm }), SPROV !== 'gemini' ? t('aiProvPaid', { p: nm }) : '', p.capabilities && !p.capabilities.search ? t('aiProvNoSearch') : ''].filter(Boolean).join(' ');
   fillModelPicks(null); status($('keyStatus'), ''); $('keyStatus').style.color = ''; drawCoachModel(); }
 // Coaches 4.0: Settings › AI › Coach Model. Fast (default, owner 15 Dec 2026) = the everyday model, tuned to think harder on deep questions; Smart = the model for hard jobs. Saved at once (device only).
 function drawCoachModel(){ const v = settings.coachModel === 'smart' ? 'smart' : 'fast'; setSeg('#sCoachM', v); $('sCoachM').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); }
@@ -94,7 +95,7 @@ $('fixClear').addEventListener('click', async () => { Phone.haptic(); if(!FixLog
 $('fixToggle').addEventListener('click', () => { Phone.haptic(); settings.fixLog = FixLog.on() ? false : true; Store.save('settings', settings); FixLog.draw(); });
 $('aiuCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AIUsage.report()); toast(t('aiuCopied'), undefined, undefined, 'copy'); });   // Coaches 4.0: the numbers as plain text to send
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone'), undefined, undefined, 'delete'); });   // Athlete OS step 1: Settings › AI › Usage
-$('saveSettings').addEventListener('click', () => { const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
+$('saveSettings').addEventListener('click', () => { if(SPROV === 'shared') return; const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
   if(SPROV === 'gemini'){ if(key !== settings.geminiKey) Store.save('models', null); settings.geminiKey = key; settings.model = model || DEFAULT_MODEL; if(adv) settings.modelAdvanced = adv; else delete settings.modelAdvanced; }
   else { settings.aiKeys = { ...(settings.aiKeys || {}), [SPROV]: key }; const m = { ...(model ? { default: model } : {}), ...(adv ? { advanced: adv } : {}) };
     settings.aiModels = { ...(settings.aiModels || {}) }; if(Object.keys(m).length) settings.aiModels[SPROV] = m; else delete settings.aiModels[SPROV]; }
@@ -234,7 +235,7 @@ $('thLooks').addEventListener('click', e => { const b = e.target.closest('[data-
 $('thIcons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ icons: b.dataset.v }); });   // Background Icons (normal themes only)
 
 // ---------- 0.6.9: Settings in groups — each row opens its own page ----------
-document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSBody') drawWeigh(true); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); open(r.dataset.sp); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSBody') drawWeigh(true); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); if(r.dataset.sp === 'ovSAcc') Acc.draw(); if((r.dataset.sp === 'ovSAcc' || r.dataset.sp === 'ovSAI') && Server.signedIn()) Acc.update(); open(r.dataset.sp); });
 function drawUnits(){ const u = UN(); setSeg('#unW', u.w); setSeg('#unH', u.h); setSeg('#unF', u.f);
   document.querySelectorAll('[data-sp="ovSUnits"] .sv').forEach(s => s.textContent = `${u.w} · ${u.h === 'ft' ? 'ft' : 'cm'} · ${u.f}`); }
 [['unW', 'w'], ['unH', 'h'], ['unF', 'f']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;
@@ -272,6 +273,7 @@ if(typeof Profiler !== 'undefined') setTimeout(() => Profiler.tickIdle('open'), 
 // Learning 1.0 batch 5: guided free AI key setup. No key for any provider → Settings › AI shows Gemini (free) with its steps open;
 // a pasted Gemini key (AIza…) is tested (and kept, as Test Key does) at once. aiSetup(): a coach's "Set Up Free AI" button.
 function aiGuide(){ const any = AI.hasKey() || Object.values(settings.aiKeys || {}).some(Boolean) || !!settings.geminiKey; if(any) return;
+  if(Server.on()){ drawAiProv('shared'); return; }   // no key needed: sign in instead
   drawAiProv('gemini'); const d = $('ovSAI').querySelector('details.guide'); if(d) d.open = true; }
 { let pT = 0; $('sKey').addEventListener('input', () => { clearTimeout(pT); const v = $('sKey').value.trim();
     if(SPROV === 'gemini' && /^AIza[\w-]{30,}$/.test(v) && v !== settings.geminiKey) pT = setTimeout(() => $('testKey').click(), 400); }); }
@@ -285,9 +287,13 @@ function aiSetup(){ try{ if(typeof Coach !== 'undefined') Coach.minimize(); }cat
       + (r.fails.length ? `<details class="guide"><summary>${esc(t('exFailsT'))} (${r.fails.length})</summary><ol class="steps">${r.fails.map(f => `<li>${esc(f.q)}<br><small>${esc(f.why)}</small></li>`).join('')}</ol></details>` : ''); };
   $('exStart') && $('exStart').addEventListener('click', async () => { Phone.haptic(); const b = $('exStart');
     if(ctl){ ctl.abort(); return; }
+    if(Acc.inUse()){ exDraw(null, t('exOwnKey')); return; }   // a run asks more than one person's share of a day
     if(typeof CoachExam === 'undefined' || !AI.hasKey()){ exDraw(null, t('exNeedKey')); return; }
     ctl = new AbortController(); b.textContent = t('exStop'); exDraw(null, '');
     try{ const r = await CoachExam.run({ signal: ctl.signal, onStep: (i, n) => { const el = $('exOut'); if(el) el.innerHTML = AI.dots(t('exStep', { i: i + 1, n })); } });
       if(r.stop){ exDraw(null, AI.friendly(r.stop)); } else exDraw(r); }
     catch(e){ exDraw(null, AI.friendly(e)); }
     finally{ ctl = null; b.textContent = t('exStart'); } }); }
+
+// the server, last: finishes a Google sign-in that just came back, then asks how much of the shared AI is left (js/account.js). Nothing happens without a server.
+Acc.boot();

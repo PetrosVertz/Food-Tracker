@@ -189,6 +189,7 @@ const SHELL_SETS = [
   { k: 'aiKnowReset', g: 'stAI', kw: 'learn learned knows memory forget profile personal privacy μαθαίνει ξεχνά μνήμη προφίλ απόρρητο', go: ['[data-sp="ovSAI"]'], hl: '#aiKnowReset' },
   { k: 'aiuT', g: 'stAI', kw: 'usage tokens cost requests calls χρήση κόστος αιτήματα', go: ['[data-sp="ovSAI"]'], hl: '#aiUsage' },
   { k: 'keyGuideT', g: 'stAI', kw: 'free key how help οδηγίες δωρεάν', go: ['[data-sp="ovSAI"]'], hl: 'details.guide' },
+  ...(typeof Server !== 'undefined' && Server.on() ? [{ k: 'stAcc', kw: 'account sign in log in google sign out delete server λογαριασμός σύνδεση αποσύνδεση διαγραφή', go: ['[data-sp="ovSAcc"]'] }] : []),
   { k: 'stData', go: ['[data-sp="ovSData"]'] },
   { k: 'shBackupNow', g: 'stData', kw: 'backup save export icloud files αντίγραφο ασφαλείας αποθήκευση αρχεία', run: () => backupNow() },
   { k: 'download', g: 'stData', kw: 'export json αρχείο', go: ['[data-sp="ovSData"]'], hl: '#exportJson' },

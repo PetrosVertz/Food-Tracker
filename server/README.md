@@ -1,7 +1,7 @@
 # Food Track server
 
 Accounts, sync, the shared AI key and the control room for Food Track · Gym Buddy. Runs on Cloudflare's **free** plan (Workers + the D1 database).
-**The app does not use it yet**: nothing changes for anybody until the app side is built.
+The app uses it for **Sign In With Google** and the **shared AI** as soon as the server's address is in `js/data/config.js` (`SERVER_URL`). While that is empty, nobody sees anything of it. Copying food and workouts to the server is built here but not in the app yet.
 
 ## For Petros: put it online (once, about 15 minutes)
 1. Make a free account at dash.cloudflare.com. No card is needed. Do not choose "Workers Paid".
@@ -10,7 +10,11 @@ Accounts, sync, the shared AI key and the control room for Food Track · Gym Bud
 4. GitHub › Food-Tracker › Settings › Secrets and variables › Actions › **New repository secret**, four times: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CONTROL_KEY` (a password you make up for the control room, 20 letters or more) and `ANTHROPIC_API_KEY` (the shared AI key, see below; can come later). Never paste a key or token in a chat or a file: this repository is public.
 5. GitHub › Actions › **server-deploy** › Run workflow. The last lines show the server's address. Open it with `/v1/health` behind it: `{"ok":true}` means it works. Your control room is the same address with `/control/` behind it.
 
-Sign-in stays off until there is a Google client id (free, console.cloud.google.com). It goes in the same GitHub page under **Variables** as `GOOGLE_CLIENT_IDS`; then run server-deploy again.
+### Then sign-in with Google (free, about 10 minutes)
+6. Open console.cloud.google.com, make a project, then **Google Auth Platform** › Get started: the app's name, your email, audience **External**. Ask for nothing extra: the app only uses the name. Under Audience press **Publish app**, otherwise only people you list there can sign in.
+7. **Clients** › Create client › **Web application**. Authorised redirect URI, exactly, with the slash at the end: `https://petrosvertz.github.io/Food-Tracker/`. Copy the **Client ID** (it is not secret; the client secret is not needed).
+8. GitHub, same page as step 4, tab **Variables** › New repository variable `GOOGLE_CLIENT_IDS` with that id. Run server-deploy again.
+9. Tell Claude the server's address, to put it in the app (`SERVER_URL` in `js/data/config.js`). Try it on your own phone first: until then everything in the app stays as it was.
 
 ## The shared AI key (this part costs money)
 Make the key at platform.claude.com. Load a small amount of prepaid credit and leave automatic reload **off**: then the bill can never be more than what you loaded, whatever happens here.

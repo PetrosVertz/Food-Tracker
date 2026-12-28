@@ -163,7 +163,7 @@ const GeminiProvider = (() => {
 const aiCfg = (id, k) => { const s = typeof settings !== 'undefined' ? settings : {}; return ((s[k] || {})[id]); };
 function aiHttpError(status, msg, extra){
   const short = String(msg || `HTTP ${status}`).slice(0, 90);
-  if(status === 401 || status === 403) return aiError('auth', t('keyBad', { e: short }), { fatal: true, status });
+  if(status === 401 || status === 403) return aiError('auth', t('keyBad', { e: short }), { fatal: true, status, ...(extra && extra.code ? { code: extra.code } : {}) });
   return aiError(status === 429 ? 'rate' : status >= 500 || status === 529 ? 'overloaded' : 'other', short, { status, ...(status === 404 ? { nomodel: true } : {}), ...(extra || {}) });
 }
 async function aiPost(url, headers, body, ms, outer){
@@ -175,7 +175,7 @@ async function aiPost(url, headers, body, ms, outer){
     throw aiError('network', (e && e.message) || 'network');
   }
   if(!r.ok){ const ra = r.headers && r.headers.get ? parseFloat(r.headers.get('retry-after')) : NaN;
-    throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null }); }
+    throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null, ...(j && j.error && typeof j.error.code === 'string' ? { code: j.error.code } : {}) }); }
   return j || {};
 }
 // New models keep arriving and each family refuses different settings, so there is no list of model names to keep up to date. A model that refuses a setting
@@ -312,7 +312,7 @@ async function claudeStream(url, headers, body, ms, outer, onText){
   try{
     let r; try{ r = await fetchT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ ...body, stream: true }) }, ms, ctl.signal); }catch(e){ throw fail(e); }
     if(!r.ok){ let j = null; try{ j = await r.json(); }catch(e){} const ra = r.headers && r.headers.get ? parseFloat(r.headers.get('retry-after')) : NaN;
-      throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null }); }
+      throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null, ...(j && j.error && typeof j.error.code === 'string' ? { code: j.error.code } : {}) }); }
     let text = '', stopReason = null, usage = null, buf = '';
     const handle = ev => { const line = ev.split('\n').find(l => l.startsWith('data:')); if(!line) return; let d = null; try{ d = JSON.parse(line.slice(5).trim()); }catch(e){ return; } if(!d) return;
       if(d.type === 'message_start' && d.message) usage = { ...(d.message.usage || {}) };
@@ -346,8 +346,28 @@ const AnthropicProvider = (() => {
   };
 })();
 
+// Shared AI: Claude through the Food Track server (js/platform/server.js), paid by the app's owner, with limits per person. Its "key" is the sign-in.
+// The same requests and answers as Claude above; the server also hears which helper asks (x-job), never keeps what is asked.
+const SharedProvider = (() => {
+  const S0 = () => typeof Server !== 'undefined' ? Server : null, M = AnthropicProvider.models;
+  return {
+    id: 'shared', get name(){ return t('provShared'); }, implemented: true, capabilities: AnthropicProvider.capabilities, models: M,
+    ready: () => !!(S0() && S0().sharedOk()),
+    async chain(req){ return [...new Set([req.tier === 'advanced' ? M.advanced : M.default, M.default])]; },
+    timeoutFor: AnthropicProvider.timeoutFor,
+    async generate(req, model, outer){
+      if(req.search) throw aiError('unsupported', 'Shared AI: no web search', { fatal: true });
+      const { base, key, head } = Server.ai, url = base() + '/v1/messages', h = { ...head(), 'x-api-key': key(), 'anthropic-version': '2023-06-01', ...(req.task ? { 'x-job': String(req.task).slice(0, 24) } : {}) };
+      try{ return claudeRead(typeof req.onText === 'function' ? await claudeStream(url, h, claudeBody(req, model), req.timeoutMs, outer, req.onText) : await aiPost(url, h, claudeBody(req, model), req.timeoutMs, outer)); }
+      catch(e){ throw Server.aiProblem(e); }
+    },
+    async listModels(){ return [M.default, M.advanced]; },
+    async testKey(){ return 0; },
+  };
+})();
+
 const AIProvider = (() => {
-  const registry = { gemini: GeminiProvider, openai: OpenAIProvider, openrouter: OpenRouterProvider, anthropic: AnthropicProvider };
+  const registry = { gemini: GeminiProvider, openai: OpenAIProvider, openrouter: OpenRouterProvider, anthropic: AnthropicProvider, shared: SharedProvider };
   // the provider in use: settings.provider. Athlete Profile H1: when nothing is picked yet, Claude (the app is built around Haiku); an older install that
   // only ever had a Gemini key keeps Gemini, so nothing stops working. Gemini stays for trying things out. Something unknown → Claude.
   const active = () => { const s = typeof settings !== 'undefined' ? settings : {};
