@@ -167,7 +167,7 @@ const saveUI = () => Store.save('ui', ui);
 // body + gym habits (synced data; device-only things stay in ui)
 let profile = Store.load('profile', {});
 
-const saveProfile = () => Store.save('profile', profile);
+const saveProfile = () => { const ok = Store.save('profile', profile); if(typeof Acc !== 'undefined') Acc.age(); return ok; };   // under 18: the shared AI stops (js/account.js)
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 

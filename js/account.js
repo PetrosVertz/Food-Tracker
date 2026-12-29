@@ -7,8 +7,9 @@ const Acc = (() => {
   const own = () => !!settings.geminiKey || Object.values(settings.aiKeys || {}).some(Boolean) || Object.values(settings.aiBase || {}).some(Boolean);
   const inUse = () => settings.provider === 'shared' && Server.sharedOk();
   const gBtn = () => `<button type="button" class="btn gbtn" data-acc="google">${G_LOGO}<span>${esc(t('accGoogle'))}</span></button>`;
-  const young = () => +profile.age > 0 && +profile.age < 18;   // the shared AI is for adults (Anthropic's rules for apps, and the law on health data)
-  const offer = () => young() ? `<p class="hint warn">${esc(t('sh18'))}</p>` : `<p class="hint">${esc(t('shOffer'))}</p><div class="actions"><button type="button" class="btn primary" data-acc="consent">${esc(t('shUse'))}</button></div>`;
+  const offer = () => Server.young() ? `<p class="hint warn">${esc(t('sh18'))}</p>` : `<p class="hint">${esc(t('shOffer'))}</p><div class="actions"><button type="button" class="btn primary" data-acc="consent">${esc(t('shUse'))}</button></div>`;
+  // a yes that this phone does not use (a key of your own, or given on another phone) can be taken back too
+  const back = () => Server.agreed() ? `<p class="hint">${esc(t('shYes'))}</p><div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shBack'))}</button></div>` : '';
   const policy = () => `<p class="hint"><a href="privacy.html?lang=${lang}" target="_blank" rel="noopener">${esc(t('privacyT'))}</a></p>`;
   const say = (k, bad) => toast(t(k), undefined, undefined, bad ? 'warning' : 'saved');
 
@@ -21,7 +22,7 @@ const Acc = (() => {
   function draw(){ const el = $('accBody'); if(!el || !Server.on()) return; const a = Server.account();
     el.innerHTML = !Server.signedIn() ? `<p>${esc(t('accWhy'))}</p>${gBtn()}<p class="hint">${esc(t('accStays'))}</p>${policy()}`
       : `<div class="bodybox accwho"><b>${esc(a.name || t('accNoName'))}</b><small>${esc(t('accWith'))}</small></div>`
-        + `<label>${esc(t('provShared'))}</label>${inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>` : offer()}`
+        + `<label>${esc(t('provShared'))}</label>${inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>` : offer() + back()}`
         + `<p class="hint">${esc(t('accStays'))}</p>${policy()}<div class="actions"><button type="button" class="btn" data-acc="data">${esc(t('accData'))}</button></div><div class="actions"><button type="button" class="btn" data-acc="out">${esc(t('accOut'))}</button><button type="button" class="btn danger" data-acc="del">${esc(t('accDel'))}</button></div>`; }
 
   // Settings › AI, when Shared AI is the picked provider: no key and no model to fill in
@@ -40,13 +41,20 @@ const Acc = (() => {
   function notice(){ const a = Server.account(), n = a.me && a.me.notice, txt = n && (lang === 'el' ? n.el : n.en); if(!txt || a.seen === n.en + n.el) return;
     if(document.querySelector('.overlay.open') || !ui.setupDone) return; $('noticeMsg').textContent = txt; open('ovNotice'); Server.seen(n.en + n.el); }
 
+  // the profile says under 18 (js/wire/01-core.js saveProfile, start-up): an earlier yes ends here and on the server
+  function age(){ if(!Server.on() || !Server.young() || !Server.agreed()) return; Server.stopShared(); if(typeof SPROV !== 'undefined') SPROV = AIProvider.active().id; sync(true); say('sh18', true); }
+
   const wrong = e => toast(e.message, undefined, undefined, 'warning');
+  // an iPhone opens its share sheet only shortly after a tap: when the server took longer, a second tap opens it
+  async function saveMine(){ const f = await Server.mine(), name = 'food-track-account.json';
+    try{ await Phone.shareFile(f, name); return; }catch(e){ if(e.name !== 'NotAllowedError') throw e; }
+    if(await ask(t('accDataOk'), t('accDataSave'))) await Phone.shareFile(f, name).catch(e => { if(e.name === 'AbortError') throw e; Phone.download(f, name); }); }
   async function tap(b){ const what = b.dataset.acc; Phone.haptic();
     if(what === 'google'){ b.disabled = true; try{ await Server.google(); }catch(e){ toast(e.message, undefined, undefined, 'warning'); } b.disabled = false; }
     else if(what === 'consent') consent();
     else if(what === 'agree'){ if(b.disabled) return; b.disabled = true; try{ await Server.useShared(); }catch(e){ wrong(e); return; }finally{ b.disabled = false; } close('ovAiOk'); SPROV = 'shared'; sync(); say('shOn'); update(); }
-    else if(what === 'stop'){ await Server.stopShared(); SPROV = AIProvider.active().id; sync(true); say(own() ? 'shOffOwn' : 'shOff'); }
-    else if(what === 'data'){ b.disabled = true; try{ await Phone.shareFile(await Server.mine(), 'food-track-account.json'); }catch(e){ if(e.name !== 'AbortError') wrong(e); } b.disabled = false; }
+    else if(what === 'stop'){ const was = inUse(); await Server.stopShared(); SPROV = AIProvider.active().id; sync(true); say(!was ? 'shBackOk' : own() ? 'shOffOwn' : 'shOff'); }
+    else if(what === 'data'){ b.disabled = true; try{ await saveMine(); }catch(e){ if(e.name !== 'AbortError') wrong(e); } b.disabled = false; }
     else if(what === 'out'){ if(!(await ask(t('accOutAsk'), t('accOut')))) return; await Server.signOut(); SPROV = AIProvider.active().id; sync(true); say('accOutDone'); }
     else if(what === 'del'){ if(!(await ask(t('accDelAsk') + ' ' + t('accDelStays'), t('accDelYes')))) return; try{ await Server.erase(); SPROV = AIProvider.active().id; sync(true); say('accDelDone'); }catch(e){ sync(); toast(e.message, undefined, undefined, 'warning'); } } }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-acc]'); if(b) tap(b); });
@@ -59,8 +67,8 @@ const Acc = (() => {
   // start-up (js/wire/08-settings-boot.js, last)
   async function boot(){ wire(); Server.heal(); if(Server.on()) Object.assign(S, { needKey: S.needAny, needKeyFirst: S.needAny, aiErrNoKey: S.needAny, aiNeedKey: S.aiNeedAny, aiKeyGo: S.aiSetIt });   // a key is not the only way any more
     sync(); if(!Server.on()) return;
-    try{ const r = await Server.finish(); if(r){ sync(); say('accIn'); if(!own() && !young()) consent(); else { fillSettings(); open('ovSAcc'); } return; } }
+    try{ const r = await Server.finish(); if(r){ sync(); say('accIn'); if(!own() && !Server.young()) consent(); else { fillSettings(); open('ovSAcc'); } return; } }
     catch(e){ sync(); toast(e.message, undefined, undefined, 'warning'); return; }
-    if(Server.signedIn()) setTimeout(update, 4000); }   // well after start-up
-  return { boot, draw, drawShared, sync, update, inUse };
+    age(); setTimeout(() => { Server.settle(); if(Server.signedIn()) update().then(age); }, 4000); }   // well after start-up
+  return { boot, draw, drawShared, sync, update, inUse, age };
 })();

@@ -354,7 +354,7 @@ const SharedProvider = (() => {
   const S0 = () => typeof Server !== 'undefined' ? Server : null, M = AnthropicProvider.models;
   return {
     id: 'shared', get name(){ return t('provShared'); }, implemented: true, capabilities: AnthropicProvider.capabilities, models: M,
-    ready: () => !!(S0() && S0().sharedOk()),
+    ready: () => !!(S0() && S0().sharedOk()), again: 1,   // everyday questions have only one model here: one more try when the server or Claude is busy for a moment
     async chain(req){ return [...new Set([req.tier === 'advanced' ? M.advanced : M.default, M.default])]; },
     timeoutFor: AnthropicProvider.timeoutFor,
     async generate(req, model, outer){
@@ -449,7 +449,7 @@ const AIProvider = (() => {
             if(a.kind === 'rate') cool[coolKey(p, models[i])] = Date.now() + Math.min(COOL_MAX, e.retryAfterMs || COOL_DEF);
             const k = AIKinds[a.kind] || {};
             if(k.wait && !(e.retryAfterMs > 5000)){ await sleep(Math.max(0, Math.min(backoff(waits++), left() - MIN_TRY)), outer); }   // busy or offline: a short pause helps whatever comes next (not after "quota used up for N s": waiting can't help)
-            if(k.retry && again < maxRetry && a.kind !== 'rate') continue;   // opt-in same-model retry (default off); never into a 429
+            if(k.retry && again < Math.max(maxRetry, a.kind === 'overloaded' ? p.again | 0 : 0) && a.kind !== 'rate') continue;   // opt-in same-model retry (default off); never into a 429
             break;
           }
         }
