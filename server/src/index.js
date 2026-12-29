@@ -59,6 +59,7 @@ export default {
     res.headers.set('vary', 'Origin');
     if (allowed && !url.pathname.startsWith('/control/')) {
       res.headers.set('access-control-allow-origin', origin);
+      res.headers.set('access-control-expose-headers', 'retry-after');   // how long to wait: a web page may read it only when it is named here
       if (req.method === 'OPTIONS') {
         res.headers.set('access-control-allow-methods', 'GET, POST, DELETE');
         res.headers.set('access-control-allow-headers', 'authorization, content-type, x-app, x-job, x-api-key, anthropic-version');

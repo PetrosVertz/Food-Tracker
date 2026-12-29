@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { Miniflare, Response as MfResponse, convertV4MiniflareOptions } from 'miniflare';
 import { NAMES, DAY_CHANGES, MAX_STORED } from '../src/sync.js';
-import { costOf } from '../src/ai.js';
+import { costOf, countLost, jobOf } from '../src/ai.js';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
@@ -23,7 +23,8 @@ async function idToken(sub, claims = {}, { key = pair.privateKey, head = {} } = 
 }
 let keyCalls = 0;
 // ---------- a pretend Claude ----------
-const claude = { calls: 0, last: null, wait: 0, cut: false, usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 0, output_tokens: 500 }, fail: null };
+// size: what its free counter says (0 = it does not answer); cut: the answer breaks in the middle, 'end' or 'error'
+const claude = { calls: 0, last: null, wait: 0, cut: null, size: 0, asked: 0, usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 0, output_tokens: 500 }, fail: null };
 async function fakeClaude(req) {
   claude.calls++; claude.last = { key: req.headers.get('x-api-key'), auth: req.headers.get('authorization'), body: await req.json() };
   if (claude.wait) await new Promise(r => setTimeout(r, claude.wait));
@@ -31,6 +32,7 @@ async function fakeClaude(req) {
   if (claude.fail) return MfResponse.json({ type: 'error', error: { type: 'x', message: claude.fail[1] } }, { status: claude.fail[0], headers: { 'retry-after': '7' } });
   if (!claude.last.body.stream) return MfResponse.json({ content: [{ type: 'text', text: 'Γεια' }], stop_reason: 'end_turn', usage: claude.usage });
   const { output_tokens, ...input } = claude.usage, ev = d => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`;
+  if (claude.cut) return new MfResponse(ev({ type: 'message_start', message: { usage: { ...input, output_tokens: 1 } } }) + ev({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'x'.repeat(10000) } }) + (claude.cut === 'error' ? ev({ type: 'error', error: { type: 'overloaded_error', message: 'busy' } }) : ''), { headers: { 'content-type': 'text/event-stream' } });
   return new MfResponse(ev({ type: 'message_start', message: { usage: { ...input, output_tokens: 1 } } }) + ev({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'say "usage" ' } }) + ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens } }) + ev({ type: 'message_stop' }), { headers: { 'content-type': 'text/event-stream' } });
 }
 const src = f => ({ type: 'ESModule', path: path.join(dir, 'src', f) });
@@ -38,9 +40,10 @@ const engine = (o = {}) => new Miniflare(convertV4MiniflareOptions({
   modulesRoot: path.join(dir, 'src'), modules: ['index.js', 'http.js', 'accounts.js', 'identity.js', 'sync.js', 'settings.js', 'ai.js', 'control.js', 'tidy.js', 'brakes.js'].map(src),
   compatibilityDate: '2026-12-01', d1Databases: ['DB'],
   bindings: { ALLOWED_ORIGINS: 'https://petrosvertz.github.io,capacitor://localhost,https://localhost', GOOGLE_CLIENT_IDS: 'web-id,ios-id', APPLE_CLIENT_IDS: 'app-id', ANTHROPIC_API_KEY: 'sk-real', CONTROL_KEY: 'a-long-control-password' },
-  outboundService(req) {
+  async outboundService(req) {
     if (req.url.startsWith('https://api.anthropic.com/v1/models')) return req.headers.get('x-api-key') === 'sk-real' ? MfResponse.json({ data: [{ id: 'claude-haiku-5-5' }] }) : new MfResponse('no', { status: 401 });
     if (req.url === 'https://api.anthropic.com/v1/messages') return fakeClaude(req);
+    if (req.url === 'https://api.anthropic.com/v1/messages/count_tokens') { claude.asked++; await req.text(); if (claude.size === 'silent') await claude.silent; return claude.size ? MfResponse.json({ input_tokens: claude.size }) : new MfResponse('no', { status: 500 }); }
     keyCalls++;
     return ['https://www.googleapis.com/oauth2/v3/certs', 'https://appleid.apple.com/auth/keys'].includes(req.url) ? MfResponse.json({ keys: [jwk] }) : new MfResponse('no', { status: 404 });
   }, ...o,
@@ -105,6 +108,7 @@ try {
     ok('allowed from ' + o, r.status === 204 && r.headers.get('access-control-allow-origin') === o && /authorization/.test(r.headers.get('access-control-allow-headers')));
   }
   ok('another website is not allowed', !(await call('OPTIONS', '/v1/sync/push', { origin: 'https://evil.test' })).headers.get('access-control-allow-origin'));
+  ok('the app may read how long to wait', (await call('POST', '/ai/v1/messages', { origin: 'https://petrosvertz.github.io', body: {} })).headers.get('access-control-expose-headers') === 'retry-after' && !(await call('GET', '/v1/health', { origin: 'https://evil.test' })).headers.get('access-control-expose-headers'));
   ok('errors can be read by the app too', (await call('GET', '/v1/me', { origin: 'capacitor://localhost' })).headers.get('access-control-allow-origin') === 'capacitor://localhost');
 
   // ---------- sign-in ----------
@@ -273,6 +277,9 @@ try {
   const tr = await api('GET', '/traffic'); ok('… by hour and by day', tr.data.hours.length > 0 && tr.data.days.some(d => d.area === 'signin' && d.requests > 5), tr.data);
   await ask({}, B); await call('POST', '/ai/v1/messages', { headers: { 'x-api-key': B, 'x-job': 'coach-gym' }, body: { model: 'claude-haiku-5-5', max_tokens: 10, messages: [] } });
   await call('POST', '/ai/v1/messages', { headers: { 'x-api-key': B, 'x-job': 'my secret' }, body: { model: 'claude-haiku-5-5', max_tokens: 10, messages: [] } }); await settle();
+  { const files = d => fs.readdirSync(path.join(dir, '..', d), { withFileTypes: true }).flatMap(f => f.name === 'vendor' ? [] : f.isDirectory() ? files(d + '/' + f.name) : f.name.endsWith('.js') ? [d + '/' + f.name] : []);
+    const names = [...new Set(files('js').flatMap(f => [...fs.readFileSync(path.join(dir, '..', f), 'utf8').matchAll(/\btask: (?:fix \? '([\w-]+)' : )?'([\w-]+)'/g)].flatMap(m => [m[1], m[2]]).filter(Boolean)))], lost = names.flatMap(x => [x, x + '-tools', x + '-retry']).filter(x => jobOf(x) === 'other');
+    ok('every helper of the app has its own line in the control room', names.length >= 12 && names.includes('food-coach-fix') && lost.length === 0 && jobOf('food-coach-fix') === 'food-coach' && jobOf('my-tools') === 'other', { names, lost }); }
   let jobs = [...new Set((await room()).data.usage.map(x => x.job))].sort().join();
   ok('AI use per helper, only names from the list', jobs === 'coach-gym,other', jobs);
   ok('requests stopped by a limit are counted apart', (await room()).data.usage.reduce((a, x) => a + x.refused, 0) === 12, (await room()).data.usage.reduce((a, x) => a + x.refused, 0));
@@ -333,11 +340,20 @@ try {
   claude.wait = 250; let many = await Promise.all(Array.from({ length: 9 }, () => ask())); await calm();
   ok('at most five questions of one person at the same moment', many.filter(x => x.status === 200).length === 5 && many.filter(x => x.code === 'ai_busy' && x.status === 429).length === 4, many.map(x => x.code || x.status));
   // each of these costs as much as it possibly can: 1.23 cents. 3 cents are left (and one cent more is tolerated)
-  claude.usage = { input_tokens: 0, cache_creation_input_tokens: 80000, output_tokens: 4500 }; const had = (await mine()).micros; await set({ aiMonth: had + 30000 });
+  claude.usage = { input_tokens: 0, cache_creation_input_tokens: 80000, output_tokens: 4500 }; claude.size = 80000; const had = (await mine()).micros; await set({ aiMonth: had + 30000 });
   many = await Promise.all(Array.from({ length: 5 }, () => ask({ messages: [{ role: 'user', content: long }] }))); await calm(); const has = (await mine()).micros;
   ok('many dear questions at once cannot pass the limit of a person', many.filter(x => x.status === 200).length === 3 && has > had && has <= had + 40000, { codes: many.map(x => x.code || x.status), cost: has - had });
   await set({ aiMonth: null }); const all0 = await all(); await settings({ aiTotal: all0 + 30000 }); many = await Promise.all(Array.from({ length: 5 }, () => ask({ messages: [{ role: 'user', content: long }] }))); await calm();
   ok('… nor the budget for everybody', many.filter(x => x.status === 200).length === 3 && await all() <= all0 + 40000, { codes: many.map(x => x.code || x.status), cost: await all() - all0 }); await settings({ aiTotal: 1e8 });
+  // nobody knows how long the question is: then the most it can be counts, one token for each byte
+  claude.size = 0; await set({ aiMonth: (await mine()).micros + 30000 }); const c9 = claude.calls; q = await ask({ messages: [{ role: 'user', content: long }] }); ok('near a limit, a question of unknown size is not sent', q.code === 'ai_month_limit' && claude.calls === c9, q.data);
+  { let end; claude.silent = new Promise(r => { end = r; }); claude.size = 'silent'; const t0 = Date.now(); q = await ask({ messages: [{ role: 'user', content: long }] }); ok('… nor does anybody wait long for the counter', q.code === 'ai_month_limit' && Date.now() - t0 < 5000, Date.now() - t0); end(); claude.size = 0; }
+  // text made of symbols: nearly one token per byte, five times as dear as it looks
+  { const sym = '\u00a7'.repeat(120000), had = (await mine()).micros; claude.usage = { input_tokens: 0, cache_creation_input_tokens: 240000, output_tokens: 1 }; claude.size = 240000; await set({ aiMonth: had + 60000 });
+    many = await Promise.all(Array.from({ length: 5 }, () => ask({ max_tokens: 1, messages: [{ role: 'user', content: sym }] }))); await calm(); ok('symbols cannot pass the limit either', (await mine()).micros <= had + 70000 && many.every(x => x.code === 'ai_month_limit'), { codes: many.map(x => x.code || x.status), cost: (await mine()).micros - had });
+    await set({ aiMonth: had + 170000 }); many = await Promise.all(Array.from({ length: 3 }, () => ask({ max_tokens: 1, messages: [{ role: 'user', content: sym }] }))); await calm(); ok('… and one that fits is answered', many.filter(x => x.status === 200).length === 1 && (await mine()).micros <= had + 180000, many.map(x => x.code || x.status)); await set({ aiMonth: null }); }
+  claude.size = 0; claude.usage = { input_tokens: 0, cache_creation_input_tokens: 80000, output_tokens: 4500 };
+  { const a = claude.asked; await ask(); ok('far from a limit nobody waits for the counter', claude.asked === a); await calm(); }
   const today = async () => (await room()).data.usage.filter(x => x.day === Math.floor(Date.now() / 864e5)).reduce((a, x) => a + x.micros, 0); await settings({ aiDayTotal: await today() }); q = await ask(); ok('the brake for one day', q.status === 429 && q.code === 'ai_total_day', q.data); await settings({ aiDayTotal: 0 }); ok('… can be switched off', (await ask()).status === 200); await calm();
   await set({ aiMonth: (await mine()).micros + 30000 }); await ask({ model: 'claude-sonnet-5-5' }); ok('too dear for what is left: the fast model answers', claude.last.body.model === 'claude-haiku-5-5', claude.last.body.model); await set({ aiMonth: null }); await calm();
   // the phone hangs up
@@ -345,6 +361,11 @@ try {
   ok('while an answer is written, the most it can cost is set aside', (await room()).data.held.micros > 0); await calm(); ok('the phone hangs up: the answer is counted', await all() === c0 + 12250, await all() - c0); claude.wait = 0;
   const holdRow = (id, seen) => db.prepare('INSERT INTO ai_holds (id, user_id, month, day, model, job, micros, seen, at) VALUES (?, ?, ?, ?, ?, ?, 7000, ?, ?)').bind(id, friend, new Date().toISOString().slice(0, 7), Math.floor(Date.now() / 864e5), 'claude-haiku-5-5', 'other', seen, Date.now() - 11 * 60e3).run();
   const c1 = await all(), m1 = (await mine()).micros; await holdRow('h1', null); await holdRow('h2', 500); ok('an answer that was never finished counts with what it can have cost', await all() === c1 + 7500 && (await mine()).micros === m1 + 7500 && (await room()).data.held.n === 0, await all() - c1);
+  { const c = await all(), m = (await mine()).micros; await holdRow('h3', 900); let both; const seen = [], meet = new Promise(r => { both = r; });   // two control rooms read the list before either has counted
+    const slow = { prepare: x => db.prepare(x), batch: async x => { seen.push(1); if (seen.length === 2) both(); await meet; return db.batch(x); } }; await Promise.all([countLost({ DB: slow }), countLost({ DB: slow })]); ok('… once, however many control rooms are open', await all() === c + 900 && (await mine()).micros === m + 900, await all() - c); }
+  { claude.wait = 600; const c = await all(), late = ask(); await new Promise(r => setTimeout(r, 250)); await db.prepare('UPDATE ai_holds SET at = 1').run(); const most = await db.prepare('SELECT micros FROM ai_holds').first('micros'); await room(); await late; claude.wait = 0; await settle(); ok('… also when the answer comes after all', most > 0 && await all() === c + most, { most, cost: await all() - c }); }
+  for (const cut of ['end', 'error']) { const c = await all(), t0 = (await mine()).today; claude.cut = cut; claude.usage = { input_tokens: 1000, output_tokens: 4000 }; await ask({ stream: true }); claude.cut = null; await calm(); const cost = await all() - c; ok(`an answer that breaks (${cut}) counts with what was written`, cost > 100 + 1900 && cost < 100 + 2300 && (await mine()).today === t0, cost); }
+  claude.usage = { input_tokens: 0, cache_creation_input_tokens: 80000, output_tokens: 4500 };
   // the connection to Claude breaks
   const d0 = (await mine()).today; claude.fail = 'dead'; q = await ask(); claude.fail = null; await calm(); ok('Claude cannot be reached: said, and the question is given back', q.status >= 500 && (await mine()).today === d0, { s: q.status, c: q.code });
   // what may be sent on
@@ -364,6 +385,8 @@ try {
   await set({ blocked: true }); await undo((await last1()).id); ok('a block can be undone', (await mine()).blocked === false); ok('nothing else can', (await undo((await log()).find(e => e.kind === 'person').id)).code === 'no_undo');
   const sf = (await api('GET', '/safety')).data; ok('the safety page: wrong passwords, who agreed, brakes', sf.door.length > 0 && sf.people.agreed >= 1 && sf.brakes === false && sf.tidiedAt > Date.now() - 6e4, sf);
   await api('PATCH', '/rules', { id: 'legal', done: true }); await api('PATCH', '/rules', { id: 'contact', done: true }); await api('PATCH', '/rules', { id: 'contact', done: false }); ok('the owner\'s own list keeps its ticks', Object.keys((await api('GET', '/safety')).data.rules).join() === 'legal' && (await api('PATCH', '/rules', { id: 'x', done: true })).code === 'bad_value');
+  await Promise.all([settings({ aiDay: 61 }), settings({ maxUsers: 51 }), settings({ smart: false }), settings({ notice: 'x' })]); { const s = (await room()).data.settings; ok('changes at the same moment all stay', s.aiDay === 61 && s.maxUsers === 51 && s.smart === false && s.notice === 'x', s); } await settings({ aiDay: 50, maxUsers: 50, smart: true, notice: 'Back at 20:00' });
+  await Promise.all(['prepaid', 'twofactor', 'google', 'risk'].map(id => api('PATCH', '/rules', { id, done: true }))); { const r = Object.keys((await api('GET', '/safety')).data.rules).sort().join(); ok('… ticks too', r === 'google,legal,prepaid,risk,twofactor', r); }
   const nws = (await api('GET', '/overview?days=7&since=' + (Date.now() - 36e5))).data.news; ok('news since the last visit, by kind, without the owner\'s own changes', nws.some(x => x.kind === 'person' && x.n > 1) && !nws.some(x => x.kind === 'control') && (await room()).data.news.length === 0, nws);
 
   // ---------- deleting is no way around a limit; blocked people can still leave ----------
@@ -376,8 +399,17 @@ try {
   const data = await call('GET', '/v1/me/data', { token: z.t }); ok('… but they get a copy of everything about them, and nothing secret', data.status === 200 && data.data.account.noteByTheOwner === 'was rude' && data.data.account.signInWith[0].theirIdForYou === 'quitter' && data.data.account.blocked === true && data.data.history.length > 0 && !data.text.includes(z.t) && !/token_hash/.test(data.text), data.data);
   { const o = await api('GET', `/users/${z.id}/data`), hist = (await api('GET', '/users/' + z.id)).data.events; ok('the owner can save the same copy for somebody who asks, and that is noted', o.status === 200 && JSON.stringify(Object.keys(o.data)) === JSON.stringify(Object.keys(data.data)) && o.data.account.name === data.data.account.name && hist.some(e => /saved a copy/.test(e.text)) && (await call('GET', `/control/api/users/${z.id}/data`, { token: z.t })).code === 'wrong_password' && (await api('GET', '/users/00000000-0000-4000-8000-00000000dead/data')).status === 404, o); }
   ok('… and can delete their account', (await bye(z.t)).status === 200 && (await call('GET', '/v1/me', { token: z.t })).code === 'signed_out'); ok('… which does not lift the block', (await Q()).code === 'blocked');
+  { const s = (await api('GET', '/safety')).data.gone.shut; ok('the owner sees that somebody is shut out, without a name', s.length === 1 && Object.keys(s[0]).join() === 'id,at' && Math.abs(s[0].at - Date.now()) < 6e4, s); const l = await api('POST', `/gone/${s[0].id}/lift`), in2 = await Q();
+    ok('… and can let them in again; the limits stay', l.status === 200 && !!in2.t && (await room()).data.users.find(x => x.id === in2.id).own.aiDay === 9 && (await api('POST', `/gone/${s[0].id}/lift`)).code === 'no_user' && (await api('GET', '/safety')).data.gone.shut.length === 0, in2);
+    // everything in the copy: what the owner wrote and removed, and extra money
+    const P = '/users/' + in2.id; await api('PATCH', P, { memo: 'an old secret note' }); await api('PATCH', P, { memo: null }); await api('POST', P + '/extra', { bonus: 250000 }); const c = await call('GET', '/v1/me/data', { token: in2.t }); ok('Get My Data has the removed note and the extra money too', c.text.includes('an old secret note') && c.data.account.noteByTheOwner === null && c.data.sharedAI.extraThisMonthInDollars === .25, c.data);
+    await api('PATCH', P, { blocked: true }); await bye(in2.t); ok('blocked again', (await Q()).code === 'blocked'); }
   await db.prepare('UPDATE gone SET until = 5').run(); ok('… until it has run out', !!(await Q()).t);
   z = await Q('never used'); await bye(z.t); ok('nothing at all stays of somebody without use or limits', await db.prepare('SELECT count(*) AS n FROM gone WHERE until > 5').first('n') === 0);
+  // one person cannot push the owner's own list out
+  z = await Q('restless'); const mineNow = () => db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'control'").first('n'), own0 = await mineNow(), sw = []; for (let i = 0; i < 30; i++) sw.push((await call('POST', '/v1/me/consent', { token: z.t, body: { yes: false } })).status, (await agree(z.t)).code || 'yes');
+  const lines = await db.prepare("SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'person'").bind(z.id).first('n'); ok('yes and no all day long: written down twenty times, then the no stays', lines <= 21 && sw.at(-1) === 'slow_down' && sw.filter(x => x === 200).length === 30 && (await ai(z.t)).agreed === false, { lines, last: sw.slice(-4) });
+  await db.prepare("WITH RECURSIVE k(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM k WHERE i < 1500) INSERT INTO events (at, kind, text) SELECT 1, 'person', 'x' FROM k").run(); await signIn('one more'); await settle(); ok('the newest 1,000 of each kind stay, so the owner\'s changes and their Undo do', await mineNow() === own0 && await db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'person'").first('n') === 1000, [own0, await mineNow()]);
   // deleted in the middle of an answer
   z = await Q('in a hurry'); claude.wait = 400; const before2 = await all(), run = ask({}, z.t); await new Promise(r => setTimeout(r, 200)); await bye(z.t); await run; claude.wait = 0; await calm();
   ok('deleting in the middle of an answer hides no cost', await all() > before2 && await db.prepare('SELECT count(*) AS n FROM ai_usage WHERE user_id = ?').bind(z.id).first('n') === 0 && await db.prepare('SELECT count(*) AS n FROM ai_month WHERE user_id = ?').bind(z.id).first('n') === 0 && await db.prepare('SELECT max(micros) AS n FROM gone WHERE until > 5').first('n') > 0, await all() - before2);
@@ -409,6 +441,12 @@ try {
   const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/([^:"])\/\/.*$/gm, '$1')); const { BRAKES } = await import('../src/brakes.js');
   ok('every brake is in the settings file of the real server', BRAKES.every(b => cfg.ratelimits.some(r => r.name === b && r.simple.limit > 0)) && new Set(cfg.ratelimits.map(r => r.namespace_id)).size === BRAKES.length, cfg.ratelimits);
 } catch (e) { ok('the brakes test ran to the end', false, String(e && e.stack)); }
-await Promise.all([mf.dispose(), mf2.dispose()]);
+// ---------- a control room password with Greek letters ----------
+const word = 'Το δωμάτιο ελέγχου μου 2026 %41', mf3 = engine({ bindings: { CONTROL_KEY: word + ' ', ALLOWED_ORIGINS: '' } });
+try {
+  await tables(await mf3.getD1Database('DB')); const door = async h => (await mf3.dispatchFetch('https://api.test/control/api/overview', { headers: { authorization: 'Bearer ' + h } })).status;
+  ok('a password with Greek letters opens the control room', await door(encodeURIComponent(word)) === 200 && await door(encodeURIComponent(word.normalize('NFD'))) === 200); ok('… and nothing else does', await door(encodeURIComponent(word.slice(1))) === 401 && await door('%') === 401 && await door('') === 401);
+} catch (e) { ok('the Greek password test ran to the end', false, String(e && e.stack)); }
+await Promise.all([mf.dispose(), mf2.dispose(), mf3.dispose()]);
 console.log(fails ? `${fails} check(s) failed` : 'All checks passed');
 process.exit(fails ? 1 : 0);

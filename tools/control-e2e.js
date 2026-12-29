@@ -1,13 +1,18 @@
 // The control room page (server/public/control) in its demo mode: every page on a phone and a computer, dark and light, and the buttons that matter.
+// Then the same page with a password and a pretend server (the demo's data): what is sent, and that nothing typed gets lost.
 // Run: node tools/control-e2e.js [chromium path]. No server and no key needed; the server's own side is tested in server/test/server-test.js.
-const http = require('http'), fs = require('fs'), path = require('path');
+const http = require('http'), fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const pw = require('playwright');
 const root = path.join(__dirname, '..', 'server', 'public'), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const CSP = fs.readFileSync(path.join(root, '_headers'), 'utf8').match(/Content-Security-Policy: (.*)/)[1];
 let fails = 0; const ok = (name, good, got) => { if(good) console.log('ok    ' + name); else { fails++; console.log('FAIL  ' + name + (got === undefined ? '' : '  got ' + JSON.stringify(got).slice(0, 300))); } };
 
 (async () => {
-  const srv = http.createServer((q, r) => { let p = new URL(q.url, 'http://x').pathname; if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+  const { api } = await import(pathToFileURL(path.join(root, 'control', 'demo.js'))), WORD = 'Το δωμάτιο ελέγχου μου 2026', sent = [];
+  const pretend = async (q, r) => { let body = ''; for await (const c of q) body += c; const at = q.url.slice('/control/api'.length), say = (status, x) => { r.statusCode = status; r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)); };
+    if(q.headers.authorization !== 'Bearer ' + encodeURIComponent(WORD)) return say(401, { error: { code: 'wrong_password' } });
+    sent.push({ m: q.method, at, body: body && JSON.parse(body) }); try { say(200, await api(q.method, at, body && JSON.parse(body))); } catch(e){ say(400, { error: { code: 'bad_value' } }); } };
+  const srv = http.createServer((q, r) => { let p = new URL(q.url, 'http://x').pathname; if(p.startsWith('/control/api/')) return pretend(q, r); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
     if(!f.startsWith(root) || !fs.existsSync(f)){ r.statusCode = 404; return r.end('{}'); } r.setHeader('content-type', TYPE[path.extname(f)] || 'text/plain'); r.setHeader('content-security-policy', CSP); r.end(fs.readFileSync(f)); });
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/control/`;
   const b = await pw.chromium.launch(process.argv[2] && fs.existsSync(process.argv[2]) ? { executablePath: process.argv[2] } : {});
@@ -46,6 +51,7 @@ let fails = 0; const ok = (name, good, got) => { if(good) console.log('ok    ' +
     ok(t('what happened since the last visit'), /Since Your Last Visit/i.test(await text('#view')) && /New people/i.test(await text('#view')));
     await nav('safety'); await pg.waitForSelector('text=Is Everything Locked?'); const openRules = await text('#view .badge'); await pg.locator('.switch', { hasText: 'The App Stays No Doctor' }).click(); await pg.waitForSelector('text=/The App Stays No Doctor[\\s\\S]*Done on/').catch(() => {}); const after = await text('#view .badge');
     ok(t('the list of rules keeps its ticks'), parseInt(after) === parseInt(openRules) - 1 && await pg.locator('.switch', { hasText: 'The App Stays No Doctor' }).locator('input').isChecked(), [openRules, after]);
+    { await pg.waitForSelector('text=Let Them In Again'); await button('Let Them In Again').click(); await pg.click('#ask-yes'); ok(t('somebody who was shut out by mistake is let in again'), await toast('They can sign in again') === true && await button('Let Them In Again').waitFor({ state: 'detached', timeout: 4000 }).then(() => true, () => false)); }
     // settings do not get lost
     await nav('settings'); await pg.fill('[name=aiTotal]', '20'); ok(t('settings: the cost in plain words follows'), /can pay in a month is \$20\.00/.test(await text('#view')));
     await nav('ai'); ok(t('leaving without saving asks first'), await text('#ask-t') === 'Leave Without Saving?'); await pg.click('#ask-no'); await pg.waitForTimeout(100); ok(t('… and staying keeps what was typed'), await pg.inputValue('[name=aiTotal]') === '20');
@@ -57,6 +63,25 @@ let fails = 0; const ok = (name, good, got) => { if(good) console.log('ok    ' +
     await nav('settings'); await button(colorScheme === 'dark' ? 'Light' : 'Dark').click(); ok(t('the look can be switched'), await pg.evaluate(() => getComputedStyle(document.documentElement).colorScheme) !== colorScheme);
     ok(t('no errors'), !errs.length, errs); await cx.close();
   };
-  try { await Promise.all([run('computer', 1280, 900, 'dark'), run('phone', 360, 740, 'light')]); } catch(e){ ok('the test ran to the end', false, String(e.message).slice(0, 400)); }
+  // with a password and a server: two windows, one minute going by
+  const real = async () => {
+    const errs = [], cx = await b.newContext({ viewport: { width: 1100, height: 900 } }), pg = await cx.newPage(), t = n => 'with a server: ' + n; pg.on('pageerror', e => errs.push(e.message)); await pg.clock.install();
+    const button = name => pg.locator('#view').getByRole('button', { name, exact: true }).first(), text = s => pg.locator(s).innerText(), changes = () => sent.filter(x => x.m !== 'GET').map(x => x.body), looks = () => sent.filter(x => x.at.startsWith('/overview')).length, soon = () => pg.clock.runFor(300).then(() => new Promise(r => setTimeout(r, 150)));
+    await pg.goto(url); await pg.fill('#key', 'Λάθος κωδικός, πολύ μεγάλος'); await pg.keyboard.press('Enter'); await pg.locator('#login-msg', { hasText: /\S/ }).waitFor(); ok(t('a wrong password with Greek letters is called wrong, not "no connection"'), await text('#login-msg') === 'That password is not right.', await text('#login-msg'));
+    await pg.fill('#key', WORD); await pg.keyboard.press('Enter'); await pg.waitForSelector('#view .card'); ok(t('a password with Greek letters opens the door'), await pg.isVisible('#room'));
+    const n0 = looks(); await pg.clock.runFor(61000); await soon(); ok(t('the page refreshes every minute'), looks() > n0, [n0, looks()]);
+    // a note about a person
+    const who = (await api('GET', '/overview?days=30')).users.find(u => u.memo === 'My old phone'); await pg.click('#nav [data-page=people]'); await pg.fill('.bar input', 'My old phone'); await pg.click('.people button'); await pg.waitForSelector('.cal'); await soon();
+    await pg.fill('[name=memo]', 'My old phone, in the dra'); const n1 = looks(); await pg.clock.runFor(121000); await soon(); ok(t('typing a note is not interrupted by the refresh'), looks() === n1 && await pg.evaluate(() => document.activeElement.name) === 'memo'); await pg.keyboard.type('wer');
+    await pg.click('#nav [data-page=people]'); ok(t('leaving with an unsaved note asks first'), await text('#ask-t') === 'Leave Without Saving?'); await pg.click('#ask-no'); await soon(); ok(t('… and staying keeps it'), await pg.inputValue('[name=memo]') === 'My old phone, in the drawer');
+    await api('PATCH', '/users/' + who.id, { aiDay: 3 }); sent.length = 0; await button('Save').click(); await soon(); await soon(); let now = (await api('GET', '/overview?days=30')).users.find(u => u.id === who.id);
+    ok(t('only the note is sent: a limit changed on the phone meanwhile stays'), JSON.stringify(changes()) === '[{"memo":"My old phone, in the drawer"}]' && now.own.aiDay === 3 && now.memo === 'My old phone, in the drawer', changes()); ok(t('… and shows up here'), await pg.inputValue('[name=aiDay]') === '3');
+    // the general settings
+    await pg.click('#nav [data-page=settings]'); await pg.fill('[name=aiTotal]', '12'); await api('PATCH', '/settings', { signups: false }); await pg.clock.runFor(3600e3); sent.length = 0; await button('Save').click(); await soon(); await soon(); const s = (await api('GET', '/overview?days=30')).settings;
+    ok(t('only the new budget is sent: the door shut on the phone meanwhile stays shut'), JSON.stringify(changes()) === '[{"aiTotal":12000000}]' && s.signups === false && s.aiTotal === 12e6 && !(await pg.isChecked('[name=signups]')), changes());
+    await pg.fill('[name=aiTotal]', '13'); await pg.fill('[name=aiTotal]', '12'); sent.length = 0; await button('Save').click(); await soon(); ok(t('nothing really changed: nothing is sent'), changes().length === 0 && !(await pg.isVisible('.savebar')), changes());
+    ok(t('no errors'), !errs.length, errs); await cx.close();
+  };
+  try { await Promise.all([run('computer', 1280, 900, 'dark'), run('phone', 360, 740, 'light'), real()]); } catch(e){ ok('the test ran to the end', false, String(e.message).slice(0, 400)); }
   await b.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
 })();

@@ -17,8 +17,10 @@ const PRICES = {
 };
 export const FAST = 'claude-haiku-5-5';   // what everybody gets when the stronger models are off or the budget runs low
 // which helper of the app asks (header x-job, the app's own task names); anything else is counted as 'other'
-const JOBS = ['coach-food', 'coach-gym', 'coach-gym-live', 'coach-exam', 'coachkw', 'food-suggest', 'food-meal', 'food-web', 'food-coach-photo', 'fridge', 'ai-test'];
-const jobOf = req => { const j = (req.headers.get('x-job') || '').toLowerCase(); return JOBS.includes(j) ? j : 'other'; };
+const JOBS = ['coach-food', 'coach-gym', 'coach-gym-live', 'coach-exam', 'coachkw', 'food-coach', 'food-suggest', 'food-meal', 'food-web', 'food-coach-photo', 'fridge', 'ai-test'];
+// (a second try, a look into the app's own data and a correction belong to the helper that started them)
+export const jobOf = name => { const j = String(name || '').toLowerCase().replace(/(-(tools|retry|fix))+$/, ''); return JOBS.includes(j) ? j : 'other'; };
+const headers = env => ({ 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' });
 const API = 'https://api.anthropic.com/v1/messages', EFFORT = ['low', 'medium', 'high'], PHOTO = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BODY = 3 * 1024 * 1024, MAX_TEXT = 400 * 1024, MAX_PHOTOS = 10, MAX_OUT = 12000;
 export const AT_ONCE = 5;              // questions of one person that may run at the same moment
@@ -31,10 +33,11 @@ export function costOf(model, u) {
   const hour = Math.min(wrote, +(u.cache_creation && u.cache_creation.ephemeral_1h_input_tokens) || 0), r = rates(model, inp + read + wrote);   // kept for an hour: twice the input price
   return { in: inp + read + wrote, out, micros: Math.ceil(inp * r[0] + out * r[1] + read * r[2] + (wrote - hour) * r[3] + hour * r[0] * 2) };
 }
-// the most it can cost: a token is rarely less than 2.5 bytes of text (Greek letters are two bytes each), a photo at most about 5,000 tokens,
-// everything newly stored, the longest answer allowed. The real cost replaces it, so a wrong guess here is corrected a moment later
-const tokensOf = (text, photos) => Math.ceil(text / 2.5) + photos * 5000;
-const mostOf = (model, w) => { const r = rates(model, w.tokens); return Math.ceil(w.tokens * r[3] + w.maxOut * r[1]); };
+// the most a question can be: a token is never less than one byte of text (symbols come close to that, words are three to five bytes), a photo at
+// most about 5,000 tokens, a little for the frame around each message. And the least, to see when asking is pointless anyway
+const FRAME = 100, sizeOf = (text, photos, lines) => FRAME + lines * 10 + text + photos * 5000, leastOf = text => text / 8;
+// ...everything newly stored, and the longest answer allowed
+const mostOf = (model, tokens, maxOut) => { const r = rates(model, tokens); return Math.ceil(tokens * r[3] + maxOut * r[1]); };
 
 // errors in Claude's own shape, so the app's existing code understands them, plus our code for a translated message
 const TYPES = { 400: 'invalid_request_error', 401: 'authentication_error', 403: 'permission_error', 413: 'request_too_large', 429: 'rate_limit_error' };
@@ -58,7 +61,7 @@ function clean(body, size) {
   const messages = body.messages.map(m => { if (!m || (m.role !== 'user' && m.role !== 'assistant')) throw no(); return { role: m.role, content: content(m.content) }; });
   const system = body.system ? content(body.system) : null, text = size - photoSize, effort = body.output_config && body.output_config.effort;
   if (photos > MAX_PHOTOS || text > MAX_TEXT) throw new ApiError(413, 'too_large');
-  return { tokens: tokensOf(text, photos), out: { max_tokens: Math.min(body.max_tokens, MAX_OUT), messages, stream: body.stream === true, ...(system ? { system } : {}), ...(EFFORT.includes(effort) ? { output_config: { effort } } : {}) } };
+  return { text, photos, out: { max_tokens: Math.min(body.max_tokens, MAX_OUT), messages, stream: body.stream === true, ...(system ? { system } : {}), ...(EFFORT.includes(effort) ? { output_config: { effort } } : {}) } };
 }
 
 // ---------- limits ----------
@@ -71,37 +74,53 @@ const fits = (k, limit) => `(n.${k} < ${limit} AND n.${k} + n.${k}_held + ?5 <= 
 const SET_ASIDE = `WITH n AS (${SPENT}) INSERT INTO ai_holds (id, user_id, month, day, model, job, micros, at)
   SELECT ?6, ?2, ?1, ?3, ?7, ?8, ?5, ?9 FROM n WHERE n.running < ${AT_ONCE} AND ${fits('mine', '?10')} AND ${fits('everybody', '?11')} AND (?12 = 0 OR ${fits('today', '?12')}) RETURNING id`;
 
+/** Claude's own counter (free): how many tokens this question really has. null = it did not answer */
+async function realSize(env, w, model) {
+  const words = [w.out.system, ...w.out.messages.map(m => m.content)].flatMap(c => typeof c === 'string' ? c : (c || []).map(b => b.text || '')).join('\n'); if (!words.trim()) return null;
+  try {
+    const r = await fetch(API + '/count_tokens', { method: 'POST', headers: headers(env), body: JSON.stringify({ model, messages: [{ role: 'user', content: words }] }), signal: AbortSignal.timeout(3000) });
+    const n = +(await r.json()).input_tokens;   // always read to the end: an answer left open holds up the next request
+    return n > 0 ? sizeOf(Math.ceil(n * 1.02), w.photos, w.out.messages.length) : null;
+  } catch { return null; }
+}
 /** sets the most this question can cost aside. → null, or [status, code, message, seconds to wait] */
 async function setAside(env, w) {
   const db = env.DB, { set, lim } = w, now = Date.now(), at = [w.month, w.user.id, w.day, now - LOST], spent = () => db.prepare(SPENT).bind(...at).first();
-  const n = await spent(), saving = !set.smart || (set.saverAt && n.everybody >= set.aiTotal * set.saverAt / 100);
-  for (const model of new Set([saving ? FAST : w.model, FAST])) {   // too dear for what is left: the fast model answers instead
-    const id = crypto.randomUUID(), most = mostOf(model, w);
-    if (await db.prepare(SET_ASIDE).bind(...at, most, id, model, w.job, now, lim.month, set.aiTotal, set.aiDayTotal).first()) { w.model = model; w.hold = id; return null; }
+  let x = await spent(), size = sizeOf(w.text, w.photos, w.out.messages.length); const safe = size, saving = !set.smart || (set.saverAt && x.everybody >= set.aiTotal * set.saverAt / 100);
+  const over = (k, limit, most) => x[k] >= limit || x[k] + x[k + '_held'] + most > limit + SLACK;
+  const why = tokens => { const most = mostOf(FAST, tokens, w.maxOut);
+    return x.running >= AT_ONCE ? [429, 'ai_busy', 'Too many questions at the same time', 5]
+      : over('everybody', set.aiTotal, most) ? [429, 'ai_total_limit', "This month's AI budget is used up", nextUtcDay()]
+      : set.aiDayTotal && over('today', set.aiDayTotal, most) ? [429, 'ai_total_day', "Today's AI budget is used up", nextUtcDay()]
+      : over('mine', lim.month, most) ? [429, 'ai_month_limit', 'Your AI limit for this month is reached', nextUtcDay()] : null; };
+  const hold = async (model, tokens) => { const id = crypto.randomUUID();
+    if (!await db.prepare(SET_ASIDE).bind(...at, mostOf(model, tokens, w.maxOut), id, model, w.job, now, lim.month, set.aiTotal, set.aiDayTotal).first()) return false;
+    w.model = model; w.hold = id; return true; };
+  const hopeless = why(leastOf(w.text));
+  if (!hopeless) for (const model of new Set([saving ? FAST : w.model, FAST])) {   // too dear for what is left: the fast model answers instead
+    if (await hold(model, safe)) return null;
+    const real = await realSize(env, w, model); if (!real || real >= safe) continue;   // the safe guess is several times too high for words: near a limit Claude counts them
+    size = real; if (await hold(model, real)) return null;
   }
-  w.model = FAST;
-  const x = await spent(), most = mostOf(FAST, w), over = (k, limit) => x[k] >= limit || x[k] + x[k + '_held'] + most > limit + SLACK;
-  if (x.running >= AT_ONCE) return [429, 'ai_busy', 'Too many questions at the same time', 5];
-  if (over('everybody', set.aiTotal)) return [429, 'ai_total_limit', "This month's AI budget is used up", nextUtcDay()];
-  if (set.aiDayTotal && over('today', set.aiDayTotal)) return [429, 'ai_total_day', "Today's AI budget is used up", nextUtcDay()];
-  if (over('mine', lim.month)) return [429, 'ai_month_limit', 'Your AI limit for this month is reached', nextUtcDay()];
-  return [429, 'ai_busy', 'Too many questions at the same time', 5];
+  w.model = FAST; if (hopeless) return hopeless;
+  x = await spent(); return why(size) || [429, 'ai_busy', 'Too many questions at the same time', 5];
 }
 
 // ---------- counting ----------
 const ADD = ['requests', 'failed', 'refused', 'tok_in', 'tok_out', 'micros', 'ms'], qs = ADD.map(() => '?').join(', '), sum = 'ON CONFLICT DO UPDATE SET ' + ADD.map(k => `${k} = ${k} + excluded.${k}`).join(', ');
-const HERE = 'WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)';   // a deleted person's own rows are not made again; the totals of everybody always count
-const daily = (env, w, v) => [
-  env.DB.prepare(`INSERT INTO ai_days (day, model, job, ${ADD.join(', ')}) VALUES (?, ?, ?, ${qs}) ${sum}`).bind(w.day, w.model, w.job, ...v),
-  env.DB.prepare(`INSERT INTO ai_usage (user_id, day, model, job, ${ADD.join(', ')}) SELECT ?, ?, ?, ?, ${qs} ${HERE} ${sum}`).bind(w.user.id, w.day, w.model, w.job, ...v, w.user.id),
+const HERE = 'EXISTS (SELECT 1 FROM users WHERE id = ?)';   // a deleted person's own rows are not made again; the totals of everybody always count
+const OPEN = "(? = '' OR EXISTS (SELECT 1 FROM ai_holds WHERE id = ?))";   // a question counts once: whoever comes second finds its hold gone. '' = it never had one
+const daily = (env, w, v, hold = '') => [
+  env.DB.prepare(`INSERT INTO ai_days (day, model, job, ${ADD.join(', ')}) SELECT ?, ?, ?, ${qs} WHERE ${OPEN} ${sum}`).bind(w.day, w.model, w.job, ...v, hold, hold),
+  env.DB.prepare(`INSERT INTO ai_usage (user_id, day, model, job, ${ADD.join(', ')}) SELECT ?, ?, ?, ?, ${qs} WHERE ${HERE} AND ${OPEN} ${sum}`).bind(w.user.id, w.day, w.model, w.job, ...v, w.user.id, hold, hold),
 ];
 const monthly = 'ON CONFLICT DO UPDATE SET requests = requests + 1, micros = micros + excluded.micros RETURNING micros';
 // a question is over: its real cost in the totals, its hold gone, all in one step
 const count = (env, w, c, failed, ms) => env.DB.batch([
-  env.DB.prepare(`INSERT INTO ai_month (month, user_id, requests, micros) VALUES (?, '', 1, ?) ${monthly}`).bind(w.month, c.micros),
-  env.DB.prepare(`INSERT INTO ai_month (month, user_id, requests, micros) SELECT ?, ?, 1, ? ${HERE} ${monthly}`).bind(w.month, w.user.id, c.micros, w.user.id),
+  env.DB.prepare(`INSERT INTO ai_month (month, user_id, requests, micros) SELECT ?, '', 1, ? WHERE ${OPEN} ${monthly}`).bind(w.month, c.micros, w.hold, w.hold),
+  env.DB.prepare(`INSERT INTO ai_month (month, user_id, requests, micros) SELECT ?, ?, 1, ? WHERE ${HERE} AND ${OPEN} ${monthly}`).bind(w.month, w.user.id, c.micros, w.user.id, w.hold, w.hold),
+  ...daily(env, w, [1, failed ? 1 : 0, 0, c.in, c.out, c.micros, ms], w.hold),
   env.DB.prepare('DELETE FROM ai_holds WHERE id = ?').bind(w.hold),
-  ...daily(env, w, [1, failed ? 1 : 0, 0, c.in, c.out, c.micros, ms]),
 ]);
 
 const usd = m => '$' + (m / 1e6).toFixed(2);
@@ -112,6 +131,7 @@ async function record(env, w, usage, failed, free) {
   try {
     const r = await count(env, w, c, failed, Date.now() - w.start);
     if (free) await giveBack(env, w);
+    if (!r[0].results.length) return;   // it took so long that it was already counted as lost
     // said once, by the request that crosses the line
     const all = r[0].results[0].micros, mine = r[1].results.length ? r[1].results[0].micros : 0, crossed = (now, line) => now >= line && now - c.micros < line;
     if (crossed(mine, w.lim.month)) await note(env, 'person', `Reached the AI limit of this month (${usd(w.lim.month)})`, w.user.id);
@@ -128,25 +148,28 @@ export async function countLost(env) {
 
 // The usage numbers inside a streamed answer (message_start has the input, message_delta the final output).
 // During a long answer its cost so far is noted every 10 seconds: when the phone leaves, Cloudflare stops this reader half a minute later.
+// The real number comes only at the very end; an answer that breaks before that counts with what was written until then (thinking is not shown, so time counts too).
 async function usageOfStream(env, w, body) {
-  const rd = body.getReader(), dec = new TextDecoder(); let buf = '', usage = null, failed = false, letters = 0, noted = Date.now();
+  const rd = body.getReader(), dec = new TextDecoder(); let buf = '', usage = null, failed = false, whole = false, letters = 0, noted = Date.now();
+  const soFar = () => ({ ...usage, output_tokens: Math.ceil(Math.min(w.maxOut, Math.max(letters / 2.5, (Date.now() - w.start) / 1000 * 150))) });
   const line = l => {
     if (!l.startsWith('data:')) return;
     if (!/"(usage|error)"/.test(l)) { letters += l.length; return; }
     let d; try { d = JSON.parse(l.slice(5)); } catch { return; }
     if (d.type === 'message_start' && d.message) usage = { ...d.message.usage };
-    else if (d.type === 'message_delta' && d.usage) usage = { ...usage, ...d.usage };
+    else if (d.type === 'message_delta' && d.usage) { usage = { ...usage, ...d.usage }; whole = true; }
     else if (d.type === 'error') failed = true;
   };
   try {
     for (;;) {
       const { done, value } = await rd.read(); if (done) break;
       buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop(); parts.forEach(line);
-      if (usage && Date.now() - noted > 10e3) { noted = Date.now(); const out = Math.min(w.maxOut, Math.max(letters / 2.5, (noted - w.start) / 1000 * 150));
-        await env.DB.prepare('UPDATE ai_holds SET seen = ? WHERE id = ?').bind(costOf(w.model, { ...usage, output_tokens: out }).micros, w.hold).run().catch(() => {}); }
+      if (usage && Date.now() - noted > 10e3) { noted = Date.now();
+        await env.DB.prepare('UPDATE ai_holds SET seen = ? WHERE id = ?').bind(costOf(w.model, soFar()).micros, w.hold).run().catch(() => {}); }
     }
     line(buf);
   } catch { failed = true; }
+  if (usage && !whole) { usage = soFar(); failed = true; }
   return { usage, failed };
 }
 
@@ -161,8 +184,8 @@ export async function messages(req, user, env, ctx) {
   if (!env.ANTHROPIC_API_KEY) return aiError(503, 'ai_off', 'The AI is not set up on the server yet');
   const { body, size } = await readJson(req, MAX_BODY), db = env.DB;
   if (!Object.hasOwn(PRICES, body.model)) return aiError(400, 'bad_model', 'This model is not available here');
-  const { out, tokens } = clean(body, size), set = await getSettings(db);
-  const w = { user, set, lim: limitsOf(user, set), model: body.model, job: jobOf(req), month: monthOf(), day: dayNo(), start: Date.now(), tokens, maxOut: out.max_tokens };
+  const { out, text, photos } = clean(body, size), set = await getSettings(db);
+  const w = { user, set, lim: limitsOf(user, set), model: body.model, job: jobOf(req.headers.get('x-job')), month: monthOf(), day: dayNo(), start: Date.now(), out, text, photos, maxOut: out.max_tokens };
   const stop = (status, code, message, wait) => { ctx.waitUntil(seldom(env, user.id).then(yes => yes && db.batch(daily(env, w, [0, 0, 1, 0, 0, 0, 0]))).catch(e => console.error('usage', e && e.message))); return aiError(status, code, message, wait); };
   if (!aiIsOn(set)) return stop(403, 'ai_paused', 'The AI is switched off for now');
   if (!w.lim.on) return stop(403, user.waiting ? 'ai_waiting' : 'ai_not_allowed', user.waiting ? 'The AI waits for an OK for this account' : 'The AI is switched off for this account');
@@ -182,7 +205,7 @@ export async function messages(req, user, env, ctx) {
 async function answer(env, w, out, ctx) {
   const later = p => ctx.waitUntil(p); let r;
   try {
-    r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(out) });
+    r = await fetch(API, { method: 'POST', headers: headers(env), body: JSON.stringify(out) });
   } catch { later(Promise.all([record(env, w, null, true, true), note(env, 'ai', 'Claude could not be reached', w.user.id)])); return aiError(502, 'ai_down', 'The AI could not be reached'); }
   if (!r.ok) {
     let e = null; try { e = (await r.json()).error; } catch {}

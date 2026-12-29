@@ -138,7 +138,7 @@ CREATE TABLE ai_month (
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 
--- what happened: problems, people joining, limits reached, changes made in the control room; the newest 1000 are kept
+-- what happened: problems, people joining, limits reached, changes made in the control room; the newest 1000 of each kind are kept
 CREATE TABLE events (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   at      INTEGER NOT NULL,

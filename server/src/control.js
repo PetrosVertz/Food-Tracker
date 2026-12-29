@@ -1,17 +1,18 @@
 // The control room's data and buttons (page: public/control). One password, CONTROL_KEY; it is not a user account.
 // It shows how much each person uses, never what they saved, ate, trained or asked.
 import { ApiError, json, list, readJson } from './http.js';
-import { hash, mine, wipe } from './accounts.js';
+import { DECIDED, hash, mine, wipe } from './accounts.js';
 import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, saveSettings } from './settings.js';
 import { countLost, FAST } from './ai.js';
 import { KEEP } from './tidy.js';
 import { BRAKES } from './brakes.js';
 
 async function requireOwner(req, env) {
-  const key = String(env.CONTROL_KEY || '');
+  const key = String(env.CONTROL_KEY || '').trim().normalize('NFC');
   if (key.length < 20) throw new ApiError(503, 'control_off');   // no password, or one that can be guessed: the door stays shut
-  const m = /^Bearer (.{1,200})$/.exec(req.headers.get('authorization') || '');
-  if (!m || await hash(m[1]) !== await hash(key)) throw new ApiError(401, 'wrong_password');
+  const m = /^Bearer (.{1,2000})$/.exec(req.headers.get('authorization') || ''); let said = m ? m[1] : '';
+  try { said = decodeURIComponent(said).trim().normalize('NFC'); } catch {}   // the page sends it encoded: a header cannot carry Greek letters
+  if (!m || await hash(said) !== await hash(key)) throw new ApiError(401, 'wrong_password');
 }
 
 const whole = max => v => Number.isInteger(v) && v >= 0 && v <= max, flag = v => typeof v === 'boolean', orNull = f => v => v === null || f(v);
@@ -41,7 +42,7 @@ async function change(env, u, c, before = '') {
   const db = env.DB, old = u ? personNow(u) : await getSettings(db), keys = Object.keys(c).filter(k => c[k] !== old[k]);
   if (!keys.length) return;
   if (u) await db.prepare(`UPDATE users SET ${keys.map(k => COLUMN[k] + ' = ?').join(', ')} WHERE id = ?`).bind(...keys.map(k => typeof c[k] === 'boolean' ? +c[k] : c[k]), u.id).run();
-  else await saveSettings(db, { ...old, ...c }).run();
+  else await saveSettings(db, some(c, keys)).run();
   const said = u && u.waiting && c.waiting === false && c.aiOn !== false ? 'You said OK to the AI' : words(some(c, keys), old);
   await note(env, 'control', before + (u ? '' : 'General: ') + said, u ? u.id : null, { was: some(old, keys), now: some(c, keys) });
 }
@@ -121,19 +122,19 @@ const RULES = ['contact', 'legal', 'prepaid', 'twofactor', 'google', 'contracts'
 const rulesOf = async db => JSON.parse(await db.prepare("SELECT value FROM settings WHERE key = 'rules'").first('value') || '{}');
 async function safety(env) {
   const db = env.DB, now = Date.now(), today = dayNo();
-  const [door, slow, people, gone, tidied] = await db.batch([
+  const [door, slow, people, gone, tidied, shut] = await db.batch([
     db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'door' AND day > ? GROUP BY day").bind(today - 30),
     db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'signin' AND day > ? GROUP BY day").bind(today - 30),
     db.prepare('SELECT count(agreed_at) AS agreed, count(*) - count(agreed_at) AS notAgreed, coalesce(sum(max(last_seen, created_at) < ?), 0) AS unused FROM users').bind(now - 365 * 864e5),
     db.prepare('SELECT count(*) AS n, coalesce(sum(blocked), 0) AS blocked FROM gone'), db.prepare("SELECT value FROM settings WHERE key = 'tidy'"),
+    db.prepare('SELECT substr(who, 1, 16) AS id, until FROM gone WHERE blocked = 1 AND until > ? ORDER BY until DESC LIMIT 50').bind(now),
   ]);
-  return json({ door: door.results, signin: slow.results, people: people.results[0], gone: gone.results[0], tidiedAt: +(tidied.results[0] || {}).value || 0, keep: KEEP, origins: list(env.ALLOWED_ORIGINS),
+  return json({ door: door.results, signin: slow.results, people: people.results[0], gone: { ...gone.results[0], shut: shut.results.map(r => ({ id: r.id, at: r.until - DECIDED })) }, tidiedAt: +(tidied.results[0] || {}).value || 0, keep: KEEP, origins: list(env.ALLOWED_ORIGINS),
     brakes: BRAKES.every(k => !!env[k]), rules: Object.fromEntries(Object.entries(await rulesOf(db)).filter(([k]) => RULES.includes(k)).map(([k, at]) => [k, at])) });
 }
 async function tick(req, env) {
   const { body } = await readJson(req, 1024); if (!RULES.includes(body.id) || typeof body.done !== 'boolean') throw new ApiError(400, 'bad_value');
-  const now = { ...await rulesOf(env.DB), [body.id]: Date.now() }; if (!body.done) delete now[body.id];
-  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rules', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(now)).run();
+  await saveSettings(env.DB, { [body.id]: body.done ? Date.now() : null }, 'rules').run();
   return json({ ok: true });
 }
 
@@ -159,6 +160,8 @@ export async function control(req, env, url) {
   if (at === 'PATCH /rules') return tick(req, env);
   if (at === 'POST /check') return check(env);
   const back = /^POST \/events\/(\d{1,15})\/undo$/.exec(at); if (back) return undo(env, +back[1]);
+  const lift = /^POST \/gone\/([0-9a-f]{16})\/lift$/.exec(at);   // somebody blocked who then deleted their account: only a code is left of them, and it may be a mistake
+  if (lift) { const r = await db.prepare('UPDATE gone SET blocked = 0 WHERE substr(who, 1, 16) = ? AND blocked = 1 RETURNING who').bind(lift[1]).first(); if (!r) throw new ApiError(404, 'no_user'); await note(env, 'control', 'Somebody who was blocked and deleted their account may sign in again'); return json({ ok: true }); }
   if (at === 'POST /signout-all') { await db.prepare('DELETE FROM sessions').run(); await note(env, 'control', 'Everybody was signed out'); return json({ ok: true }); }
   if (at === 'PATCH /settings') {
     await change(env, null, await changes(req, SETTINGS)); return json({ ok: true });

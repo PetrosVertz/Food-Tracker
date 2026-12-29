@@ -20,14 +20,15 @@ export async function getSettings(db) {
   const v = await db.prepare("SELECT value FROM settings WHERE key = 'general'").first('value');
   return { ...DEFAULTS, ...(v ? JSON.parse(v) : {}) };
 }
-export const saveSettings = (db, s) => db.prepare("INSERT INTO settings (key, value) VALUES ('general', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(s));
+/** writes only what is given, in one step: two changes at the same moment both stay. A null takes a line out (json_patch) */
+export const saveSettings = (db, s, key = 'general') => db.prepare("INSERT INTO settings (key, value) VALUES (?, json_patch('{}', ?)) ON CONFLICT (key) DO UPDATE SET value = json_patch(value, ?)").bind(key, JSON.stringify(s), JSON.stringify(s));
 
 /** never throws: noting a problem must not cause another one. undo: { was, now } of a change that can be taken back */
 export async function note(env, kind, text, userId = null, undo = null) {
   try {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo)),
-      env.DB.prepare('DELETE FROM events WHERE id <= (SELECT max(id) FROM events) - 1000'),
+      env.DB.prepare('DELETE FROM events WHERE kind = ?1 AND id <= (SELECT id FROM events WHERE kind = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)').bind(kind),   // 1,000 of each kind: what one person does cannot push the owner's own changes out
     ]);
   } catch (e) { console.error('note', e && e.message); }
 }

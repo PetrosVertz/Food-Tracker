@@ -7,7 +7,7 @@ The app uses it for **Sign In With Google** and the **shared AI** as soon as the
 1. Make a free account at dash.cloudflare.com. No card is needed. Do not choose "Workers Paid".
 2. Open **Workers & Pages** once and pick a name for your address (`….workers.dev`).
 3. Copy your **Account ID** (shown on that page). Then My Profile › **API Tokens** › Create Token › template **Edit Cloudflare Workers**; add the permission **Account · D1 · Edit**; create it and copy the token.
-4. GitHub › Food-Tracker › Settings › Secrets and variables › Actions › **New repository secret**, four times: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CONTROL_KEY` (a password you make up for the control room, 20 letters or more) and `ANTHROPIC_API_KEY` (the shared AI key, see below; can come later). Never paste a key or token in a chat or a file: this repository is public.
+4. GitHub › Food-Tracker › Settings › Secrets and variables › Actions › **New repository secret**, four times: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CONTROL_KEY` (a password you make up for the control room, 20 letters or more, Greek ones too) and `ANTHROPIC_API_KEY` (the shared AI key, see below; can come later). Never paste a key or token in a chat or a file: this repository is public.
 5. GitHub › Actions › **server-deploy** › Run workflow. The last lines show the server's address. Open it with `/v1/health` behind it: `{"ok":true}` means it works. Your control room is the same address with `/control/` behind it.
 
 ### Then sign-in with Google (free, about 10 minutes)
@@ -19,7 +19,7 @@ The app uses it for **Sign In With Google** and the **shared AI** as soon as the
 ## The shared AI key (this part costs money)
 Make the key at platform.claude.com. Load a small amount of prepaid credit and leave automatic reload **off**: then the bill can never be more than what you loaded, whatever happens here.
 The server's own limits, changed in the control room at any time: 50 requests a day and $0.50 a month per person, **$1 a day and $5 a month for everybody together**. At a limit the AI says no; the rest of the app goes on.
-Before a question goes to Claude, the most it can cost is set aside (`ai_holds`) and the real cost replaces it at the end. So many questions at once, a phone that hangs up or an account that is deleted meanwhile cannot get past a limit (one cent of play). A question that failed through no fault of the person is given back. One person can have 5 questions running.
+Before a question goes to Claude, the most it can cost is set aside (`ai_holds`) and the real cost replaces it at the end. So many questions at once, a phone that hangs up or an account that is deleted meanwhile cannot get past a limit (one cent of play). "The most" is one token for each letter of the text, several times more than words really need; near a limit the server therefore asks Claude's own counter first (free). An answer that breaks in the middle counts with what was written until then. A question that failed through no fault of the person is given back. One person can have 5 questions running.
 Costs are worked out from the prices in `src/ai.js` (checked 28 Dec 2026). The real bill is the one at platform.claude.com.
 Only the models listed there can be used; web search is not included.
 
@@ -31,9 +31,9 @@ One private page for the server and its people. To look around without a server:
 | **Overview** | what needs your attention, with a button that fixes it; cost and a forecast for the month; active people; what happened since your last visit; quick controls: AI on / pause for a while, smart models, new accounts, "ask me first", a message to everybody |
 | **People** | search, filters (waiting for your OK, at a limit, blocked, quiet for a month), save as a file. One person: cost per day, active days, what they use the AI for, own limits, a fresh day or extra for this month, your private note, when they agreed to the shared AI, devices (sign out one or all), block, a copy of their data, delete |
 | **AI** | budget, cost, requests, speed, failures and stopped requests, by helper, model and day |
-| **Activity** | who joined, limits reached, problems, every change you made, with **Undo** (the newest 1,000) |
+| **Activity** | who joined, limits reached, problems, every change you made, with **Undo** (the newest 1,000 of each kind, so what people do never pushes your own changes out) |
 | **Server** | "Run a Check" (database, Claude, Google; free), today's free limits, app versions, busiest hours |
-| **Safety** | is everything locked (brakes, wrong passwords, the most a day can cost, sync, clean-up), whose data is here and for how long, your list of rules to tick off, what to do when something happens |
+| **Safety** | is everything locked (brakes, wrong passwords, the most a day can cost, sync, clean-up), whose data is here and for how long, let somebody in again who was blocked and then deleted their account, your list of rules to tick off, what to do when something happens |
 | **Settings** | limits for everybody, per month and per day, budget saver (from 80% of the budget everybody gets the fast model), new people, look, emergency |
 
 It shows how much people use, never what they saved or asked. To change the password, change `CONTROL_KEY` in GitHub and run server-deploy again.
@@ -78,6 +78,8 @@ The app may send `x-app: ios/0.9.1` (or web, android) so the control room can sh
 `schema` = `Store.SCHEMA`; `name`, `key` and `at` = what `ft.sync.v1` already keeps (`upd` / `tomb`). The newer change of a record wins; a tie keeps what the server has.
 Names are the ones Store marks as synced. Keys, chats and settings are refused. The test fails when the two lists differ.
 
+Two windows or phones can be open at once: only what you really changed is sent, so an old page never turns back a newer change.
+
 ## Privacy
 The page for everybody is `privacy.html` (English and Greek). What it promises is what the server does; change both together.
 Kept: a random account id, the provider's id for the person, their name from Google (so you know who is who in the control room), when they agreed to the shared AI, the days they used the app, app version and last use of each signed-in device, your note about them, and AI counts and cost per day, model and helper ("Gym Coach"). Not kept: email, address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU.
@@ -90,8 +92,8 @@ What the law, Google, Apple and Anthropic ask for, and where it is. This is not 
 |---|---|
 | Who is responsible, what is kept, why, how long (GDPR 13, Google sign-in, both stores) | `privacy.html`, linked from sign-in, the consent window, Account and Settings › About |
 | A clear yes before health data goes to an AI, and proof of it (GDPR 7 and 9, App Store 5.1.2) | consent window; `users.agreed_at` / `agreed_to`. The text has a number: `AI_TEXT` (js/platform/server.js) = `CONSENT` (src/accounts.js). When the meaning changes, raise both: everybody is asked again |
-| Take the yes back as easily as it was given | Account › Stop Using It |
-| Only adults (Anthropic's rules for AI and minors) | the button says 18 or older; not offered when the profile says younger |
+| Take the yes back as easily as it was given | Account › Stop Using It, or Take Back My Yes while the phone uses another AI; without a connection it is told later, even after signing out |
+| Only adults (Anthropic's rules for AI and minors) | the button says 18 or older; not offered when the profile says younger, and an earlier yes ends when that age is filled in |
 | A copy of the data, deletion (GDPR 15, 17, 20, both stores) | Account › Get My Data, Delete Account, also for a blocked person; both also on the person's page in the control room |
 | Not longer than needed (GDPR 5) | `src/tidy.js`, numbers on the Safety page |
 | People know that they talk with an AI, and that it is no doctor (EU AI Act 50, App Store 1.4.1) | the AI label and first line of every coach chat |

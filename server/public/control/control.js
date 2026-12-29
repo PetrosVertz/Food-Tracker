@@ -6,14 +6,14 @@ const demo = DEMO && await import('./demo.js');
 let key = null, data = null, page = null, days = [7, 30, 90].includes(+kept('days')) ? +kept('days') : 30;
 try { key = sessionStorage.getItem('control.key') || kept('key'); } catch {}
 
-const JOBS = { 'coach-food': 'Food Coach', 'coach-gym': 'Gym Coach', 'coach-gym-live': 'Gym Coach in a Workout', 'coach-exam': 'Coach Exam', coachkw: 'Coach Word Helper', 'food-suggest': 'Meal Suggestions', 'food-meal': 'Meals From Text', 'food-web': 'Food Look-Up', 'food-coach-photo': 'Food Photos', fridge: 'Kitchen Helper', 'ai-test': 'AI Test', other: 'Everything Else' };
+const JOBS = { 'coach-food': 'Food Coach, Talking', 'food-coach': 'Food Coach, Logging', 'coach-gym': 'Gym Coach', 'coach-gym-live': 'Gym Coach in a Workout', 'coach-exam': 'Coach Exam', coachkw: 'Coach Word Helper', 'food-suggest': 'Meal Suggestions', 'food-meal': 'Meals From Text', 'food-web': 'Food Look-Up', 'food-coach-photo': 'Food Photos', fridge: 'Kitchen Helper', 'ai-test': 'AI Test', other: 'Everything Else' };
 const AREAS = { ai: 'AI', sync: 'Sync', account: 'Account', signin: 'Sign-In', door: 'Control Room Password' };
 const MODELS = { 'claude-haiku-5-5': 'Haiku 5.5 (Fast)', 'claude-sonnet-5-5': 'Sonnet 5.5 (Smart)', 'claude-sonnet-5-6': 'Sonnet 5.6 (Smart)' };
 const ERR = { wrong_password: 'That password is not right.', control_off: 'The control room has no password yet. Set CONTROL_KEY (20 letters or more) and deploy again.', bad_value: 'One of the numbers is not allowed.', no_user: 'This person is gone.', changed_since: 'This was changed again later. Undo the newer change first.', no_undo: 'This cannot be undone any more.', slow_down: 'Too many requests. Wait a minute, then try again.' };
 
 async function api(method, path, body) {
   if (demo) return demo.api(method, path, body);
-  let r; try { r = await fetch('/control/api' + path, { method, headers: { authorization: 'Bearer ' + key }, body: body && JSON.stringify(body) }); } catch { throw new Error('The server could not be reached.'); }
+  let r; try { r = await fetch('/control/api' + path, { method, headers: { authorization: 'Bearer ' + encodeURIComponent(key) }, body: body && JSON.stringify(body) }); } catch { throw new Error('The server could not be reached.'); }
   const j = await r.json().catch(() => ({}));
   if (r.ok) return j;
   const code = j.error && j.error.code;
@@ -25,6 +25,8 @@ async function act(method, path, body, said) {
   try { await api(method, path, body); await load(); toast(said || 'Saved'); return true; } catch (e) { toast(e.message, true); return false; }
 }
 const set = (body, said) => act('PATCH', '/settings', body, said);
+/** what the owner changed in a form since it was filled: the other boxes may be old by now, so they are not sent */
+const changed = (now, shown) => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== shown[k]));
 
 // ---------- what the numbers mean ----------
 const nameOf = u => u.name || 'Person ' + u.id.slice(0, 4), micros = v => Math.round(v * 1e6), DAY = 864e5;
@@ -164,16 +166,17 @@ const PAGES = {
   } },
 
   person: { title: '', parent: 'people', build(id) {
-    let more = null; const box = el('div', { className: 'stack' }), form = el('form'); let dirty = false;
+    let more = null; const box = el('div', { className: 'stack' }), form = el('form'); let dirty = false, shown = {};
+    const read = () => { const f = form.elements; return { aiOn: f.aiOn.checked ? null : false, aiDay: f.aiDay.value === '' ? null : +f.aiDay.value, aiMonth: f.aiMonth.value === '' ? null : micros(f.aiMonth.value), name: f.name.value.trim() || null, memo: f.memo.value.trim() || null }; };
     const say = (text, bad) => { const m = form.querySelector('.msg'); if (m) { m.textContent = text; m.classList.toggle('bad', !!bad); } };
     const fill = () => { const u = person(id), s = data.settings; if (!u) return;
       const num = (name, label, max, step, v, general) => el('label', {}, label, el('input', { type: 'number', name, min: 0, max, step, value: v ?? '', placeholder: `General: ${general}` }));
       form.replaceChildren(toggle('Can Use the AI', null, u.limits.on), num('aiDay', 'AI requests per day', 100000, 1, u.own.aiDay, s.aiDay), num('aiMonth', 'AI cost per month ($)', 1000, .01, u.own.aiMonth == null ? null : u.own.aiMonth / 1e6, s.aiMonth / 1e6),
         el('p', { className: 'sub', textContent: 'Leave a box empty to use the general limit.' }), el('label', {}, 'Name shown here', el('input', { name: 'name', maxLength: 60, value: u.name || '' })), el('label', {}, 'Your private note', el('textarea', { name: 'memo', maxLength: 500, rows: 2, value: u.memo || '' })),
-        el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Save' }), el('span', { className: 'msg' }))); form.querySelector('[role=switch]').name = 'aiOn'; };
+        el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Save' }), el('span', { className: 'msg' }))); form.querySelector('[role=switch]').name = 'aiOn'; shown = read(); };
     form.addEventListener('input', () => { dirty = true; say('Not saved yet'); });
-    form.addEventListener('submit', async e => { e.preventDefault(); const f = form.elements, u = person(id); dirty = false;
-      if (!await act('PATCH', '/users/' + id, { ...(f.aiOn.checked !== u.limits.on && { aiOn: f.aiOn.checked ? null : false }), aiDay: f.aiDay.value === '' ? null : +f.aiDay.value, aiMonth: f.aiMonth.value === '' ? null : micros(f.aiMonth.value), name: f.name.value.trim() || null, memo: f.memo.value.trim() || null })) { dirty = true; say('Not saved', true); } });
+    form.addEventListener('submit', async e => { e.preventDefault(); const c = changed(read(), shown); dirty = false; if (!Object.keys(c).length) { fill(); return; }
+      if (!await act('PATCH', '/users/' + id, c)) { dirty = true; say('Not saved', true); } });
     const draw = async first => {
       const u = person(id); if (!u) { box.replaceChildren(card('Not Here', 'This account does not exist any more.', btn('Back to People', () => go('people')))); return; }
       const n = nameOf(u), [t, k] = stateOf(u), P = '/users/' + id, m = more, rows = m ? m.usage : [], use = {}; rows.forEach(r => { use[r.day] = (use[r.day] || 0) + r.requests; }); $('title').textContent = n;
@@ -194,11 +197,11 @@ const PAGES = {
             card('Limits and Name', null, form),
             card('What They Use the AI For', 'Cost in the last 90 days. You never see what they ask.', m ? ranked(groups(rows, 'job', JOBS).map(g => ({ name: g.name, v: g.micros, text: `${money(g.micros)}, ${plural(g.requests, 'time')}` }))) : none('Loading…')),
             card('History', null, m ? eventList(m.events, false) : none('Loading…')))),
-        card('Copy or Delete', 'People can do both themselves in the app. This is for somebody who writes to you. Deleting removes the account and everything the server keeps about it; it cannot be undone. Only a code without a name stays for a while, so that a block, a limit and this month\'s use still count if they come back.', el('div', { className: 'row' }, btn('Save Their Data as a File', async () => { try { saveFile(`food-track-${id.slice(0, 8)}.json`, JSON.stringify(await api('GET', P + '/data'), null, 2), 'application/json'); toast('Saved'); } catch (e) { toast(e.message, true); } }), btn('Delete Account', async () => { if (await ask({ title: `Delete ${n}?`, text: 'The account and everything the server keeps about it is gone for good.', ok: 'Delete for Good', danger: true, word: 'DELETE' }) && await act('DELETE', P, null, 'The account is deleted')) go('people'); }, 'danger'))),
+        card('Copy or Delete', 'People can do both themselves in the app. This is for somebody who writes to you. Deleting removes the account and everything the server keeps about it; it cannot be undone. Only a code without a name stays for a while, so that a block, a limit and this month\'s use still count if they come back.', el('div', { className: 'row' }, btn('Save Their Data as a File', async () => { try { saveFile(`food-track-${id.slice(0, 8)}.json`, JSON.stringify(await api('GET', P + '/data'), null, 2), 'application/json'); toast('Saved'); } catch (e) { toast(e.message, true); } }), btn('Delete Account', async () => { if (await ask({ title: `Delete ${n}?`, text: 'The account and everything the server keeps about it is gone for good.', ok: 'Delete for Good', danger: true, word: 'DELETE' }) && await act('DELETE', P, null, 'The account is deleted')) { dirty = false; go('people'); } }, 'danger'))),
       ].filter(Boolean));
       if (first !== 'again') try { more = await api('GET', P); if (page && page.id === 'person/' + id) draw('again'); } catch (e) { toast(e.message, true); }
     };
-    draw(); return { node: [box], draw };
+    draw(); return { node: [box], draw, busy: () => dirty && !!person(id) };
   } },
 
   ai: { title: 'AI', icon: 'ai', build() {
@@ -271,7 +274,9 @@ const PAGES = {
           line('Websites that may talk to the server', s.origins.join(', ') || 'None', count(s.origins.length), s.origins.length ? 'good' : 'warn'))),
         el('div', { className: 'two' },
           card('Whose Data Is Here', null, el('div', { className: 'tiles flat' }, tile('Agreed to the shared AI', count(s.people.agreed), s.people.notAgreed ? `${count(s.people.notAgreed)} not yet, so no AI for them` : 'everybody'), tile('Not used for a year', count(s.people.unused), 'deleted by itself after two years'),
-            tile('Remembered after deleting', count(s.gone.n), s.gone.n ? `codes without a name, ${count(s.gone.blocked)} blocked` : 'nobody'))),
+            tile('Remembered after deleting', count(s.gone.n), s.gone.n ? `codes without a name, ${count(s.gone.blocked)} blocked` : 'nobody')),
+            s.gone.shut.length > 0 && el('p', { className: 'sub', textContent: 'Blocked, and then they deleted their account. They cannot sign in again until you let them; no name is kept.' }),
+            s.gone.shut.length > 0 && el('ul', { className: 'plain' }, s.gone.shut.map(g => el('li', {}, el('span', { textContent: 'Deleted on ' + day(Math.floor(g.at / DAY)) }), btn('Let Them In Again', async () => { if (await ask({ title: 'Let Them Sign In Again?', text: `Whoever deleted a blocked account on ${day(Math.floor(g.at / DAY))} can make a new one. Their limits stay.`, ok: 'Let Them In' })) act('POST', `/gone/${g.id}/lift`, null, 'They can sign in again'); }, 'small'))))),
           card('How Long It Is Kept', 'The privacy page promises the same.', el('ul', { className: 'plain' }, [['Accounts nobody uses', '2 years'], ['Days of use, AI use, activity', `${s.keep.counts} days`], ['Requests per hour', `${s.keep.traffic} days`], ['Signed-in devices', '180 days unused'], ['Deleted account, only a code', 'the month, or 1 year'], ['Undo of the whole database', '7 days']].map(([a, b]) => el('li', {}, el('span', { textContent: a }), el('b', { textContent: b })))))),
         headed(card('Rules to Follow', 'Your own list, to tick off. The page cannot check these for you, and it is no legal advice.', el('div', {}, RULES.map(([id, title, text]) => toggle(title, s.rules[id] ? `${text} Done on ${when(s.rules[id])}.` : text, !!s.rules[id], async (on, i) => { i.disabled = true;
           try { await api('PATCH', '/rules', { id, done: on }); if (on) s.rules[id] = Date.now(); else delete s.rules[id]; draw('again'); } catch (e) { i.checked = !on; i.disabled = false; toast(e.message, true); } })))), el('span', { className: 'badge' + (open ? '' : ' ok'), textContent: open ? `${open} open` : 'All done' })),
@@ -285,7 +290,7 @@ const PAGES = {
   } },
 
   settings: { title: 'Settings', icon: 'settings', build() {
-    const f = el('form', { className: 'stack' }); let dirty = false;
+    const f = el('form', { className: 'stack' }); let dirty = false, shown = {};
     const num = (name, label, max, step, hint) => el('label', {}, label, el('input', { type: 'number', name, min: 0, max, step, required: true }), hint && el('small', { textContent: hint }));
     const sw = (name, a, b) => { const t = toggle(a, b, false); t.querySelector('input').name = name; return t; };
     const worst = el('p', { className: 'sub' }), save = el('div', { className: 'savebar', hidden: true }, el('span', { textContent: 'Not saved yet' }), btn('Undo', () => { dirty = false; fill(); }), el('button', { className: 'main', textContent: 'Save' }));
@@ -297,9 +302,10 @@ const PAGES = {
         card('Message to Everybody', 'Signed-in people see it once in the app.', el('label', {}, 'English', el('textarea', { name: 'notice', maxLength: 300, rows: 2 })), el('label', {}, 'Greek', el('textarea', { name: 'noticeEl', maxLength: 300, rows: 2 })))), save);
     const FLAGS = ['smart', 'signups', 'aiNeedsOk'], WHOLE = ['aiDay', 'maxUsers', 'saverAt'], USD = ['aiMonth', 'aiTotal', 'aiDayTotal'], TEXT = ['notice', 'noticeEl'];
     const sum = () => { const e = f.elements, one = micros(e.aiMonth.value), all = micros(e.aiTotal.value), n = data.users.length; worst.textContent = `The most you can pay in a month is ${money(all)}. If all ${count(n)} people used everything they may, it would be ${money(one * n)}${one * n > all ? ', so the budget stops it first' : ''}.`; };
-    const fill = () => { const e = f.elements, s = data.settings; FLAGS.forEach(k => { e[k].checked = s[k]; }); WHOLE.forEach(k => { e[k].value = s[k]; }); USD.forEach(k => { e[k].value = s[k] / 1e6; }); TEXT.forEach(k => { e[k].value = s[k]; }); save.hidden = true; sum(); };
+    const read = () => { const e = f.elements, b = {}; FLAGS.forEach(k => { b[k] = e[k].checked; }); WHOLE.forEach(k => { b[k] = +e[k].value; }); USD.forEach(k => { b[k] = micros(e[k].value); }); TEXT.forEach(k => { b[k] = e[k].value.trim(); }); return b; };
+    const fill = () => { const e = f.elements, s = data.settings; FLAGS.forEach(k => { e[k].checked = s[k]; }); WHOLE.forEach(k => { e[k].value = s[k]; }); USD.forEach(k => { e[k].value = s[k] / 1e6; }); TEXT.forEach(k => { e[k].value = s[k]; }); save.hidden = true; shown = read(); sum(); };
     f.addEventListener('input', () => { dirty = true; save.hidden = false; sum(); });
-    f.addEventListener('submit', async ev => { ev.preventDefault(); const e = f.elements, b = {}; FLAGS.forEach(k => { b[k] = e[k].checked; }); WHOLE.forEach(k => { b[k] = +e[k].value; }); USD.forEach(k => { b[k] = micros(e[k].value); }); TEXT.forEach(k => { b[k] = e[k].value.trim(); }); dirty = false; if (!await set(b)) dirty = true; });
+    f.addEventListener('submit', async ev => { ev.preventDefault(); const b = changed(read(), shown); dirty = false; if (!Object.keys(b).length) fill(); else if (!await set(b)) dirty = true; });
     const pause = el('div', { className: 'row' });
     const draw = () => { if (!dirty) fill(); pause.replaceChildren(data.aiIsOn ? btn('Pause AI', pauseAI) : btn('Switch AI On', resumeAI, 'main'), btn('Sign Everybody Out', signOutAll, 'danger')); };
     draw(); return { node: [f, el('div', { className: 'two' },

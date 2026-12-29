@@ -2,10 +2,10 @@
 // (no cookies: they are unreliable inside a Capacitor app).
 import { ApiError, json, readJson } from './http.js';
 import { verifyIdToken } from './identity.js';
-import { aiIsOn, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
+import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
 
 const LIFE = 180 * 864e5;   // a device that is used stays signed in; one unused for 180 days is signed out
-const DECIDED = 365 * 864e5;   // how long a block or a limit outlives a deleted account
+export const DECIDED = 365 * 864e5;   // how long a block or a limit outlives a deleted account
 // The version of the shared AI's consent text (js/data/strings.js shC1 …). When the text changes in meaning: +1 here and AI_TEXT in
 // js/platform/server.js, and everybody is asked again.
 export const CONSENT = 1;
@@ -89,8 +89,11 @@ export async function consent(req, user, env) {
   if (!yes && body.yes !== false) throw new ApiError(400, 'bad_value');
   if (yes && body.adult !== true) throw new ApiError(400, 'bad_value');
   if (yes && body.text !== CONSENT) throw new ApiError(409, 'update_app');   // the phone showed another text than the one in force
+  if (yes ? user.agreed_to === CONSENT : user.agreed_to == null) return json({ ok: true });   // nothing new: the first time stays
+  // a no is always taken; a yes only while there are not twenty changes in a day already, so nobody can fill the database with them
+  if (yes && await env.DB.prepare("SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'person' AND at > ?").bind(user.id, Date.now() - 864e5).first('n') >= 20) throw new ApiError(429, 'slow_down');
   await env.DB.prepare('UPDATE users SET agreed_at = ?, agreed_to = ? WHERE id = ?').bind(yes ? Date.now() : null, yes ? CONSENT : null, user.id).run();
-  if (yes !== (user.agreed_to === CONSENT)) await note(env, 'person', yes ? `Agreed to the shared AI, 18 or older (text ${CONSENT})` : 'Took back the yes to the shared AI', user.id);
+  await note(env, 'person', yes ? `Agreed to the shared AI, 18 or older (text ${CONSENT})` : 'Took back the yes to the shared AI', user.id);
   return json({ ok: true });
 }
 
@@ -98,18 +101,18 @@ const day = d => new Date(d * 864e5).toISOString().slice(0, 10), time = t => t ?
 /** Get My Data: everything the server holds about this person, in words */
 export async function mine(user, env) {
   const db = env.DB, id = user.id, all = (sql) => db.prepare(sql).bind(id);
-  const [who, devices, days, use, months, events, records] = (await db.batch([
+  const [who, devices, days, use, months, events, records, running] = (await db.batch([
     all('SELECT provider, subject FROM identities WHERE user_id = ?'), all('SELECT app, created_at, used_at, expires_at FROM sessions WHERE user_id = ? ORDER BY created_at'), all('SELECT day FROM active_days WHERE user_id = ? ORDER BY day'),
-    all('SELECT * FROM ai_usage WHERE user_id = ? ORDER BY day'), all('SELECT month, requests, micros FROM ai_month WHERE user_id = ? ORDER BY month'), all('SELECT at, text FROM events WHERE user_id = ? ORDER BY id'), all('SELECT count(*) AS n FROM records WHERE user_id = ?'),
+    all('SELECT * FROM ai_usage WHERE user_id = ? ORDER BY day'), all('SELECT month, requests, micros FROM ai_month WHERE user_id = ? ORDER BY month'), all('SELECT at, text, undo FROM events WHERE user_id = ? ORDER BY id'), all('SELECT count(*) AS n FROM records WHERE user_id = ?'), all('SELECT count(*) AS n FROM ai_holds WHERE user_id = ?'),
   ])).map(r => r.results);
   return json(JSON.stringify({
     about: 'Everything the Food Track server keeps about you. What the app saves on your phone is not here: Settings, Your Data, Download.', made: time(Date.now()),
     account: { id, name: user.name, created: time(user.created_at), lastUsed: time(user.last_seen), blocked: !!user.blocked, noteByTheOwner: user.memo, signInWith: who.map(w => ({ provider: w.provider, theirIdForYou: w.subject })) },
-    sharedAI: { agreed: time(user.agreed_at), agreedToText: user.agreed_to, allowed: user.ai_on == null ? 'general setting' : !!user.ai_on, waitsForTheOwner: !!user.waiting, ownLimitPerDay: user.ai_day, ownLimitPerMonthInDollars: dollars(user.ai_month),
+    sharedAI: { agreed: time(user.agreed_at), agreedToText: user.agreed_to, allowed: user.ai_on == null ? 'general setting' : !!user.ai_on, waitsForTheOwner: !!user.waiting, ownLimitPerDay: user.ai_day, ownLimitPerMonthInDollars: dollars(user.ai_month), extraThisMonthInDollars: dollars(bonusOf(user)), questionsBeingAnsweredNow: running[0].n,
       months: months.map(m => ({ month: m.month, requests: m.requests, dollars: dollars(m.micros) })),
       days: use.map(u => ({ day: day(u.day), model: u.model, helper: u.job, requests: u.requests, failed: u.failed, stoppedByALimit: u.refused, tokensIn: u.tok_in, tokensOut: u.tok_out, dollars: dollars(u.micros) })) },
     devices: devices.map(d => ({ app: d.app, signedIn: time(d.created_at), lastUsed: time(d.used_at), signedInUntil: time(d.expires_at) })), daysYouUsedTheApp: days.map(d => day(d.day)),
-    history: events.map(e => ({ at: time(e.at), what: e.text })), syncedRecords: records[0].n,
+    history: events.map(e => ({ at: time(e.at), what: e.text, ...(e.undo ? (u => ({ before: u.was, after: u.now }))(JSON.parse(e.undo)) : {}) })), syncedRecords: records[0].n,
   }, null, 2));
 }
 
