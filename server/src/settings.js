@@ -39,6 +39,9 @@ export const monthOf = (t = Date.now()) => new Date(t).toISOString().slice(0, 7)
 export const limitsOf = (u, set) => ({ on: u.ai_on == null ? true : !!u.ai_on, day: u.ai_day ?? set.aiDay, month: (u.ai_month ?? set.aiMonth) + bonusOf(u) });
 export const bonusOf = u => u.ai_bonus_month === monthOf() ? u.ai_bonus : 0;
 
+/** Cloudflare's free plan has a daily amount of reading and of writing. After it the database refuses, with these words, until 00:00 UTC */
+export const usedUp = e => /exceeded D1's free tier daily/i.test((e && e.message) || '');
+
 /** one line per hour and part of the server, for the control room. Never throws. */
 export async function countTraffic(env, area, status, ms) {
   const now = new Date();

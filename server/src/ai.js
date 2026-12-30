@@ -4,6 +4,7 @@
 // its place at the end. So many questions at once, a phone that hangs up or a deleted account cannot get past a limit.
 // No question, answer or photo is ever stored or logged.
 import { ApiError, readJson } from './http.js';
+import { tell } from './alerts.js';
 import { CONSENT } from './accounts.js';
 import { seldom } from './brakes.js';
 import { aiIsOn, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
@@ -137,6 +138,7 @@ async function record(env, w, usage, failed, free) {
     if (crossed(mine, w.lim.month)) await note(env, 'person', `Reached the AI limit of this month (${usd(w.lim.month)})`, w.user.id);
     const p = [100, 80, 50].find(x => crossed(all, w.set.aiTotal * x / 100));
     if (p) await note(env, 'ai', `${p}% of this month's AI budget is used (${usd(all)} of ${usd(w.set.aiTotal)})`);
+    if (p === 80) await tell(env, 'near');
   } catch (e) { console.error('usage', e && e.message); await note(env, 'error', 'AI use could not be counted yet: ' + (e && e.message)); }   // its hold stays, so it still counts (countLost)
 }
 /** questions that never came to an end (the phone left and Cloudflare stopped waiting) are counted with what they had cost, or the most they could */
@@ -190,7 +192,8 @@ export async function messages(req, user, env, ctx) {
   if (!aiIsOn(set)) return stop(403, 'ai_paused', 'The AI is switched off for now');
   if (!w.lim.on) return stop(403, user.waiting ? 'ai_waiting' : 'ai_not_allowed', user.waiting ? 'The AI waits for an OK for this account' : 'The AI is switched off for this account');
   if (user.agreed_to !== CONSENT) return stop(403, 'ai_consent', 'This person has not agreed to the shared AI');
-  const why = await setAside(env, w);
+  const why = await setAside(env, w), full = why && { ai_total_limit: 'month', ai_total_day: 'day' }[why[1]];
+  if (full) ctx.waitUntil(tell(env, full));
   if (why) return stop(...why);
   // taken in one step, so many requests at the same moment cannot pass the limit together
   const slot = await db.prepare(`UPDATE users SET ai_used = CASE WHEN ai_used_day = ?1 THEN ai_used ELSE 0 END + 1, ai_used_day = ?1
@@ -211,7 +214,7 @@ async function answer(env, w, out, ctx) {
     let e = null; try { e = (await r.json()).error; } catch {}
     // a problem with OUR key or credit is not the user's: they must not be told that their key is wrong
     const ours = r.status === 401 || r.status === 403 || noCredit(r.status, e);
-    later(Promise.all([record(env, w, null, true, ours || r.status === 429 || r.status >= 500), note(env, 'ai', whatWentWrong(r.status, e), w.user.id)]));
+    later(Promise.all([record(env, w, null, true, ours || r.status === 429 || r.status >= 500), note(env, 'ai', whatWentWrong(r.status, e), w.user.id), ours && tell(env, 'key')]));
     if (ours) return aiError(503, 'ai_key', 'The AI is not available right now');
     return aiError(r.status, 'ai_error', (e && e.message) || 'HTTP ' + r.status, +r.headers.get('retry-after') || 0);
   }

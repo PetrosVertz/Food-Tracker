@@ -4,11 +4,12 @@ import { consent, deleteAccount, me, mine, requireUser, signIn, signOut } from '
 import { pull, push } from './sync.js';
 import { aiError, messages, models } from './ai.js';
 import { control } from './control.js';
-import { countTraffic, note } from './settings.js';
+import { countTraffic, note, usedUp } from './settings.js';
 import { tidy } from './tidy.js';
+import { tell } from './alerts.js';
 import { brake, lineOf, seldom } from './brakes.js';
 
-const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'POST /v1/auth/signout'];   // a blocked person may still take their data and go
+const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'POST /v1/auth/signout', 'POST /v1/me/consent'];   // a blocked person may still take back their yes (not give it), take their data and go
 
 // /v1 stays as it is for good: app-store versions on people's phones keep calling it. A breaking change becomes /v2 next to it.
 async function route(req, env, url, ctx, from) {
@@ -17,7 +18,7 @@ async function route(req, env, url, ctx, from) {
   if (at === 'GET /v1/health') { await env.DB.prepare('SELECT seq FROM users LIMIT 1').first(); return json({ ok: true }); }
   // what the app needs before anybody is signed in. The first Google id is the website's.
   if (at === 'GET /v1/config') return json({ google: list(env.GOOGLE_CLIENT_IDS)[0] || null, ai: !!env.ANTHROPIC_API_KEY });
-  if (at === 'POST /v1/auth/signin') return signIn(req, env);
+  if (at === 'POST /v1/auth/signin') return signIn(req, env, ctx);
   if (room) return control(req, env, url);
   const signedIn = {
     'GET /v1/me': u => me(u, env),
@@ -51,7 +52,8 @@ export default {
       catch (e) {
         slow = e instanceof ApiError && e.code === 'slow_down';   // not even counted: a flood must not write into the database
         if (e instanceof ApiError) res = ai ? aiError(e.status, e.code, null, e.code === 'slow_down' ? 60 : 0) : json({ error: { code: e.code, ...e.extra } }, e.status);
-        else { console.error('unexpected', e && e.message); ctx.waitUntil(note(env, 'error', `${req.method} ${url.pathname.replace(/[0-9a-f-]{36}/, '…')}: ${e && e.message}`)); res = json({ error: { code: 'server' } }, 500); }
+        else if (usedUp(e)) { console.error('used up', e.message); ctx.waitUntil(tell(env, 'used')); res = json({ error: { code: 'day_used' } }, 503); }
+        else { console.error('unexpected', e && e.message); ctx.waitUntil(Promise.all([note(env, 'error', `${req.method} ${url.pathname.replace(/[0-9a-f-]{36}/, '…')}: ${e && e.message}`), tell(env, 'error')])); res = json({ error: { code: 'server' } }, 500); }
       }
       const area = areaOf(url.pathname, res.status);
       if (area && !slow && (res.status < 400 || await seldom(env, from))) ctx.waitUntil(countTraffic(env, area, res.status, Date.now() - start));
@@ -68,5 +70,5 @@ export default {
     }
     return res;
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(tidy(env).catch(e => note(env, 'error', 'The nightly clean-up failed: ' + (e && e.message)))); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(tidy(env).catch(e => Promise.all([note(env, 'error', 'The nightly clean-up failed: ' + (e && e.message)), tell(env, 'error')]))); },
 };

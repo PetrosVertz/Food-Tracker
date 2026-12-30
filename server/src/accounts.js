@@ -2,6 +2,7 @@
 // (no cookies: they are unreliable inside a Capacitor app).
 import { ApiError, json, readJson } from './http.js';
 import { verifyIdToken } from './identity.js';
+import { tell } from './alerts.js';
 import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
 
 const LIFE = 180 * 864e5;   // a device that is used stays signed in; one unused for 180 days is signed out
@@ -19,7 +20,7 @@ export async function hash(token) {
 }
 const newToken = () => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-export async function signIn(req, env) {
+export async function signIn(req, env, ctx) {
   const { body } = await readJson(req, 16384), db = env.DB;
   const { subject, name } = await verifyIdToken(env, body.provider, body.idToken, body.nonce);
   const find = () => db.prepare('SELECT user_id FROM identities WHERE provider = ? AND subject = ?').bind(body.provider, subject).first('user_id');
@@ -42,10 +43,12 @@ export async function signIn(req, env) {
       ]);
       id = fresh; isNew = true;
       await note(env, 'person', `Joined with ${body.provider === 'apple' ? 'Apple' : 'Google'}` + (wait ? ', waits for your OK for the AI' : off || (was && (was.ai_day != null || was.ai_month != null)) ? ', was here before: your limits for them count again' : ''), id);
+      if (wait) ctx.waitUntil(tell(env, 'wait'));
     } catch (e) { id = await find(); if (!id) throw e; }   // two devices signed up in the same moment: use the first one's account
   }
   const token = newToken(), expiresAt = now + LIFE;
   await db.batch([
+    db.prepare('UPDATE users SET name = ?1 WHERE id = ?2 AND ?1 IS NOT NULL AND name IS NOT ?1').bind(name, id),   // they changed their name at Google
     db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at < ?').bind(id, now),
     db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, app, created_at, used_at) VALUES (?, ?, ?, ?, ?, ?)').bind(await hash(token), id, expiresAt, appOf(req), now, now),
   ]);
@@ -87,6 +90,7 @@ export async function signOut(user, env) {
 export async function consent(req, user, env) {
   const { body } = await readJson(req, 1024), yes = body.yes === true;
   if (!yes && body.yes !== false) throw new ApiError(400, 'bad_value');
+  if (yes && user.blocked) throw new ApiError(403, 'blocked');   // a blocked person may only take it back
   if (yes && body.adult !== true) throw new ApiError(400, 'bad_value');
   if (yes && body.text !== CONSENT) throw new ApiError(409, 'update_app');   // the phone showed another text than the one in force
   if (yes ? user.agreed_to === CONSENT : user.agreed_to == null) return json({ ok: true });   // nothing new: the first time stays
@@ -107,7 +111,7 @@ export async function mine(user, env) {
   ])).map(r => r.results);
   return json(JSON.stringify({
     about: 'Everything the Food Track server keeps about you. What the app saves on your phone is not here: Settings, Your Data, Download.', made: time(Date.now()),
-    account: { id, name: user.name, created: time(user.created_at), lastUsed: time(user.last_seen), blocked: !!user.blocked, noteByTheOwner: user.memo, signInWith: who.map(w => ({ provider: w.provider, theirIdForYou: w.subject })) },
+    account: { id, name: user.name, created: time(user.created_at), lastUsed: time(user.last_seen), blocked: !!user.blocked, nameTheOwnerGaveYou: user.label, noteByTheOwner: user.memo, signInWith: who.map(w => ({ provider: w.provider, theirIdForYou: w.subject })) },
     sharedAI: { agreed: time(user.agreed_at), agreedToText: user.agreed_to, allowed: user.ai_on == null ? 'general setting' : !!user.ai_on, waitsForTheOwner: !!user.waiting, ownLimitPerDay: user.ai_day, ownLimitPerMonthInDollars: dollars(user.ai_month), extraThisMonthInDollars: dollars(bonusOf(user)), questionsBeingAnsweredNow: running[0].n,
       months: months.map(m => ({ month: m.month, requests: m.requests, dollars: dollars(m.micros) })),
       days: use.map(u => ({ day: day(u.day), model: u.model, helper: u.job, requests: u.requests, failed: u.failed, stoppedByALimit: u.refused, tokensIn: u.tok_in, tokensOut: u.tok_out, dollars: dollars(u.micros) })) },

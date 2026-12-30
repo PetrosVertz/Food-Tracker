@@ -2,10 +2,11 @@
 // It shows how much each person uses, never what they saved, ate, trained or asked.
 import { ApiError, json, list, readJson } from './http.js';
 import { DECIDED, hash, mine, wipe } from './accounts.js';
-import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, saveSettings } from './settings.js';
+import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, saveSettings, usedUp } from './settings.js';
 import { countLost, FAST } from './ai.js';
 import { KEEP } from './tidy.js';
 import { BRAKES } from './brakes.js';
+import { addDevice, devices, dropDevice } from './alerts.js';
 
 async function requireOwner(req, env) {
   const key = String(env.CONTROL_KEY || '').trim().normalize('NFC');
@@ -19,24 +20,24 @@ const whole = max => v => Number.isInteger(v) && v >= 0 && v <= max, flag = v =>
 const text = max => v => typeof v === 'string' && v.length <= max;
 const SETTINGS = { signups: flag, maxUsers: whole(10000), aiOn: flag, aiDay: whole(100000), aiMonth: whole(1e9), aiTotal: whole(1e10), aiDayTotal: whole(1e10), syncOn: flag,
   pausedUntil: whole(4e12), aiNeedsOk: flag, smart: flag, saverAt: whole(100), notice: text(300), noticeEl: text(300) };
-const PERSON = { name: orNull(v => typeof v === 'string' && v.trim().length > 0 && v.length <= 60), memo: orNull(text(500)), blocked: flag, aiOn: orNull(flag), aiDay: orNull(whole(100000)), aiMonth: orNull(whole(1e9)) };
-const COLUMN = { name: 'name', memo: 'memo', blocked: 'blocked', aiOn: 'ai_on', aiDay: 'ai_day', aiMonth: 'ai_month', waiting: 'waiting' };
+const PERSON = { label: orNull(v => typeof v === 'string' && v.trim().length > 0 && v.length <= 60), memo: orNull(text(500)), blocked: flag, aiOn: orNull(flag), aiDay: orNull(whole(100000)), aiMonth: orNull(whole(1e9)) };
+const COLUMN = { label: 'label', memo: 'memo', blocked: 'blocked', aiOn: 'ai_on', aiDay: 'ai_day', aiMonth: 'ai_month', waiting: 'waiting' };
 async function changes(req, rules) {
   const { body } = await readJson(req, 4096), keys = Object.keys(body);
   if (!keys.length || !keys.every(k => Object.hasOwn(rules, k) && rules[k](body[k]))) throw new ApiError(400, 'bad_value');
   return body;
 }
 // what really changed, in plain words, for the Activity list
-const LABEL = { signups: 'new accounts', maxUsers: 'most accounts', aiOn: 'AI', aiDay: 'AI requests a day', aiMonth: 'AI cost a month', aiTotal: 'AI cost a month, everybody', aiDayTotal: 'AI cost a day, everybody', syncOn: 'sync', name: 'name', blocked: 'blocked', memo: 'your note',
+const LABEL = { signups: 'new accounts', maxUsers: 'most accounts', aiOn: 'AI', aiDay: 'AI requests a day', aiMonth: 'AI cost a month', aiTotal: 'AI cost a month, everybody', aiDayTotal: 'AI cost a day, everybody', syncOn: 'sync', label: 'your name for them', blocked: 'blocked', memo: 'your note',
   pausedUntil: 'AI pause', aiNeedsOk: 'new people wait for your OK', smart: 'smart AI models', saverAt: 'budget saver', notice: 'message to everybody', noticeEl: 'message in Greek' };
 const usd = v => '$' + (v / 1e6).toFixed(2);
-const say = (k, v) => k === 'memo' ? (v ? 'changed' : 'removed') : k === 'notice' || k === 'noticeEl' ? (v ? `"${v.slice(0, 80)}"` : 'removed') : v === null ? 'general' : k === 'aiDayTotal' && !v ? 'no limit' : k === 'aiMonth' || k === 'aiTotal' || k === 'aiDayTotal' ? usd(v)
+const say = (k, v) => k === 'memo' ? (v ? 'changed' : 'removed') : k === 'notice' || k === 'noticeEl' ? (v ? `"${v.slice(0, 80)}"` : 'removed') : v === null ? (k === 'label' ? 'removed' : 'general') : k === 'aiDayTotal' && !v ? 'no limit' : k === 'aiMonth' || k === 'aiTotal' || k === 'aiDayTotal' ? usd(v)
   : k === 'pausedUntil' ? (v > Date.now() ? 'until ' + new Date(v).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'ended') : k === 'saverAt' ? (v ? `from ${v}%` : 'off')
   : k === 'blocked' || k === 'aiNeedsOk' ? (v ? 'yes' : 'no') : typeof v === 'boolean' ? (v ? 'on' : 'off') : v;
 const words = (now, old) => Object.keys(now).filter(k => LABEL[k] && now[k] !== old[k]).map(k => `${LABEL[k]} → ${say(k, now[k])}`).join(', ');
 
 // a change, noted in plain words together with what is needed to take it back
-const personNow = u => ({ name: u.name, memo: u.memo, blocked: !!u.blocked, aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month, waiting: !!u.waiting });
+const personNow = u => ({ label: u.label, memo: u.memo, blocked: !!u.blocked, aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month, waiting: !!u.waiting });
 const some = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k]]));
 async function change(env, u, c, before = '') {
   const db = env.DB, old = u ? personNow(u) : await getSettings(db), keys = Object.keys(c).filter(k => c[k] !== old[k]);
@@ -56,12 +57,13 @@ async function undo(env, id) {
 }
 
 const ready = env => ({ ai: !!env.ANTHROPIC_API_KEY, google: list(env.GOOGLE_CLIENT_IDS).length > 0, apple: list(env.APPLE_CLIENT_IDS).length > 0 });
-const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, u.name, e.undo IS NOT NULL AS undo FROM events e LEFT JOIN users u ON u.id = e.user_id';
+const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, coalesce(u.label, u.name) AS name, e.undo IS NOT NULL AS undo FROM events e LEFT JOIN users u ON u.id = e.user_id';
 
 // Everything the pages need in one go. days: the period on screen; twice as many are sent, to compare with the period before.
 // since: the owner's last visit, for "Since Your Last Visit".
 async function overview(env, days, since) {
-  await countLost(env);
+  // can it still write? If not, the page must open all the same, and say so
+  let stuck = false; try { await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('opened', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(String(Date.now())).run(); await countLost(env); } catch (e) { stuck = usedUp(e) ? 'used' : true; console.error('stuck', e && e.message); }
   const db = env.DB, today = dayNo(), now = Date.now(), set = await getSettings(db), from = today - 2 * days;
   const last = new Date(now); last.setUTCDate(0);
   const [users, usage, months, events, devices, active, traffic, problems, held, news] = await db.batch([
@@ -76,16 +78,16 @@ async function overview(env, days, since) {
     db.prepare('SELECT area, sum(requests) AS requests, sum(refused) AS refused, sum(errors) AS errors, sum(ms) AS ms FROM traffic WHERE day = ? GROUP BY area').bind(today),
     db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'error' AND at > ?").bind(now - 864e5),
     db.prepare('SELECT count(*) AS n, coalesce(sum(micros), 0) AS micros FROM ai_holds'),
-    db.prepare("SELECT kind, count(*) AS n FROM events WHERE at > ? AND kind != 'control' GROUP BY kind").bind(since || now),
+    db.prepare("SELECT kind, count(*) AS n FROM events WHERE at > ? AND kind != 'control' AND text NOT LIKE '%AI budget is used%' GROUP BY kind").bind(since || now),
   ]);
   const of = m => { const r = months.results.find(x => x.month === m); return { requests: r ? r.requests : 0, micros: r ? r.micros : 0 }; };
   return json({
-    now, today, days, month: monthOf(), settings: set, aiIsOn: aiIsOn(set), fastModel: FAST, ready: ready(env),
+    now, today, days, month: monthOf(), settings: set, aiIsOn: aiIsOn(set), stuck, fastModel: FAST, ready: ready(env),
     dbBytes: (users.meta && users.meta.size_after) || 0, problems: problems.results[0].n,
     held: held.results[0], news: news.results, total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
     usage: usage.results, active: active.results, traffic: traffic.results, events: events.results, devices: devices.results,
-    users: users.results.map(u => ({ id: u.id, name: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
-      own: { aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month }, limits: limitsOf(u, set) })),
+    users: users.results.map(u => ({ id: u.id, name: u.label || u.name, realName: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
+      own: { aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month, label: u.label }, limits: limitsOf(u, set) })),
   });
 }
 
@@ -159,6 +161,9 @@ export async function control(req, env, url) {
   if (at === 'GET /safety') return safety(env);
   if (at === 'PATCH /rules') return tick(req, env);
   if (at === 'POST /check') return check(env);
+  if (at === 'GET /alerts') return json(await devices(env));
+  if (at === 'POST /alerts') return json(await addDevice(env, (await readJson(req, 4096)).body));
+  const drop = /^DELETE \/alerts\/([0-9a-f]{16})$/.exec(at); if (drop) { await dropDevice(env, drop[1]); return json({ ok: true }); }
   const back = /^POST \/events\/(\d{1,15})\/undo$/.exec(at); if (back) return undo(env, +back[1]);
   const lift = /^POST \/gone\/([0-9a-f]{16})\/lift$/.exec(at);   // somebody blocked who then deleted their account: only a code is left of them, and it may be a mistake
   if (lift) { const r = await db.prepare('UPDATE gone SET blocked = 0 WHERE substr(who, 1, 16) = ? AND blocked = 1 RETURNING who').bind(lift[1]).first(); if (!r) throw new ApiError(404, 'no_user'); await note(env, 'control', 'Somebody who was blocked and deleted their account may sign in again'); return json({ ok: true }); }
@@ -185,7 +190,7 @@ export async function control(req, env, url) {
     await note(env, 'control', [c.today && 'Got a fresh day of AI requests', c.bonus && `Got ${usd(c.bonus)} more for this month`].filter(Boolean).join(', '), id);
   } else if (req.method === 'GET') return person(env, id);
   else if (req.method === 'PATCH') {
-    const c = await changes(req, PERSON); for (const k of ['name', 'memo']) if (typeof c[k] === 'string') c[k] = c[k].trim();
+    const c = await changes(req, PERSON); for (const k of ['label', 'memo']) if (typeof c[k] === 'string') c[k] = c[k].trim();
     await change(env, u, 'aiOn' in c && u.waiting ? { ...c, waiting: false } : c);   // yes or no: they no longer wait
   } else if (req.method === 'DELETE') { await wipe(id, env); await note(env, 'control', 'An account was deleted'); }
   else throw new ApiError(404, 'not_found');

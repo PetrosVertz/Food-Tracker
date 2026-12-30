@@ -7,7 +7,7 @@ export const KEEP = { counts: 400, traffic: 100, unused: 730 };   // days; unuse
 
 export async function tidy(env) {
   const db = env.DB, now = Date.now();
-  await countLost(env);
+  await countLost(env).catch(e => note(env, 'error', 'Unfinished AI questions could not be counted yet: ' + (e && e.message)));   // the clean-up goes on without it
   await db.batch([
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now), db.prepare('DELETE FROM gone WHERE until < ?').bind(now), db.prepare('DELETE FROM traffic WHERE day < ?').bind(dayNo() - KEEP.traffic),
     ...['active_days', 'ai_usage', 'ai_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.counts)),

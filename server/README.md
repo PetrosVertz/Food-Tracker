@@ -8,7 +8,8 @@ The app uses it for **Sign In With Google** and the **shared AI** as soon as the
 2. Open **Workers & Pages** once and pick a name for your address (`….workers.dev`).
 3. Copy your **Account ID** (shown on that page). Then My Profile › **API Tokens** › Create Token › template **Edit Cloudflare Workers**; add the permission **Account · D1 · Edit**; create it and copy the token.
 4. GitHub › Food-Tracker › Settings › Secrets and variables › Actions › **New repository secret**, four times: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CONTROL_KEY` (a password you make up for the control room, 20 letters or more, Greek ones too) and `ANTHROPIC_API_KEY` (the shared AI key, see below; can come later). Never paste a key or token in a chat or a file: this repository is public.
-5. GitHub › Actions › **server-deploy** › Run workflow. The last lines show the server's address. Open it with `/v1/health` behind it: `{"ok":true}` means it works. Your control room is the same address with `/control/` behind it.
+5. GitHub › Actions › **server-deploy** › Run workflow. It looks at your settings first and stops with a plain sentence when one is wrong. At the end it asks the real server whether it works; open the run and read its **Summary**: the address, the control room's address, and what is still to do.
+   Then open the control room on your phone. On an iPhone tap Share › **Add to Home Screen** and open it from there. In its Settings switch on **Tell Me on This Device**: you get a message when somebody waits for your OK, the AI budget runs out, or something stops working.
 
 ### Then sign-in with Google (free, about 10 minutes)
 6. Open console.cloud.google.com, make a project, then **Google Auth Platform** › Get started: the app's name, your email, audience **External**. Ask for nothing extra: the app only uses the name. Under Audience press **Publish app**, otherwise only people you list there can sign in.
@@ -34,7 +35,7 @@ One private page for the server and its people. To look around without a server:
 | **Activity** | who joined, limits reached, problems, every change you made, with **Undo** (the newest 1,000 of each kind, so what people do never pushes your own changes out) |
 | **Server** | "Run a Check" (database, Claude, Google; free), today's free limits, app versions, busiest hours |
 | **Safety** | is everything locked (brakes, wrong passwords, the most a day can cost, sync, clean-up), whose data is here and for how long, let somebody in again who was blocked and then deleted their account, your list of rules to tick off, what to do when something happens |
-| **Settings** | limits for everybody, per month and per day, budget saver (from 80% of the budget everybody gets the fast model), new people, look, emergency |
+| **Settings** | limits for everybody, per month and per day, budget saver (from 80% of the budget everybody gets the fast model), new people, messages to your own phone, look, emergency |
 
 It shows how much people use, never what they saved or asked. To change the password, change `CONTROL_KEY` in GitHub and run server-deploy again.
 Counts are kept 400 days, traffic 100 days, accounts nobody uses 2 years; a nightly job (`src/tidy.js`) removes older ones.
@@ -78,11 +79,13 @@ The app may send `x-app: ios/0.9.1` (or web, android) so the control room can sh
 `schema` = `Store.SCHEMA`; `name`, `key` and `at` = what `ft.sync.v1` already keeps (`upd` / `tomb`). The newer change of a record wins; a tie keeps what the server has.
 Names are the ones Store marks as synced. Keys, chats and settings are refused. The test fails when the two lists differ.
 
+**Messages to you** (`src/alerts.js`) use the browser's own way (Web Push): free, no account. They say what happened, never a name, and are locked for your device, so Apple or Google only pass them on. The same thing is said once an hour (somebody waits), every 6 hours (server problems) or every 12 to 24 hours (budget, key) at most. Signing out of the control room on a device stops them there; Settings can stop another device.
+If the free day of the database is used up, the control room says so (it still opens when only the writing part is used up), the app says when it goes on, and your phone is told when that is still possible. Until the new day nobody can sign in or use the AI, so nothing more is spent.
 Two windows or phones can be open at once: only what you really changed is sent, so an old page never turns back a newer change.
 
 ## Privacy
 The page for everybody is `privacy.html` (English and Greek). What it promises is what the server does; change both together.
-Kept: a random account id, the provider's id for the person, their name from Google (so you know who is who in the control room), when they agreed to the shared AI, the days they used the app, app version and last use of each signed-in device, your note about them, and AI counts and cost per day, model and helper ("Gym Coach"). Not kept: email, address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU.
+Kept: a random account id, the provider's id for the person, their name from Google (renewed at each sign-in), a name of your own for them if you type one (never shown to them in the app, but in the copy of their data), when they agreed to the shared AI, the days they used the app, app version and last use of each signed-in device, your note about them, and AI counts and cost per day, model and helper ("Gym Coach"). Not kept: email, address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU.
 After an account is deleted only a code without a name stays (table `gone`), and only if there was AI use this month (until the month ends) or a decision of yours such as a block or an own limit (12 months). Without it, deleting and signing in again would lift every limit.
 
 ## The rules
@@ -94,7 +97,7 @@ What the law, Google, Apple and Anthropic ask for, and where it is. This is not 
 | A clear yes before health data goes to an AI, and proof of it (GDPR 7 and 9, App Store 5.1.2) | consent window; `users.agreed_at` / `agreed_to`. The text has a number: `AI_TEXT` (js/platform/server.js) = `CONSENT` (src/accounts.js). When the meaning changes, raise both: everybody is asked again |
 | Take the yes back as easily as it was given | Account › Stop Using It, or Take Back My Yes while the phone uses another AI; without a connection it is told later, even after signing out |
 | Only adults (Anthropic's rules for AI and minors) | the button says 18 or older; not offered when the profile says younger, and an earlier yes ends when that age is filled in |
-| A copy of the data, deletion (GDPR 15, 17, 20, both stores) | Account › Get My Data, Delete Account, also for a blocked person; both also on the person's page in the control room |
+| A copy of the data, deletion (GDPR 15, 17, 20, both stores) | Account › Get My Data, Delete Account, also for a blocked person, who can take back the yes too; both also on the person's page in the control room |
 | Not longer than needed (GDPR 5) | `src/tidy.js`, numbers on the Safety page |
 | People know that they talk with an AI, and that it is no doctor (EU AI Act 50, App Store 1.4.1) | the AI label and first line of every coach chat |
 | Your own list (contracts, records, risks, 72 hours after a leak, …) | control room › Safety |

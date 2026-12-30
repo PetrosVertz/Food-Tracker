@@ -360,9 +360,9 @@ const SharedProvider = (() => {
     async generate(req, model, outer){
       if(req.search) throw aiError('unsupported', 'Shared AI: no web search', { fatal: true });
       if((req.images || []).reduce((n, x) => n + x.length, 0) > 1.2e6) req = { ...req, images: await Promise.all(req.images.map(smaller)) };   // the server has little working time for each question
-      const { base, key, head } = Server.ai, url = base() + '/v1/messages', h = { ...head(), 'x-api-key': key(), 'anthropic-version': '2023-06-01', ...(req.task ? { 'x-job': String(req.task).slice(0, 24) } : {}) };
+      const from = Server.asking(), { base, key, head } = Server.ai, url = base() + '/v1/messages', h = { ...head(), 'x-api-key': key(), 'anthropic-version': '2023-06-01', ...(req.task ? { 'x-job': String(req.task).slice(0, 24) } : {}) };
       try{ return claudeRead(typeof req.onText === 'function' ? await claudeStream(url, h, claudeBody(req, model), req.timeoutMs, outer, req.onText) : await aiPost(url, h, claudeBody(req, model), req.timeoutMs, outer)); }
-      catch(e){ throw Server.aiProblem(e); }
+      catch(e){ throw Server.aiProblem(e, from); }
     },
     async listModels(){ return [M.default, M.advanced]; },
     async testKey(){ return 0; },

@@ -8,7 +8,8 @@ CREATE TABLE users (
   day         INTEGER NOT NULL DEFAULT 0,   -- UTC day the two counters below belong to
   day_changes INTEGER NOT NULL DEFAULT 0,
   day_bytes   INTEGER NOT NULL DEFAULT 0,
-  name        TEXT,                         -- shown in the control room only: from Google, or typed there
+  name        TEXT,                         -- from Google or Apple: the person sees it in the app
+  label       TEXT,                         -- the owner's own name for them, for the control room only (and in Get My Data)
   last_seen   INTEGER NOT NULL DEFAULT 0,   -- to the hour
   blocked     INTEGER NOT NULL DEFAULT 0,
   -- this person's own AI limits; NULL = the general setting
@@ -137,6 +138,15 @@ CREATE TABLE ai_month (
 ) WITHOUT ROWID;
 
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+
+-- the owner's own phones and computers that get a message when something needs them (src/alerts.js)
+CREATE TABLE owner_devices (
+  id         TEXT PRIMARY KEY,
+  endpoint   TEXT NOT NULL,         -- the address Apple, Google, Microsoft or Mozilla gave this browser
+  p256dh     TEXT NOT NULL, auth TEXT NOT NULL,   -- what the text is locked with
+  name       TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+) WITHOUT ROWID;
 
 -- what happened: problems, people joining, limits reached, changes made in the control room; the newest 1000 of each kind are kept
 CREATE TABLE events (

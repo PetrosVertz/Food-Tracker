@@ -15,7 +15,9 @@ const Server = (() => {
   const agreed = () => signedIn() && !acc().untold && !!(acc().aiOk || (acc().me && acc().me.ai && acc().me.ai.agreed));
   const head = () => ({ 'x-app': `${Phone.platform()}/${VERSION}` });
   // an error with a text for the person. code: the server's (src/*.js ApiError), or 'offline'
-  const fail = code => { const c = S['srv_' + code] ? code : 'server'; return Object.assign(new Error(t('srv_' + c)), { code: c }); };
+  // {h}: when the server's new day starts, on this phone's clock
+  const words = c => { const d = new Date((Math.floor(Date.now() / 864e5) + 1) * 864e5); return t('srv_' + c, { h: fmtClock(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')) }); };
+  const fail = code => { const c = S['srv_' + code] ? code : 'server'; return Object.assign(new Error(words(c)), { code: c }); };
 
   async function call(method, path, body, tok = acc().token){
     let r, j = null;
@@ -80,9 +82,11 @@ const Server = (() => {
   // the shared AI is picked but cannot be used here (signed out, or this app has no server): back to the person's own key
   const heal = () => { if(settings.provider === 'shared' && !sharedOk()) back2own(acc().before); };
   // a limit or a pause in the person's own words; every other error goes on unchanged
-  function aiProblem(e){ const c = e && e.code; if(!c || !S['srv_' + c]) return e; if(c === 'signed_out') forget('dead'); if(c === 'ai_consent') disagree();
-    if(c === 'server') return aiError('overloaded', t('srv_server'), { plain: true, code: c, status: e.status, retryAfterMs: e.retryAfterMs });   // a hiccup: worth another try
-    return aiError(/limit|paused|busy|total|slow|large/.test(c) ? 'cap' : 'auth', t('srv_' + c), { fatal: true, plain: true, code: c, status: e.status }); }
+  // from: the sign-in the question was asked with (asking). A late answer to an older one changes nothing here
+  const asking = () => ({ tok: acc().token, turn });
+  function aiProblem(e, from = asking()){ const c = e && e.code, same = from.tok === acc().token; if(!c || !S['srv_' + c]) return e; if(c === 'signed_out' && same) forget('dead'); if(c === 'ai_consent' && same && from.turn === turn) disagree();
+    if(c === 'server') return aiError('overloaded', words('server'), { plain: true, code: c, status: e.status, retryAfterMs: e.retryAfterMs });   // a hiccup: worth another try
+    return aiError(/limit|paused|busy|total|slow|large|used/.test(c) ? 'cap' : 'auth', words(c), { fatal: true, plain: true, code: c, status: e.status }); }
 
-  return { on, signedIn, sharedOk, young, agreed, account: acc, google, finish, signIn, refresh, settle, signOut, erase, mine, useShared, stopShared, heal, aiProblem, ai: { base: () => base() + '/ai', key: () => acc().token || '', head }, seen: x => put({ seen: x }) };
+  return { on, signedIn, sharedOk, young, agreed, account: acc, google, finish, signIn, refresh, settle, signOut, erase, mine, useShared, stopShared, heal, asking, aiProblem, ai: { base: () => base() + '/ai', key: () => acc().token || '', head }, seen: x => put({ seen: x }) };
 })();
