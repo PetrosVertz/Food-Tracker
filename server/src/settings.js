@@ -18,20 +18,27 @@ export const DEFAULTS = {
 };
 export const aiIsOn = set => set.aiOn && Date.now() >= set.pausedUntil;
 
-export async function getSettings(db) {
-  const v = await db.prepare("SELECT value FROM settings WHERE key = 'general'").first('value');
-  return { ...DEFAULTS, ...(v ? JSON.parse(v) : {}) };
+const GENERAL = "SELECT value FROM settings WHERE key = 'general'", whole = v => ({ ...DEFAULTS, ...(v ? JSON.parse(v) : {}) });
+export const getSettings = async db => whole(await db.prepare(GENERAL).first('value'));
+
+// a hiccup of the line to the database (its own words, developers.cloudflare.com/d1/observability/debug-d1). Reading is simply done once more; writing is not, because it may have happened
+const HICCUP = /network connection lost|caused object to be reset|reset because its code was updated|transient issue|internal error/i;
+/** several reads in one trip to the database, together with the general settings → [settings, rows of each]; .bytes = the size of the database */
+export async function readAll(db, list) {
+  const ask = () => db.batch([db.prepare(GENERAL), ...list]);
+  const got = await ask().catch(e => { if (!HICCUP.test((e && e.message) || '')) throw e; return ask(); }), [g, ...r] = got.map(x => x.results);
+  return Object.assign([whole((g[0] || {}).value), ...r], { bytes: (got[0].meta && got[0].meta.size_after) || 0 });
 }
 /** writes only what is given, in one step: two changes at the same moment both stay. A null takes a line out (json_patch) */
 export const saveSettings = (db, s, key = 'general') => db.prepare("INSERT INTO settings (key, value) VALUES (?, json_patch('{}', ?)) ON CONFLICT (key) DO UPDATE SET value = json_patch(value, ?)").bind(key, JSON.stringify(s), JSON.stringify(s));
 
+export const KINDS = ['error', 'ai', 'person', 'control'];
 /** never throws: noting a problem must not cause another one. undo: { was, now } of a change that can be taken back */
 export async function note(env, kind, text, userId = null, undo = null) {
   try {
-    await env.DB.batch([
-      env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo)),
-      env.DB.prepare('DELETE FROM events WHERE kind = ?1 AND id <= (SELECT id FROM events WHERE kind = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)').bind(kind),   // 1,000 of each kind: what one person does cannot push the owner's own changes out
-    ]);
+    const id = await env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo)).first('id');
+    // 1,000 of each kind: what one person does cannot push the owner's own changes out. Every 25th time is enough
+    if (id % 25 === 0) await env.DB.batch(KINDS.map(k => env.DB.prepare('DELETE FROM events WHERE kind = ?1 AND id <= (SELECT id FROM events WHERE kind = ?1 ORDER BY at DESC, id DESC LIMIT 1 OFFSET 1000)').bind(k)));
   } catch (e) { console.error('note', e && e.message); }
 }
 

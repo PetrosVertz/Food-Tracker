@@ -2,7 +2,7 @@
 // It shows how much each person uses, never what they saved, ate, trained or asked.
 import { ApiError, json, list, readJson } from './http.js';
 import { copySince, DECIDED, hash, mine, wipe } from './accounts.js';
-import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, saveSettings, usedUp } from './settings.js';
+import { aiIsOn, bonusOf, dayNo, getSettings, KINDS, limitsOf, monthOf, note, readAll, saveSettings, usedUp } from './settings.js';
 import { countLost, FAST } from './ai.js';
 import { KEEP } from './tidy.js';
 import { BRAKES } from './brakes.js';
@@ -64,9 +64,9 @@ const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, coalesce
 async function overview(env, days, since) {
   // can it still write? If not, the page must open all the same, and say so
   let stuck = false; try { await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('opened', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(String(Date.now())).run(); await countLost(env); } catch (e) { stuck = usedUp(e) ? 'used' : true; console.error('stuck', e && e.message); }
-  const db = env.DB, today = dayNo(), now = Date.now(), set = await getSettings(db), from = today - 2 * days;
+  const db = env.DB, today = dayNo(), now = Date.now(), from = today - 2 * days;
   const last = new Date(now); last.setUTCDate(0);
-  const [users, usage, months, events, devices, active, traffic, problems, held, news, copied] = await db.batch([
+  const all = await readAll(db, [
     db.prepare(`SELECT u.*, CASE WHEN u.ai_used_day = ?1 THEN u.ai_used ELSE 0 END AS today,
       (SELECT group_concat(provider) FROM identities i WHERE i.user_id = u.id) AS via, coalesce(m.requests, 0) AS requests, coalesce(m.micros, 0) AS micros
       FROM users u LEFT JOIN ai_month m ON m.month = ?2 AND m.user_id = u.id ORDER BY micros DESC, u.last_seen DESC LIMIT 1000`).bind(today, monthOf()),
@@ -78,16 +78,17 @@ async function overview(env, days, since) {
     db.prepare('SELECT area, sum(requests) AS requests, sum(refused) AS refused, sum(errors) AS errors, sum(ms) AS ms FROM traffic WHERE day = ? GROUP BY area').bind(today),
     db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'error' AND at > ?").bind(now - 864e5),
     db.prepare('SELECT count(*) AS n, coalesce(sum(micros), 0) AS micros FROM ai_holds'),
-    db.prepare("SELECT kind, count(*) AS n FROM events WHERE at > ? AND kind != 'control' AND text NOT LIKE '%AI budget is used%' GROUP BY kind").bind(since || now),
+    db.prepare("SELECT kind, count(*) AS n FROM events WHERE kind IN ('error', 'ai', 'person') AND at > ? AND text NOT LIKE '%AI budget is used%' GROUP BY kind").bind(since || now),
     db.prepare('SELECT changes FROM copy_days WHERE day = ?').bind(today),
   ]);
-  const of = m => { const r = months.results.find(x => x.month === m); return { requests: r ? r.requests : 0, micros: r ? r.micros : 0 }; };
+  const [set, users, usage, months, events, devices, active, traffic, problems, held, news, copied] = all;
+  const of = m => { const r = months.find(x => x.month === m); return { requests: r ? r.requests : 0, micros: r ? r.micros : 0 }; };
   return json({
     now, today, days, month: monthOf(), settings: set, aiIsOn: aiIsOn(set), stuck, fastModel: FAST, ready: ready(env),
-    dbBytes: (users.meta && users.meta.size_after) || 0, problems: problems.results[0].n,
-    held: held.results[0], copied: (copied.results[0] || {}).changes || 0, news: news.results, total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
-    usage: usage.results, active: active.results, traffic: traffic.results, events: events.results, devices: devices.results,
-    users: users.results.map(u => ({ id: u.id, name: u.label || u.name, realName: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, copyAt: copySince(u), today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
+    dbBytes: all.bytes, problems: problems[0].n,
+    held: held[0], copied: (copied[0] || {}).changes || 0, news, total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
+    usage, active, traffic, events, devices,
+    users: users.map(u => ({ id: u.id, name: u.label || u.name, realName: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, copyAt: copySince(u), today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
       own: { aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month, label: u.label }, limits: limitsOf(u, set) })),
   });
 }
@@ -114,7 +115,6 @@ async function traffic(env) {
   return json({ hours: hours.results, days: days.results });
 }
 
-const KINDS = ['error', 'ai', 'person', 'control'];
 async function events(env, q) {
   const kind = KINDS.includes(q.get('kind')) ? q.get('kind') : null, before = Number.isInteger(+q.get('before')) && +q.get('before') > 0 ? +q.get('before') : 1e15;
   const r = await env.DB.prepare(`${EVENTS} WHERE e.id < ? ${kind ? 'AND e.kind = ?' : ''} ORDER BY e.id DESC LIMIT 51`).bind(...[before, kind].filter(x => x !== null)).all();
@@ -123,18 +123,17 @@ async function events(env, q) {
 
 // The Safety page: is every brake in place, does somebody try things, and the owner's own list of rules to follow (ticks only; the texts are in the page)
 const RULES = ['contact', 'legal', 'prepaid', 'twofactor', 'google', 'contracts', 'records', 'breach', 'risk', 'requests', 'apple', 'stores', 'medical'];
-const rulesOf = async db => JSON.parse(await db.prepare("SELECT value FROM settings WHERE key = 'rules'").first('value') || '{}');
 async function safety(env) {
   const db = env.DB, now = Date.now(), today = dayNo();
-  const [door, slow, people, gone, tidied, shut] = await db.batch([
-    db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'door' AND day > ? GROUP BY day").bind(today - 30),
-    db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'signin' AND day > ? GROUP BY day").bind(today - 30),
+  const [tried, people, gone, tidied, shut, rules] = await db.batch([
+    db.prepare("SELECT day, area, sum(refused) AS n FROM traffic WHERE area IN ('door', 'signin') AND day > ? GROUP BY day, area").bind(today - 30),
     db.prepare('SELECT count(agreed_at) AS agreed, count(*) - count(agreed_at) AS notAgreed, count(copy_at) AS copies, (SELECT count(*) FROM hubs) AS hubs, coalesce(sum(max(last_seen, created_at) < ?), 0) AS unused FROM users').bind(now - 365 * 864e5),
     db.prepare('SELECT count(*) AS n, coalesce(sum(blocked), 0) AS blocked FROM gone'), db.prepare("SELECT value FROM settings WHERE key = 'tidy'"),
-    db.prepare('SELECT substr(who, 1, 16) AS id, until FROM gone WHERE blocked = 1 AND until > ? ORDER BY until DESC LIMIT 50').bind(now),
+    db.prepare('SELECT substr(who, 1, 16) AS id, until FROM gone WHERE blocked = 1 AND until > ? ORDER BY until DESC LIMIT 50').bind(now), db.prepare("SELECT value FROM settings WHERE key = 'rules'"),
   ]);
-  return json({ door: door.results, signin: slow.results, people: people.results[0], gone: { ...gone.results[0], shut: shut.results.map(r => ({ id: r.id, at: r.until - DECIDED })) }, tidiedAt: +(tidied.results[0] || {}).value || 0, keep: KEEP, origins: list(env.ALLOWED_ORIGINS),
-    brakes: BRAKES.every(k => !!env[k]), rules: Object.fromEntries(Object.entries(await rulesOf(db)).filter(([k]) => RULES.includes(k)).map(([k, at]) => [k, at])) });
+  const at = area => tried.results.filter(r => r.area === area).map(r => ({ day: r.day, n: r.n }));
+  return json({ door: at('door'), signin: at('signin'), people: people.results[0], gone: { ...gone.results[0], shut: shut.results.map(r => ({ id: r.id, at: r.until - DECIDED })) }, tidiedAt: +(tidied.results[0] || {}).value || 0, keep: KEEP, origins: list(env.ALLOWED_ORIGINS),
+    brakes: BRAKES.every(k => !!env[k]), rules: Object.fromEntries(Object.entries(JSON.parse((rules.results[0] || {}).value || '{}')).filter(([k]) => RULES.includes(k)).map(([k, at]) => [k, at])) });
 }
 async function tick(req, env) {
   const { body } = await readJson(req, 1024); if (!RULES.includes(body.id) || typeof body.done !== 'boolean') throw new ApiError(400, 'bad_value');

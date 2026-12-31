@@ -2,7 +2,7 @@
 
 Read `README.md` here first: what it is, the owner's nine steps, addresses, rules. Speak plain words with Petros, who is no programmer.
 
-- **Test**: `npm ci && npm test` here (about 20 s), and from the top folder `node tools/copy-e2e.js`, `social-e2e.js`, `account-e2e.js`, `control-e2e.js`. No account and no internet needed.
+- **Test**: `npm ci && npm test` here (about 50 s), and from the top folder `node tools/copy-fuzz.js` (after any change to the online copy or `store.js`; `--seed N` repeats one run and says what happened), `node tools/copy-e2e.js`, `social-e2e.js`, `account-e2e.js`, `control-e2e.js`. No account and no internet needed.
 - **Never** ask for keys, tokens or passwords in chat, and never write one into a file: the repository is public. They live in GitHub › Settings › Secrets, and you cannot read them.
 - **Going online** is always Petros pressing Actions › server-deploy, from `main`. You cannot deploy.
 - **Tables**: a file in `migrations/` that was deployed is never edited; add `0002_….sql`. Only add, never drop or rename: server-undo puts the older program on the newer tables. Until the first deploy `0001_init.sql` may still change. Has it been deployed? `SERVER_URL` in `js/data/config.js` is set, or ask.
