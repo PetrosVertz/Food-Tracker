@@ -57,7 +57,7 @@ const Scan = (() => {
     stop(); scanCtx = ctx || null; S.miss.clear(); S.skip.clear(); S.pic = null; pendingBarcode = null;
     if(scanCtx === 'fridge') shopScanStart(); else { SHOP.scan = null; scanUI(); }
     const [h, p] = TXT[scanCtx] || ['scanTitle', 'scanSub']; $('scanT').textContent = t(h); $('scanS').textContent = t(p);
-    $('scanManual').classList.toggle('hide', !FOOD() || scanCtx === 'pick'); typing(false); card(null); thaw();
+    $('scanManual').classList.toggle('hide', !FOOD() || scanCtx === 'pick'); $('scanTypeBtn').style.visibility = scanCtx === 'friend' ? 'hidden' : ''; typing(false); card(null); thaw();   // a friend's code is typed in the window before
     open('ovScan'); $('manualCode').value = ''; return camera();
   }
   async function camera(){
@@ -199,7 +199,7 @@ const Scan = (() => {
     S.acts = [...(btns || []), ...(o.stay === false ? [] : [[t('scKeep'), () => p ? again(p) : live()]])];
     el.innerHTML = `<small>${svgIcon(o.ic, 14, 2.4)}${esc(o.small)}</small><b>${esc(o.b)}</b>${o.p ? `<p>${esc(o.p)}</p>` : ''}<div class="sqbtns${S.acts.length > 2 ? ' many' : ''}">${S.acts.map((a, i) => `<button class="btn${i === 0 && btns && btns.length && !o.flat ? ' primary' : ''}" type="button" data-sc="${i}">${esc(a[0])}</button>`).join('')}</div>`;
   }
-  function typing(on){ $('scanNote').classList.toggle('hide', on); $('scanType').classList.toggle('hide', !on); $('scanTypeBtn').classList.toggle('on', on); $('scanTypeBtn').setAttribute('aria-expanded', String(on)); if(on) setTimeout(() => { $('scanType').scrollIntoView({ block: 'nearest' }); $('manualCode').focus(); }, 60); }
+  function typing(on){ $('scanNote').classList.toggle('hide', on || scanCtx === 'friend'); $('scanType').classList.toggle('hide', !on); $('scanTypeBtn').classList.toggle('on', on); $('scanTypeBtn').setAttribute('aria-expanded', String(on)); if(on) setTimeout(() => { $('scanType').scrollIntoView({ block: 'nearest' }); $('manualCode').focus(); }, 60); }
   // a barcode nobody knows: stay here, a photo of the pack does the rest and the barcode is saved with it
   function missed(code, msg){
     if(!isOpen()) return; S.miss.add(code); live(); say('');
