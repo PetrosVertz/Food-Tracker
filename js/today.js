@@ -749,11 +749,15 @@ function landNext(){ LAND.tm = 0;
     countUp(c.querySelector('.ekc'), 0, BAR_MS, 150); }
   todayBars(curDay, targetFor(curDay));
   if(LAND.wait.length) LAND.tm = setTimeout(landNext, LAND.gap); }
+// The full date must fit whatever font the phone has: css sets the size, this only makes it smaller when the text is still too wide.
+function fitDay(){ const l = $('dLabel'); l.style.fontSize = '';
+  for(let i = 0; i < 3 && l.clientWidth && l.scrollWidth > l.clientWidth; i++) l.style.fontSize = Math.floor(parseFloat(getComputedStyle(l).fontSize) * l.clientWidth / l.scrollWidth * 10) / 10 + 'px'; }
 function renderToday(){
   const d = curDay, di = dayInfo(d), tg = targetFor(d), entries = (dayLog[d] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
   const diff = daysUntil(d);
-  $('dLabel').textContent =   // 0.6.3: just the date
-    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  $('dLabel').textContent =   // just the date, day and month in full (owner 31 Dec 2026)
+    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  fitDay();
   setSeg('#dType', di.type); $('gymBox').classList.toggle('hide', di.type !== 'gym'); setSeg('#dWork', di.work || ''); $('dTime').value = di.time || ''; syncClocks();
   landSeen(d, entries);   // owner 17 Dec (#3): which foods are new and wait to land
   todayBars(d, tg);
@@ -1732,6 +1736,7 @@ function logCalSession(k){
 function logCalGo(k){ curDay = k; close('ovCal'); renderToday(); }
 function logCalWire(){
   $('dLabel').addEventListener('click', logCalOpen);
+  if(typeof ResizeObserver !== 'undefined') new ResizeObserver(fitDay).observe($('dLabel'));   // page shown, phone turned
   $('calPrev').addEventListener('click', () => logCalShift(-1));
   $('calNext').addEventListener('click', () => logCalShift(1));
   $('calDays').addEventListener('click', e => { const b = e.target.closest('[data-cald]'); if(b) logCalTap(b.dataset.cald); });
