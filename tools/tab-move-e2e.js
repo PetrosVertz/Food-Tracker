@@ -28,14 +28,16 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebK
   const held = async p => { await p.waitForFunction(() => $('rail').classList.contains('edit'), null, { timeout: 8000 }).catch(() => {}); await sleep(150); };   // waits for the hold itself: a slow machine only takes longer
   const slide = async (p, a, b, n = 12) => { for(let i = 1; i <= n; i++){ await touch(p, 'touchMove', a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); await sleep(16); } };
 
-  let p = await open(), s = await st(p); ok(s.order === 'gym,today,food,profile' && !s.saved && s.hash === '#gym', 'before: ' + s.order);
+  let p = await open(), s = await st(p);
+  ok(await p.evaluate(() => { const e = new Event('touchstart', { bubbles: true, cancelable: true }); e.touches = [{ clientX: 60, clientY: 788 }]; document.querySelector('#rail .ri').dispatchEvent(e); document.querySelector('#rail').dispatchEvent(new Event('touchcancel')); return e.defaultPrevented; }), 'the bar takes the touch, so the phone\'s own long press cannot cancel it'); ok(s.order === 'gym,today,food,profile' && !s.saved && s.hash === '#gym', 'before: ' + s.order);
   // a short press is still a tap; moving before the hold is up is nothing
   let a = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await sleep(1200); s = await st(p); ok(!s.edit, 'a short press does not start moving'); await touch(p, 'touchEnd'); await sleep(700);
   s = await st(p); ok(s.hash === '#food' && s.order === 'gym,today,food,profile', 'and it opens the tab as before');
   a = await at(p, 'gym'); await touch(p, 'touchStart', a.x, a.y); await slide(p, a, { x: a.x + 80, y: a.y }); await sleep(2200); s = await st(p); ok(!s.edit, 'sliding along the bar without holding does nothing'); await touch(p, 'touchEnd'); await sleep(400);
   await p.evaluate(() => { location.hash = '#gym'; }); await sleep(700);
   // hold Gym (the open tab), carry it over to the third place
-  a = await at(p, 'gym'); let b = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await sleep(300); await touch(p, 'touchMove', a.x + 12, a.y + 9); await sleep(300); await touch(p, 'touchMove', a.x, a.y); await held(p); s = await st(p); ok(s.edit && s.shake === 'railshake', 'holding makes the tabs shake, also when the thumb rolls a little (15 px)'); ok(await p.evaluate(() => Phone.isIOS === true), 'this runs as an iPhone');
+  a = await at(p, 'gym'); let b = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await sleep(300); await touch(p, 'touchMove', a.x + 12, a.y + 9); await sleep(300); await touch(p, 'touchMove', a.x, a.y); await sleep(700);
+  ok(await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#rail [data-tab="gym"] .ri')).transform).a > 1.05), 'the held icon grows, so the press is seen'); await held(p); s = await st(p); ok(s.edit && s.shake === 'railshake', 'holding makes the tabs shake, also when the thumb rolls a little (15 px)'); ok(await p.evaluate(() => Phone.isIOS === true), 'this runs as an iPhone');
   await slide(p, a, { x: b.x, y: b.y - 14 }); await sleep(420); let n = await at(p, 'gym'); s = await st(p);
   ok(Math.abs(n.x - b.x) < 1.5 && Math.abs(n.y - b.y + 14) < 1.5, `the held tab is right under the finger (${(n.x - b.x).toFixed(1)}, ${(n.y - b.y + 14).toFixed(1)} px off)`);
   ok(s.seen === 'today,food,gym,profile' && s.knob < 1.5, `the others stepped aside, the selected circle moved with its tab: ${s.seen}`);
