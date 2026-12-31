@@ -124,7 +124,8 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(Math.abs(r.a - want) < .02, `Background Icons ${icons}: page tiles ${Math.round(r.a * 100)} % solid`);
     ok(r.inRow && r.clear && r.fits && r.name, 'My Food Log: the date with arrows is in the title row, clear of the flame; the page name stays for screen readers'); 
     await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(200);
-    ok(await page.evaluate(() => { const l = document.getElementById('dLabel'); return document.querySelector('#pgToday .stkbub').getBoundingClientRect().right <= document.querySelector('#pgToday .daynav').getBoundingClientRect().left && l.scrollWidth <= l.clientWidth; }), 'My Food Log on a 320 px phone: the date still fits beside the flame'); await ctx.close(); }
+    ok(await page.evaluate(() => { const l = document.getElementById('dLabel'); return document.querySelector('#pgToday .stkbub').getBoundingClientRect().right <= document.querySelector('#pgToday .daynav').getBoundingClientRect().left && l.scrollWidth <= l.clientWidth; }), 'My Food Log on a 320 px phone: the date still fits beside the flame');
+    ok(await page.evaluate(() => { const v = Streak.view; Streak.view = () => Object.assign(v(), { total: 365 }); drawStkBubs(); const l = document.getElementById('dLabel'), r = document.querySelector('#pgToday .stkbub').getBoundingClientRect().right <= document.querySelector('#pgToday .daynav').getBoundingClientRect().left && l.scrollWidth <= l.clientWidth; Streak.view = v; return r; }), 'the same with a streak of 365'); await ctx.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

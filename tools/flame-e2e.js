@@ -63,6 +63,13 @@ const shots = process.env.SHOTS || '/tmp';
         else must(s.anim >= 4 && !s.white && s.gw && s.defs === 1, `${tag}: moving layers, no white shine line on it, a glow behind, shared colours added once (${s.anim} / ${s.gw} / ${s.defs})`);
         must(s.em === (n >= 365 ? 6 : n >= 100 ? 5 : n >= 30 ? 4 : n >= 15 ? 2 : 0) && s.ngw === (n >= 365), `${tag}: embers ${s.em}, neon aura ${s.ngw}`);
         must(s.bubSame, `${tag}: the streak bubble's number takes the flame's colour too`);
+        // the number is as tall as the flame and stands in line with it (owner 31 Dec 2026): small bubble + streak window, tops and bottoms within 5 % of the flame's size
+        const al = await p.evaluate(() => { const still = document.createElement('style'); still.textContent = ':is(.stkbub,.stkbig),:is(.stkbub,.stkbig) *{animation:none!important}'; document.head.append(still); const res = [['#pgGym .stkbub', 28], ['#stkBody .stkbig', 76]].map(([q, fs]) => { const box = document.querySelector(q), b = box.querySelector('.flnum'), fl = box.querySelector('.flame'); if(getComputedStyle(b).display === 'none') return 0;
+          const cs = getComputedStyle(b), c = document.createElement('canvas').getContext('2d'); c.font = `${cs.fontStyle} ${cs.fontWeight} 1000px ${cs.fontFamily}`; const dig = c.measureText('1').actualBoundingBoxAscent / 1000 * parseFloat(cs.fontSize);
+          const z = document.createElement('span'); z.style.cssText = 'display:inline-block;width:0;height:0'; b.append(z); const base = z.getBoundingClientRect().bottom; z.remove();
+          const r = fl.getBoundingClientRect();
+          return Math.max(Math.abs(base - (r.bottom - fs * 2 / 80)), Math.abs(base - dig - (r.top + fs * 3 / 80))) / fs; }); still.remove(); return res; });
+        must(al.every(x => x < .05), `${tag}: the number is exactly as tall as the flame (off by ${al.map(x => (x * 100).toFixed(1) + ' %').join(' / ')})`);
         must(s.h >= 44, `${tag}: the big flame in the streak window (${s.h} px tall)`);
         await p.screenshot({ path: path.join(shots, `flame-${light ? 'light' : 'dark'}-${n}.png`) });
         await p.evaluate(() => close('ovStreak')); await p.waitForTimeout(350);

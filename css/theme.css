@@ -1514,7 +1514,7 @@ section.page>header .hbtns{align-items:center}
 /* the streak, top left of My Food Log, Database and Gym Buddy: a plain icon + number, no pill (owner 17 + 22 Dec); a tap opens the streak window */
 .stkbub{position:relative;z-index:1;display:inline-flex;align-items:center;gap:3px;height:44px;min-width:44px;padding:0;flex:0 0 auto;background:none;border:0;color:var(--t-text);cursor:pointer}
 .stkbub .stkbi{display:flex;color:var(--t-accent-ink,var(--t-accent))}
-.stkbub b{font-size:20px;line-height:1;font-weight:800;font-style:italic}
+.stkbub b{font-weight:800;font-style:italic}   /* its size: .flnum in css/workout.css */
 .stkbub:empty{display:none}
 
 /* ======================= 0.8 (24 Nov): My Food Log ======================= */
@@ -2991,3 +2991,5 @@ html.bgfx section.page .sbmcard{background:radial-gradient(120% 80% at 30% 0%,co
 #pgToday>#dBlocks{margin-top:10px}   /* clear of the title row's soft glass edge (20 px) */
 #pgToday>header .daynav .dlabel{white-space:nowrap;padding:0}
 @media (max-width:370px){#pgToday>header .daynav{left:auto;right:0;width:196px;transform:none}}   /* narrow phones: beside the flame, not centred, so the date never gets squeezed */
+#pgToday>header:has(.stkbub.long) .daynav{left:auto;right:0;width:196px;transform:none}   /* a streak of 100 or more: the date makes room for the third digit */
+@media (max-width:340px){#pgGym>header .left h1{font-size:23px!important}}
