@@ -28,7 +28,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
   const pre = m ? Function('return ' + m[1])() : {};
   const { page: p0, ctx: c0 } = await open({ mode: 'dark', preset: 'lime' });
   const looks = await p0.evaluate(() => THEMES.filter(x => x[7]).map(x => ({ id: x[0], look: x[7], key: x[8], bg: x[9] })));
-  ok(looks.length === 6, `six Special Looks (${looks.map(l => l.id).join(', ')})`);
+  ok(looks.length === 10, `ten Special Looks (${looks.map(l => l.id).join(', ')})`);
   ok(looks.every(l => pre[l.id] === l.look) && Object.keys(pre).length === looks.length, 'index.html pre-paint list matches THEMES');
   // normal theme: icons layer
   let g = await p0.evaluate(() => { const b = document.getElementById('bgfx'), s = b ? [...b.children] : [], cs = b && getComputedStyle(b);
@@ -95,9 +95,9 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(jump <= 8, `${id}: Foods title + tab pills blend into the background (largest step ${jump})`); await ctx.close(); }
   // reload keeps the look before any script runs
   { const { page, ctx } = await open({ mode: 'dark', preset: 'persimmon' });   // taken out on 31 Dec 2026: shows its closest look, the saved value is left alone
-    ok(await page.evaluate(() => themeNow().p[0] === 'moon' && ui.theme.preset === 'persimmon' && THEMES.every(x => !THEME_GONE[x[0]]) && Object.values(THEME_GONE).every(v => THEMES.some(x => x[0] === v && x[7]))), 'a removed look shows its closest look, saved value untouched');
+    ok(await page.evaluate(() => themeNow().p[0] === 'dunes' && ui.theme.preset === 'persimmon' && THEMES.every(x => !THEME_GONE[x[0]]) && Object.values(THEME_GONE).every(v => THEMES.some(x => x[0] === v && x[7]))), 'a removed look shows its closest look, saved value untouched');
     await ctx.addInitScript(() => { document.addEventListener('readystatechange', () => { if(document.readyState === 'interactive') window.__pre = document.documentElement.getAttribute('data-look') + '/' + document.documentElement.getAttribute('data-theme'); }); });
-    await page.reload({ waitUntil: 'load' }); ok(await page.evaluate(() => window.__pre) === 'moon/light', 'reload: a removed look (Persimmon Haze) shows Moon Haze before first paint'); await ctx.close(); }
+    await page.reload({ waitUntil: 'load' }); ok(await page.evaluate(() => window.__pre) === 'dunes/light', 'reload: a removed look (Persimmon Haze) shows Sand Dunes before first paint'); await ctx.close(); }
   { const { page, ctx } = await open({ mode: 'dark', preset: 'mint' }, { reduce: true });
     ok(await page.evaluate(() => [...document.querySelectorAll('#bgfx > *')].every(e => getComputedStyle(e).animationName === 'none')), 'Reduce Motion: the icons stay still'); await ctx.close(); }
   { const { page, ctx } = await open({ mode: 'dark', preset: 'nope' });

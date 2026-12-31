@@ -51,13 +51,14 @@ const shots = process.env.SHOTS || '/tmp';
           const fi = getComputedStyle(fl).getPropertyValue('--fi').trim(), tmp = document.createElement('i'); tmp.style.color = fi; document.body.appendChild(tmp); const want = getComputedStyle(tmp).color; tmp.remove();
           const fill = getComputedStyle(fl.querySelector('.fl-fx .fl-o')).fill;
           const bub = document.querySelector('.stkbub b'), bfl = document.querySelector('.stkbub .flame');
-          return { cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, white: fl.querySelectorAll('.fl-hi,.fl-sh').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
+          const one = document.createElement('div'); one.innerHTML = flameIcon(1, 76); const D = e => e.querySelector('.fl-o').getAttribute('d'), off = fl.querySelectorAll('.fl-fx path').length === 1 && D(fl) === D(one) && !!bub && getComputedStyle(bub).display === 'none';
+          return { off, cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, white: fl.querySelectorAll('.fl-hi,.fl-sh').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
             ngw: !!fl.querySelector('.fl-ngw'), burst: b.querySelectorAll('.stkburst').length, move: fl.getAnimations({ subtree: true }).length, bubSame: !!(bub && bfl && bub.classList.contains('flnum') && getComputedStyle(bub).color === want),
             defs: document.querySelectorAll('#flDefs').length, h: Math.round(fl.getBoundingClientRect().height), sheetW: sheet ? sheet.getBoundingClientRect().width : 0 }; });
         const r = ratio(s.bg, s.fg), tag = `${light ? 'light' : 'dark'} ${n}`;
         must(s.fg === s.want, `${tag}: the number is the flame's colour (${s.fg})`);
         must(r >= 4.5, `${tag}: the number reads at ${r.toFixed(1)}:1 on its background (${s.bg})`);
-        must(/url\("?#flG-/.test(s.fill), `${tag}: flame painted with its gradient (${s.fill})`);
+        must(n ? /url\("?#flG-/.test(s.fill) : s.fill === 'none' && s.off, `${tag}: ${n ? 'flame painted with its gradient' : 'the empty outline of the streak 1 flame, no 0 beside the small one'} (${s.fill})`);
         if(!n) must(s.anim === 0 && !s.gw && !s.burst && !s.move && s.defs === 1, `${tag}: the fire is out: still, no glow, no sparks (${s.anim} / ${s.gw} / ${s.burst} / ${s.move})`);
         else must(s.anim >= 4 && !s.white && s.gw && s.defs === 1, `${tag}: moving layers, no white shine line on it, a glow behind, shared colours added once (${s.anim} / ${s.gw} / ${s.defs})`);
         must(s.em === (n >= 365 ? 6 : n >= 100 ? 5 : n >= 30 ? 4 : n >= 15 ? 2 : 0) && s.ngw === (n >= 365), `${tag}: embers ${s.em}, neon aura ${s.ngw}`);

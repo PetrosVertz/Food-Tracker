@@ -1626,6 +1626,7 @@ function flameDefs(){ if(document.getElementById('flDefs')) return;
     + `<linearGradient id="flM-${k}" class="fl-${k}" ${inner}>${st(0, '--fb')}${st(0.6, '--fh')}${st(1, '--fb')}</linearGradient>`).join('');
   document.body.insertAdjacentHTML('beforeend', `<svg id="flDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${g}`
     + `<linearGradient id="flA-uv" class="fl-uv" ${body}>${st(0, '--ab')}${st(0.45, '--am')}${st(1, '--ad')}</linearGradient>`
+    + `<mask id="flOutM" maskUnits="userSpaceOnUse" x="-10" y="-10" width="84" height="100"><rect x="-10" y="-10" width="84" height="100" fill="#fff"/><path d="${flameFrames(0).o[0]}" fill="#000"/></mask>`   // streak 0: only what lies outside the flame shows
     + Array.from({ length: FLAME_NEON }, (x, i) => `<linearGradient id="flN-${i}" class="fl-n${i}" ${inner}>${st(0, '--fnh')}${st(0.45, '--fn')}${st(1, '--fnd')}</linearGradient>`).join('')   // the neon fire of each year
     + '</defs></svg>'); }
 // size = the flame's height in px. 30 px and up is the big flame (glow, embers, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
@@ -1635,7 +1636,8 @@ function flameIcon(n, size){ flameDefs();
   const layer = (k, attrs) => { const v = full ? fr[k] : fr[k].filter((x, i) => i % 2 === 0);   // small flames: every second frame is plenty
     return `<path ${attrs} d="${fr[k][0]}">${still ? '' : `<animate attributeName="d" dur="${dur}s" repeatCount="indefinite" values="${v.join(';')}"/>`}</path>`; };
   const lick = c => `<path class="fl-lk ${c}" d="M0 -9C1 -4 5 -1 5 4C5 8 3 10 0 10S-5 8 -5 4C-5 0 -1 -3 0 -9Z"/>`;   // a lick of fire that breaks off the tip, rises and burns out
-  const svg = `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true">`
+  // streak 0 (owner 31 Dec 2026: "the empty outline, but use the outline of the current streak 1 flame"): that flame's outer line only, nothing inside, no number beside it
+  const svg = out ? `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true"><path class="fl-o" mask="url(#flOutM)" d="${rest}"/></svg>` : `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true">`
     + (f.year ? layer('b', 'class="fl-nb"') : '')
     + (f.lv >= 1 && !still ? `<g transform="translate(37 14)">${lick('a')}</g>` + (f.lv >= 3 ? `<g transform="translate(16 32)">${lick('b')}</g>` : '') + (f.lv >= 4 ? `<g transform="translate(53 38)">${lick('c')}</g>` : '') : '')
     + layer('o', `class="fl-o" fill="url(#flG-${f.key})"`) + (f.sig === 'shift' ? layer('o', 'class="fl-alt" fill="url(#flA-uv)"') : '')

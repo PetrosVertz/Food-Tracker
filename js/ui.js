@@ -154,7 +154,7 @@ const hIn = v => { if(UN().h !== 'ft') return +v; const m = String(v).match(/(\d
 
 // ---------- Settings › Theme (canvas ThemeMenu.dc.html): Dark / Light / Automatic + nine accent presets on one neutral grey base ----------
 // [id, name, dark accent, dark text-on-accent, light accent, light text-on-accent, light accent-as-text (≥ 4.5:1 on the Light page)]. A device setting (ui.theme), not synced.
-// Special Looks (Petros, 8 Dec 2026): six more entries carry [7] = their one fixed look ('dark' / 'light', Dark / Light / Automatic don't apply) and [8] = the strings key
+// Special Looks (Petros, 8 Dec 2026): ten more entries carry [7] = their one fixed look ('dark' / 'light', Dark / Light / Automatic don't apply) and [8] = the strings key
 // of their name. They also change the page, card and line colours (theme.css :root[data-look]) and draw their own slow gradient haze behind the pages (#bgfx).
 const THEMES = [
   ['lime', 'Lime', '#c8f53a', '#0f1113', '#8cbb0d', '#0f1113', '#476300'], ['ocean', 'Ocean', '#40d9e6', '#061316', '#087f8c', '#ffffff', '#095f69'],
@@ -168,11 +168,15 @@ const THEMES = [
   ['plum', 'Plum Ember', '#5fd0d6', '#061a1c', '#0f7f88', '#ffffff', '#0b5f66', 'dark', 'thPlum', '#1a0a16'],
   ['lowtide', 'Low Tide', '#7fd6dc', '#06191b', '#0e6f7a', '#ffffff', '#0b5b64', 'light', 'thLowTide', '#dce9e7'],
   ['aurora', 'Aurora Field', '#7ee59a', '#05180c', '#1e9a4c', '#ffffff', '#127a3a', 'dark', 'thAurora', '#06110d'],
-  ['lantern', 'Lantern Dusk', '#f5c66e', '#1a1306', '#b8861c', '#1a1306', '#7b5700', 'dark', 'thLantern', '#141626'] ];
-const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'lantern'];   // "Ready" muscles use green in these so they don't look like "Sore"
+  ['lantern', 'Lantern Dusk', '#f5c66e', '#1a1306', '#b8861c', '#1a1306', '#7b5700', 'dark', 'thLantern', '#141626'],
+  ['carbon', 'Carbon Fibre', '#9fdcff', '#07151d', '#1d6f96', '#ffffff', '#15587a', 'dark', 'thCarbon', '#0b0c0e'],
+  ['topo', 'Summit Lines', '#ff9b7a', '#1f0b04', '#c4471f', '#ffffff', '#862c0c', 'dark', 'thTopo', '#07171c'],
+  ['space', 'Deep Space', '#c3adff', '#130c26', '#7355ea', '#ffffff', '#5a3fd0', 'dark', 'thSpace', '#080714'],
+  ['dunes', 'Sand Dunes', '#7fd0a2', '#06170d', '#2f6b4a', '#ffffff', '#2a5f42', 'light', 'thDunes', '#ebe4d8'] ];
+const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'lantern', 'topo'];   // "Ready" muscles use green in these so they don't look like "Sore"
 // owner 31 Dec 2026: four looks left the app (Red Horizon, Shrine Gate, Kelp Forest, Persimmon Haze). A phone or backup that still has one saved shows the closest look
 // that stayed; the saved value itself is left alone. index.html carries the same map for the first paint.
-const THEME_GONE = { horizon: 'plum', shrine: 'plum', kelp: 'aurora', persimmon: 'moon' };
+const THEME_GONE = { horizon: 'plum', shrine: 'plum', kelp: 'aurora', persimmon: 'dunes' };
 const themeName = p => p[8] ? t(p[8]) : p[1];
 function themeNow(){ const th = (typeof ui === 'object' && ui && ui.theme) || {}, mode = ['dark', 'light', 'auto'].includes(th.mode) ? th.mode : 'auto', p = THEMES.find(x => x[0] === (THEME_GONE[th.preset] || th.preset)) || THEMES[0];
   return { mode, p, fixed: !!p[7], icons: !p[7] && th.icons !== 'off', look: p[7] || (mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode) }; }

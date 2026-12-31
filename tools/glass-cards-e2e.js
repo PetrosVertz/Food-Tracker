@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const port = srv.address().port, S = (id, ex) => ({ id, type: 'N', w: '', r: '', done: false, ...ex });
 const ACT = { id: 'a1', date: new Date().toISOString().slice(0, 10), start: new Date(Date.now() - 6e5).toISOString(), clock0: Date.now() - 6e5, name: 'Push', type: 'push', prs: [],
   exercises: ['bench', 'btb_cable_lateral', 'lat_pulldown'].map((exId, i) => ({ exId, reps: '8', rest: 90, sets: [S('a' + i, i ? {} : { w: '80', r: '8', done: true }), S('b' + i), S('c' + i)] })) };
-const LOOKS = [['lime', 'dark'], ['lime', 'light'], ['kyoto'], ['moon'], ['plum'], ['lowtide'], ['aurora'], ['lantern']];
+const LOOKS = [['lime', 'dark'], ['lime', 'light'], ['kyoto'], ['moon'], ['plum'], ['lowtide'], ['aurora'], ['lantern'], ['carbon'], ['topo'], ['space'], ['dunes']];
 (async () => {
   const browser = await pw.chromium.launch(), errs = [];
   const open = async (theme, o = {}) => {
