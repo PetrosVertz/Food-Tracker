@@ -19,4 +19,5 @@ It does **not** apply to pop-up windows (they follow `docs/popup-redesign/RULES.
 ## Where it lives
 - Values: `--clrTop`, `--clrFade`, `--pcarh`, `--chromeTop`, and the glass: `--glassTint`, `--glassBlur`, `--glassFill`, `--glassPillBlur`, `--glassEdge`, `--glassFade`, `--veilH` (css/theme.css, "frosted glass" block at the end), `--clr`, `--clr-full`, `--clr-sunk` (css/layout.css, set by `navClear()`).
 - Test: `node tools/page-spacing-e2e.js` (plays the iPhone Home Screen app at 375 × 812; every page, bar full and shrunk; checks the glass is there and covers the whole pinned top).
+- My Food Log (owner, 31 Dec 2026): the title row holds the date with its arrows instead of the page name (kept for screen readers, `.vh`).
 - Known exception: Today with the pinned food list (`#pgToday.pinned`) scrolls inside its own list under the pinned summary row; its bottom follows the rule, its top is the list's own row.
