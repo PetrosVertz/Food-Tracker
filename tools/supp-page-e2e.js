@@ -147,7 +147,7 @@ const isOpen = (p, id) => p.evaluate(id => document.getElementById(id).classList
     for(const id of ['s1', 's2', 's3']){ await p.click(`#sList .srow[data-sid="${id}"] [data-stick]`); await p.waitForTimeout(300); }
     const lt = await p.evaluate(() => ({ tick: getComputedStyle(document.querySelector('#sList .srow.done .stick')).backgroundColor, ink: getComputedStyle(document.querySelector('#sDay .sdall')).color,
       grp: document.querySelector('#sList .sgh span').textContent }));
-    must(lt.tick === 'rgb(224, 169, 27)' && lt.ink === 'rgb(125, 90, 0)', `Light mode: gold ticks, dark gold text (${lt.tick}, ${lt.ink})`);
+    must(lt.tick === 'rgb(224, 169, 27)' && lt.ink === 'rgb(115, 83, 0)', `Light mode: gold ticks, dark gold text (${lt.tick}, ${lt.ink})`);
     must(lt.grp === 'Πρωί', `Greek words (${lt.grp})`);
     await p.click('#fab'); await p.waitForTimeout(400); await p.click('#slList [data-q="vitd"] .snm'); await p.waitForTimeout(500);
     must(/Ισχυρά Στοιχεία/.test(await p.textContent('#siBd .silabs')), 'Greek evidence label');
