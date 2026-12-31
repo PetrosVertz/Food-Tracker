@@ -114,7 +114,8 @@ const Away = (() => {
     return l ? ` They were ${W[l.why]} from ${l.from} to ${l.to} (Away Mode): missed days in that time say nothing about their habits; ease them back in.` : ''; }
 
   // ---------- the window (#ovAway) and the notification ----------
-  const D = d => new Date(d + 'T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  // short = no weekday, for the note: some browsers write "Mon, 21 Dec", which pushed it onto one more line
+  const D = (d, short) => new Date(d + 'T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { ...(short ? {} : { weekday: 'short' }), day: 'numeric', month: 'short' });
   const say = (msg, undo) => toast(msg, undo ? T_('undo') : undefined, undo || undefined, 'calendar');
   let W = { why: 'travel', ask: null };
   function draw(){ const box = $('awayBody'), ft = $('awayFt'); if(!box) return; const e = now(), td = today(), rv = review(), past = list().filter(x => x.to).slice(-3).reverse();
@@ -130,7 +131,7 @@ const Away = (() => {
   function openWin(ask){ W = { why: 'travel', ask: ask === undefined ? suspect() : ask }; draw(); $('toast').classList.remove('show'); open('ovAway'); }
   // the slim sky-blue note with a plane (owner 31 Dec 2026) at the top of every page while Away Mode is on (owner 27–28 Dec 2026); Disable = I'm Back, with Undo.
   // Gym Buddy home: in #gBanner (renderGym); every other page: its .awslot, filled by paint() (renderAll and route)
-  function banner(){ const e = now(); return e ? `<div class="alert slim awban">${svgIcon('plane', 24, 2)}<span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
+  function banner(){ const e = now(); return e ? `<div class="alert slim awban">${svgIcon('plane', 24, 2)}<span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from, 1) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
   function paint(){ const h = banner(); document.querySelectorAll('.awslot').forEach(el => setHTML(el, h)); }
   const noted = k => { try{ if(typeof AthleteCheckins !== 'undefined' && k) AthleteCheckins.dismiss(k, true); }catch(e){} };
   // the answers, shared by the window and the Gym Coach's card → { text, undo } | null
