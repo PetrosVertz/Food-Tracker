@@ -195,8 +195,8 @@ const GymIntel = (() => {
     const ev = evidence(exId, all), L = h[h.length - 1], range = `${lo}-${hi}`, strength = { solid: 'firm', some: 'suggest' }[ev.level] || 'tentative';
     const fact = x => `${x.date}: ${x.sets.map(z => `${+z.w}x${z.r}${z.rir != null ? ` (${z.rir} in reserve)` : ''}${z.f ? ' (to failure)' : ''}`).join(', ')}`;
     const base = { lo, hi, last: L, from: L, ev, strength };
-    // the app's own comeback rule (a long break for every lift) comes first: it is already on screen elsewhere
-    const f = typeof comebackFactor === 'function' ? comebackFactor() : 1;
+    // the app's own comeback rule (a long break for every lift, each lift building back on its own) comes first
+    const f = typeof comebackFactor === 'function' ? comebackFactor(exId) : 1;
     if(f < 1){ const pre = comeback && comeback.ref && comeback.ref[exId] ? comeback.ref[exId] : L.top.w;
       return { ...base, act: 'comeback', cb: true, p: Math.round(f * 100), w: round(pre * (assist(exId) ? 2 - f : f), exId), r: range, strength: 'tentative', why: [`back after a break; last before it ${fact(L)}`] }; }
     if(ev.onBreak && !(typeof comeback !== 'undefined' && comeback && comeback.own)){   // own: they chose their normal weights after this break

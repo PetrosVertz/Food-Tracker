@@ -283,7 +283,8 @@ async function finishWorkout(auto){
   const rk = RankFx.afterWorkout(ses, rkBefore);   // ranks that changed in this workout (rank-fx.js)
   // Refinements #8: the rank ups are saved with the workout, so reopening it shows them in Workout Done without replaying the screens
   const ups = RankFx.upList(ses, rk), downs = rk.filter(c => c.kind === 'down'); if(ups.length){ ses.rankUps = ups; saveG('ses'); }
-  if(comeback && comebackFactor() >= 1 && (!comeback.own || Date.now() - new Date(comeback.at) > 21 * 864e5)){ comeback = null; saveG('cb'); }
+  // the comeback is kept that long so an exercise not done yet still starts light
+  if(comeback && cbAge() >= CB_DAYS){ comeback = null; saveG('cb'); }
   active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null;
   if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent)
   $('restBar').classList.add('hide');

@@ -192,7 +192,7 @@ const Streak = (() => {
     // all-rest reset: said once, only when it actually took a streak away (a new user with an empty planner hears nothing)
     if(v.week.reset){ if(v.week.lost > 0) out.push({ key: 'off:' + v.week.reset, kind: 'off' }); }
     else if(L && L.o === 'off' && L.reset && L.lost > 0) out.push({ key: 'off:' + L.reset, kind: 'off' });
-    v.weeks.slice(-6).filter(x => x.gone && x.goneLost > 0).forEach(x => out.push({ key: 'gone:' + x.gone, kind: 'gone', n: x.goneLost }));   // back after a long silence: said once, also when it happened weeks ago
+    v.weeks.slice(-6).filter(x => x.gone && x.goneLost > 0).forEach(x => out.push({ key: 'gone:' + x.gone, kind: 'gone', n: x.goneLost, best: v.best }));   // back after a long silence: said once, also when it happened weeks ago
     if(L && L.o === 'saved' && !L.gone) out.push({ key: 'used:' + L.w, kind: L.away ? 'savedAway' : 'saved', n: L.used });
     if(L && L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) out.push({ key: 'lost:' + L.w, kind: 'lost' });
     if(v.week.earned) out.push({ key: 'earn:' + wk, kind: 'earned', by: v.week.byPlan ? 'plan' : 'days' });
@@ -454,7 +454,7 @@ function streakNotify(){
     if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
   if(!all.length) return; const say = all[0]; Streak.markSeen(all.map(x => x.key));
   const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', savedAway: say.n ? 'stkSavedAwT' : 'stkSavedAwT0', lost: 'stkLost', gone: 'stkGone', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: say.by === 'plan' ? 'stkEarnP' : 'stkEarnT', off: 'stkOffT' }[say.kind];
-  toast(t(msg), t('stkMore'), () => openStreak(), 'streak');
+  toast(t(msg, { n: say.best }), t('stkMore'), () => openStreak(), 'streak');
 }
 if(typeof document !== 'undefined' && document.addEventListener){
   setTimeout(() => { try{ streakNotify(); }catch(e){ console.warn('streak', e); } }, 2600);   // after start-up (a workout left open is asked about first)

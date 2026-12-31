@@ -46,7 +46,7 @@ console.log(`      all together: ${(asksHome / (daysHome / 30)).toFixed(2)} wron
 // ---------- streak ----------
 { const E = make({}, 1).Streak, none = new Set(), rec = { v: 1, rules: 3, since: '2026-11-02', epoch: '2026-11-02', base: 10, best: 10, plan: [['', 3]], tg: {}, rs: [], sh: { n0: 4, seal: '', ev: {} } }, away = d => d >= '2026-11-02';
   let v = E.compute(none, rec, '2026-11-24', away, []); check(v.total === 10, 'streak: away but logging food for 3 weeks: protected');
-  v = E.compute(none, rec, '2026-11-24', away, ['2026-11-22']); check(v.total === 0 && v.best === 10 && E.notices(v).some(x => x.kind === 'gone' && x.n === 10), 'streak: 3 weeks with nothing at all: 0, even in Away Mode; the best stays; said once');
+  v = E.compute(none, rec, '2026-11-24', away, ['2026-11-22']); check(v.total === 0 && v.best === 10 && E.notices(v).some(x => x.kind === 'gone' && x.n === 10 && x.best === 10), 'streak: 3 weeks with nothing at all: 0, even in Away Mode; the best stays; said once');
   v = E.compute(new Set(['2026-11-24', '2026-11-25', '2026-11-27']), rec, '2026-11-28', away, ['2026-11-23']); check(v.total === 3, 'streak: workouts after it start a new one'); }
 { const A = make({ food: 1 }, 1); let d = START; for(let i = 0; i < 10; i++, d = add(d, 1)) A.put(d); A.now = add(d, 30); check(JSON.stringify(A.UsageProfile.goneDays(START)) === JSON.stringify([add(d, 20)]), 'the day the 3 weeks are full: once per silence'); }
 
@@ -60,4 +60,15 @@ console.log(`      all together: ${(asksHome / (daysHome / 30)).toFixed(2)} wron
 // ---------- back after a break: the weights ----------
 { const g = read('js/gym.js'), c = {}; vm.createContext(c); vm.runInContext(g.match(/const CB_PTS[\s\S]*?\nfunction cbBase[\s\S]*?\/ 100; }/)[0] + ';this.f = cbBase;', c); const v = [14, 21, 31, 42, 63, 84, 200].map(n => Math.round(c.f(n) * 100)); check(v.join() === '95,90,85,80,75,70,70', `comeback weights after 14, 21, 31, 42, 63, 84, 200 days: ${v.join(', ')} %`);
   let ok = true; for(let i = 14; i < 120; i++) if(c.f(i + 1) > c.f(i)) ok = false; check(ok, 'a longer break never means a heavier start'); }
+{ const g = read('js/gym.js'), take = (a, b) => { const i = g.indexOf(a), j = g.indexOf(b, i); if(i < 0 || j < 0) throw new Error('usage-test: not found ' + a); return g.slice(i, j); }, c = { sessions: [], active: null, comeback: null, away: [], isCardio: id => id === 'run', addDays: add, todayKey: () => '2026-12-31' };
+  c.Away = { list: () => c.away }; c.at = 0; c.Date = class extends Date { constructor(...a){ a.length ? super(...a) : super(c.at); } static now(){ return c.at; } }; vm.createContext(c);
+  vm.runInContext(take('const CB_DAYS', '\n\n') + '\n' + take('const CB_PTS', '// Gym Coach intelligence') + '\n' + take('function cbPlan', 'function startSession') + ';this.F = { f: comebackFactor, easy: cbEasy, plan: cbPlan };', c);
+  const T0 = Date.parse('2027-01-04T18:00:00Z'), D = n => new Date(T0 + n * 864e5).toISOString(), did = (n, id) => c.sessions.push({ start: D(n), exercises: [{ exId: id, sets: [{ done: true }] }] }), pc = (n, id) => { c.at = T0 + n * 864e5; return Math.round(c.F.f(id) * 100); };
+  c.comeback = { at: D(0), base: .7, gap: 90, ref: { bench: 80, squat: 120 } }; did(0, 'bench');
+  check(pc(2, 'bench') === 73 && pc(2, 'squat') === 70, 'comeback: the bench goes up after a bench day, the squat waits for its own'); did(2, 'bench'); did(4, 'bench'); did(6, 'bench'); did(8, 'bench'); did(10, 'bench'); did(12, 'bench');
+  check(pc(7, 'bench') === 80 && pc(14, 'bench') === 90 && pc(21, 'bench') === 100, 'trained every other day after 12+ weeks off: 80, 90, 100 % after 1, 2, 3 weeks, never faster'); check(pc(20, 'squat') === 70 && pc(43, 'squat') === 100, 'an exercise not done yet still starts light, for six weeks'); check(pc(3, 'curl') === 100, 'an exercise first done after the break has nothing to build back');
+  c.comeback = { at: D(0), base: .95, gap: 14, ref: { bench: 80 } }; c.sessions = []; did(0, 'bench'); check(pc(4, 'bench') === 100, 'two weeks off: normal again from the second time'); 
+  const P = c.F.plan; check(P(6) === null && P(10) === null && P(14).base === .95 && P(30).base === .86, 'no comeback under 14 days off in good health');
+  c.away = [{ why: 'sick', from: '2026-12-22', to: '2026-12-28' }]; check(P(6) === null && P(10).base === .95 && P(10).easy && P(14).base === .9 && P(30).base === .81, 'sick: 5 % lighter, and already after a week off'); c.away = [{ why: 'sick', from: '2026-11-01', to: '2026-11-08' }]; check(P(10) === null, 'an older sickness does not count');
+  c.comeback = { at: D(0), base: .95, gap: 10, sick: 1, ref: {} }; c.at = T0 + 3 * 864e5; const e1 = c.F.easy(); c.at = T0 + 5 * 864e5; check(e1 && !c.F.easy(), 'sick: fewer sets for the first four days'); }
 console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
