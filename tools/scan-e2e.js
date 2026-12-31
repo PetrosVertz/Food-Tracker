@@ -1,34 +1,146 @@
 #!/usr/bin/env node
-// The barcode and QR reader for phones without their own (iPhone): the copy inside the app (js/vendor/barcode) reads real pictures, and nothing is asked from another website.
-// Run: node tools/scan-e2e.js
-const fs = require('fs'), path = require('path'), http = require('http'), pw = require('playwright');
-const root = path.join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
-let fails = 0; const ok = (c, m, got) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m + (got === undefined ? '' : '  got ' + JSON.stringify(got).slice(0, 400))); } };
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+// The scanner in the real app (js/scan.js, js/platform/phone.js readCodes) with a pretend camera (a drawn picture) and a pretend AI:
+// reads straight, sideways, crooked, tiny, faint, blurred and dark barcodes; every place that opens it; the round button's routes; nothing leaves the phone to read a code.
+// Run: node tools/scan-e2e.js [read|food|offline|other]   (no word = all, side by side)   exit 1 = a check failed
+const fs = require('fs'), path = require('path'), http = require('http'); const root = path.join(__dirname, '..'), pw = require('playwright');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+const served = []; const srv = http.createServer((q, r) => { if(q.headers['user-agent'] === 'no-net-phone') served.push(q.url); let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
   if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
-(async () => {
-  const url = `http://localhost:${srv.address().port}/`, b = await pw.chromium.launch(), cx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await cx.newPage(), out = [];
-  await cx.route(u => !u.href.startsWith(url) && /^http/.test(u.protocol), r => { out.push(r.request().url()); return r.abort(); });
-  await cx.addInitScript(() => { delete window.BarcodeDetector; });
-  try{
-    await p.goto(url); await p.waitForTimeout(500); out.length = 0;
-    const draw = () => p.evaluate(async () => {
-      const page = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#000'; f(x); return c; };
-      // a QR code of a shared workout's length
-      const text = 'https://example.com/#wk=' + 'Ab3'.repeat(40), q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make(); const n = q.getModuleCount(), k = 6;
-      const qr = page((n + 8) * k, (n + 8) * k, x => { for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) x.fillRect((c + 4) * k, (r + 4) * k, k, k); });
-      // an EAN-13 barcode, as on a product
-      const code = '4006381333931', L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'], not = s => s.replace(/./g, d => 1 - d), rev = s => [...s].reverse().join('');
-      const bits = '101' + [...code.slice(1, 7)].map((d, i) => P[code[0]][i] === 'L' ? L[d] : rev(not(L[d]))).join('') + '01010' + [...code.slice(7)].map(d => not(L[d])).join('') + '101';
-      const bar = page((95 + 22) * 3, 160, x => [...bits].forEach((d, i) => { if(d === '1') x.fillRect((i + 11) * 3, 20, 3, 120); }));
-      const t0 = performance.now(), a = await (await Phone.qrReader()).detect(qr), c = await (await Phone.barcodeReader()).detect(bar);
-      return { qr: a.map(x => x.rawValue).join() === text, bar: c.map(x => x.rawValue + ' ' + x.format).join(), ms: Math.round(performance.now() - t0) }; });
-    const r = await draw(); ok(r.qr, 'a QR code is read by the copy in the app', r); ok(r.bar === '4006381333931 ean_13', 'a product barcode is read by the copy in the app', r);
-    ok(!out.length, 'no other website is asked for the reader', out);
-    // kept after the first use: works without a connection
-    await p.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });   // the app itself does this only on https
-    await p.reload(); await p.waitForTimeout(600); await draw(); await p.waitForTimeout(400); await cx.setOffline(true); srv.closeAllConnections(); srv.close(); await p.reload(); await p.waitForTimeout(600);
-    const off = await draw().catch(e => String(e.message).slice(0, 200)); ok(off.qr === true && off.bar === '4006381333931 ean_13', 'after the first use it works without a connection', off);
-  }catch(e){ ok(false, 'the test ran to the end: ' + String(e.message).slice(0, 400)); }
-  await b.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
-})();
+const base = `http://localhost:${srv.address().port}/`;
+let fails = 0, n = 0; const ok = (c, m) => { n++; if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
+const A = '5201054015223', B = '5201127092236', C = '4006381333931', NEW = '9780201379624';
+
+// drawn on the page: the pretend camera and pictures of codes
+function helpers(){
+  const cam = document.createElement('canvas'); cam.width = 1080; cam.height = 1920; const x = cam.getContext('2d'); let scene = () => {};
+  const paint = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.filter = 'none'; x.fillStyle = '#8d8f88'; x.fillRect(0, 0, 1080, 1920); scene(x); }; paint(); setInterval(paint, 50);
+  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+  const inv = s => s.replace(/./g, c => 1 - c), rev = s => [...s].reverse().join('');
+  const bits = c => '101' + [...c.slice(1, 7)].map((d, i) => PAR[c[0]][i] === 'L' ? L[d] : rev(inv(L[d]))).join('') + '01010' + [...c.slice(7)].map(d => inv(L[d])).join('') + '101';
+  const T = window.T = { cam, set: f => { scene = f; paint(); }, clear: () => T.set(() => {}),
+    ean: (g, code, o = {}) => { const m = o.m || 5, b = bits(code), w = (95 + 22) * m, h = o.h || 60 * m; g.save(); g.translate(o.x ?? 540, o.y ?? 900); g.rotate((o.rot || 0) * Math.PI / 180); if(o.blur){ g.restore(); const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const y = c.getContext('2d'); y.fillStyle = '#8d8f88'; y.fillRect(0, 0, 1080, 1920); T.ean(y, code, { ...o, blur: 0 }); g.save(); g.filter = `blur(${o.blur}px)`; g.drawImage(c, 0, 0); g.restore(); return; }
+      g.fillStyle = o.bg || '#fff'; g.fillRect(-w / 2, -h / 2 - 3 * m, w, h + 6 * m); g.fillStyle = o.fg || '#000'; for(let i = 0; i < 95; i++) if(b[i] === '1') g.fillRect(-w / 2 + (11 + i) * m, -h / 2, m, h); g.restore(); },
+    qr: (g, text, o = {}) => { const q = qrcode(0, 'M'); q.addData(text); q.make(); const k = q.getModuleCount(), m = o.m || 8, w = (k + 8) * m; g.save(); g.translate(o.x ?? 540, o.y ?? 900); g.fillStyle = '#fff'; g.fillRect(-w / 2, -w / 2, w, w); g.fillStyle = '#000';
+      for(let r = 0; r < k; r++) for(let c = 0; c < k; c++) if(q.isDark(r, c)) g.fillRect(-w / 2 + (c + 4) * m, -w / 2 + (r + 4) * m, m, m); g.restore(); },
+    until: async (f, ms = 9000) => { const at = performance.now(); while(performance.now() - at < ms){ if(f()) return Math.round(performance.now() - at) || 1; await new Promise(r => setTimeout(r, 25)); } return 0; },
+    open: id => document.getElementById(id).classList.contains('open'), wait: ms => new Promise(r => setTimeout(r, ms)),
+    shut: async () => { T.clear(); document.querySelectorAll('.overlay.open').forEach(o => close(o.id)); await T.wait(330); },
+    food: (name, code) => { const f = normFood({ id: 'f' + code, name, brand: '', noBrand: true, barcode: code, cat: 'other', sub: 'general', unit: 'g', state: 'ready', kcal: 100, protein: 10, carbs: 10, fat: 2, packs: [500], usualPack: 500 }); if(!foods.some(y => y.id === f.id)) foods.push(f); return f; } };
+  navigator.mediaDevices.getUserMedia = async () => { T.cams = (T.cams || 0) + 1; return cam.captureStream(20); };
+}
+
+async function app(browser, { ai, off = {}, lang = 'en' } = {}){
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block' }), net = [], calls = [], errs = [];
+  await ctx.route(u => !u.href.startsWith(base), async (route, req) => { const u = req.url(); net.push(u);
+    if(/openfoodfacts/.test(u)){ const c = (u.match(/product\/(\d+)/) || [])[1], p = off[c]; return route.fulfill({ json: p ? { status: 1, product: p } : { status: 0 } }); }
+    if(/generativelanguage/.test(u) && req.method() === 'POST'){ const txt = JSON.parse(req.postData()).contents.flatMap(c => c.parts).map(p => p.text || '').join('\n'); calls.push(txt); const a = ai && ai(txt); return a === undefined ? route.abort() : route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(a) }] }, finishReason: 'STOP' }] } }); }
+    return route.abort(); });
+  const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
+  await page.goto(base); await page.evaluate(([l, k]) => { localStorage.clear(); const put = (a, b) => localStorage.setItem(a, JSON.stringify(b)); put('ft.ui.v1', { setupDone: true, lang: l, lastBackup: new Date().toISOString(), stk: { intro: 1, intro0: 1 } }); put('ft.profile.v1', { sex: 'm', name: 'T' }); if(k) put('ft.settings.v1', { geminiKey: 'test-key', model: 'gemini-flash-latest' }); }, [lang, !!ai]);
+  await page.goto(base + '?r=1'); await page.waitForTimeout(900); await page.evaluate(helpers);
+  return { ctx, page, net, calls, errs };
+}
+
+const PARTS = {
+  // ---------- reading ----------
+  async read(browser){
+    const { page, net, errs, ctx } = await app(browser);
+    const cases = { 'a straight barcode': `T.ean(g, '${A}')`, 'a sideways barcode': `T.ean(g, '${A}', { rot: 90, m: 4 })`, 'an upside-down barcode': `T.ean(g, '${A}', { rot: 180 })`, 'a crooked barcode (20°)': `T.ean(g, '${A}', { rot: 20 })`, 'a very crooked barcode (40°)': `T.ean(g, '${A}', { rot: 40 })`, 'crooked the other way (-50°)': `T.ean(g, '${A}', { rot: -50, m: 4 })`,
+      'a far, tiny barcode': `T.ean(g, '${A}', { m: 2, h: 90 })`, 'a flat, low barcode': `T.ean(g, '${A}', { h: 60 })`, 'faint print': `T.ean(g, '${A}', { bg: '#9a9a9a', fg: '#7a7a7a' })`, 'a dark kitchen': `T.ean(g, '${A}', { bg: '#2a2a2a', fg: '#101010' })`, 'colour on colour': `T.ean(g, '${A}', { bg: '#f7d448', fg: '#1b3a8a' })`, 'a blurred barcode': `T.ean(g, '${A}', { blur: 3 })`, 'a very blurred, close barcode': `T.ean(g, '${A}', { blur: 5, m: 7 })`, 'blurred and crooked': `T.ean(g, '${A}', { blur: 3, rot: 12 })`, 'a barcode near the edge': `T.ean(g, '${A}', { x: 420, y: 560, m: 4 })` };
+    await page.evaluate(([a]) => { T.food('Yoghurt', a); }, [A]);
+    for(const [name, draw] of Object.entries(cases)){
+      const ms = await page.evaluate(async d => { startScan('log'); T.set(new Function('g', d)); const r = await T.until(() => T.open('ovAmt')); await T.shut(); return r; }, draw); ok(ms > 0, `reads ${name} (${ms} ms)`); }
+    ok(!net.some(u => !/fonts\./.test(u)), 'reading a code uses no outside site: ' + net.filter(u => !/fonts\./.test(u)).join().slice(0, 200));
+    // a blurred barcode that is partly out of the picture, moving about: no number at all is better than a wrong one
+    const cutOff = await page.evaluate(async a => { const got = new Set(), l0 = window.lookup; window.lookup = c => { got.add(c); }; for(const x of [160, 240, 880]){ startScan('log'); T.set(g => T.ean(g, a, { blur: 5, m: 7, x: x + 25 * Math.sin(performance.now() / 300) })); await T.wait(2500); await T.shut(); } window.lookup = l0; return [...got].filter(c => c !== a); }, A);
+    ok(!cutOff.length, 'a blurred barcode cut off at the edge never gives a wrong number ' + cutOff.join());
+    // nothing there: no false codes, and help after a while
+    const quiet = await page.evaluate(async () => { startScan(); T.set(g => { for(let i = 0; i < 60; i++){ g.fillStyle = i % 2 ? '#fff' : '#222'; g.fillRect(i * 18, 0, (i * 7) % 17 + 2, 1920); } }); await T.wait(3000); const r = { open: T.open('ovScan'), card: !document.getElementById('scanCard').classList.contains('hide') };
+      T.set(g => { g.fillStyle = '#050505'; g.fillRect(0, 0, 1080, 1920); }); r.dark = await T.until(() => /dark/i.test(document.getElementById('scanHint').textContent), 6000); T.clear(); r.help = await T.until(() => /closer|button/i.test(document.getElementById('scanHint').textContent), 9000); await T.shut(); return r; });
+    ok(quiet.open && !quiet.card, 'stripes that are no barcode are never read as one'); ok(quiet.dark > 0, 'says when it is too dark'); ok(quiet.help > 0, 'gives a tip when nothing is found');
+    // codes in a photo
+    const ph = await page.evaluate(async ([a, b]) => { const c = document.createElement('canvas'); c.width = 3000; c.height = 4000; const g = c.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, 3000, 4000); T.ean(g, a, { x: 700, y: 700, m: 3, rot: 8 }); T.ean(g, b, { x: 2300, y: 3200, m: 3, rot: -30 }); const at = performance.now(), r = await Scan.codesOf(await new Promise(z => c.toBlob(z, 'image/jpeg', .8))); return [r.sort().join(), Math.round(performance.now() - at)]; }, [A, B]);
+    ok(ph[0] === [A, B].sort().join(), `finds both small barcodes in a big photo (${ph.join(' · ')} ms)`);
+    ok(!errs.length, 'no errors: ' + errs.join(' | ')); await ctx.close();
+  },
+  // ---------- food: every door ----------
+  async food(browser){
+    const OFF = { [B]: { product_name: 'Ion Bar', brands: 'Ion', quantity: '50 g', nutriments: {} }, [C]: { product_name: 'Muesli', brands: 'Acme', quantity: '500 g', nutriments: { 'energy-kcal_100g': 380, proteins_100g: 10, carbohydrates_100g: 60, fat_100g: 8 } } };
+    let next = {}; const { page, errs, ctx, calls } = await app(browser, { off: OFF, ai: txt => /taken with the scanner/.test(txt) ? next : { reply: 'Looks good', intent: 'chat', items: [] } });
+    await page.evaluate(([a]) => { T.food('Yoghurt', a.replace(/^/, '')); T.food('Old Cola', '012345678905'); }, [A]);
+    let r = await page.evaluate(async c => { startScan('log'); T.set(g => T.ean(g, c)); const o = await T.until(() => T.open('ovAmt')); const f = foods.find(x => x.barcode === c); await T.shut(); return { o, f: f && f.name }; }, C); ok(r.o && r.f === 'Muesli', 'log: a new product is looked up, saved and ready to log');
+    r = await page.evaluate(async () => { startScan('log'); T.set(g => T.ean(g, '0012345678905')); const o = await T.until(() => T.open('ovAmt')); const k = foods.length; await T.shut(); return { o, k }; }); ok(r.o > 0, 'an American barcode saved without its first 0 is still recognised');
+    r = await page.evaluate(async c => { startScan(); T.set(g => T.ean(g, c)); const o = await T.until(() => T.open('ovForm')); await T.shut(); return o; }, A); ok(r > 0, 'library: a food you have opens its page');
+    r = await page.evaluate(async c => { let got = null; openIngSearch('', ref => { got = ref; }); await T.wait(350); document.getElementById('iScanBtn').click(); T.set(g => T.ean(g, c)); const o = await T.until(() => got); const left = T.open('ovIng') || T.open('ovScan'); await T.shut(); return { o, left, n: got && got.name }; }, A); ok(r.o && !r.left && r.n === 'Yoghurt', 'ingredient search: the scanned food is the ingredient');
+    // fridge: many packs
+    r = await page.evaluate(async ([a, c]) => { startScan('fridge'); T.set(g => T.ean(g, a)); const q = await T.until(() => !document.getElementById('scanQ').classList.contains('hide')); document.getElementById('scanQMore').click(); await T.wait(1800); const one = SHOP.items[0].scans;
+      T.set(g => { T.ean(g, a, { y: 600, m: 4 }); T.ean(g, c, { y: 1150, m: 4 }); }); await T.until(() => SHOP.items.length === 2); await T.wait(1500); const two = SHOP.items.map(x => x.scans).join(); T.clear(); await T.wait(2300); T.set(g => T.ean(g, a)); await T.until(() => SHOP.items[0].scans === 2, 5000); await T.wait(1200);
+      const x = { q, one, two, again: SHOP.items.map(y => y.scans).join(), done: document.getElementById('scanCancel').textContent, shown: !document.getElementById('scanFt').classList.contains('hide') }; document.getElementById('scanCancel').click(); x.rev = await T.until(() => T.open('ovShopRev'), 2000); await T.shut(); return x; }, [A, C]);
+    ok(r.q && r.one === 1, 'groceries: a pack held in view counts once'); ok(r.two === '1,1', 'groceries: two packs side by side count once each (' + r.two + ')'); ok(r.again === '2,1' && /3/.test(r.done) && r.shown, 'groceries: the same pack shown again counts again (' + r.again + ', ' + r.done + ')'); ok(r.rev, 'groceries: Done opens the list');
+    // a barcode nobody knows → a photo, and the barcode stays with it
+    next = { kind: 'label', sure: .95, what: 'a label', food: true, name: 'Tahini Bar', brand: 'Local', kcal: 500, protein: 12, carbs: 40, fat: 30, unit: 'g', packSize: 40 };
+    r = await page.evaluate(async c => { startScan('log'); T.set(g => T.ean(g, c)); const k = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); const txt = document.getElementById('scanCard').textContent; await T.wait(1200); const still = T.open('ovScan') && !document.getElementById('scanCard').classList.contains('hide');
+      document.querySelector('#scanCard [data-sc="0"]').click(); await T.wait(700); document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovAmt'), 20000); const f = foods.find(x => x.name === 'Tahini Bar'); await T.shut(); return { k, txt, still, o, code: f && f.barcode }; }, NEW);
+    ok(r.k && r.still && /New Barcode/i.test(r.txt), 'an unknown barcode stays in the scanner and offers a photo'); ok(r.o && r.code === NEW, 'the photographed label is saved with its barcode and ready to log (' + r.code + ')');
+    // the round button in the fridge list
+    next = { kind: 'product', sure: .9, what: 'milk', food: true, name: 'Goat Milk', brand: 'X', kcal: 60, protein: 3, carbs: 4, fat: 3, unit: 'ml', packSize: 1000 };
+    r = await page.evaluate(async () => { startScan('fridge'); await T.wait(500); document.getElementById('scanShot').click(); await T.until(() => SHOP.items.length === 1, 20000); const x = { n: SHOP.items.length, nm: SHOP.items[0] && SHOP.items[0].name, open: T.open('ovScan') }; close('ovScan'); x.rev = await T.until(() => T.open('ovShopRev'), 2000); await T.shut(); return x; }); ok(r.n === 1 && r.open && r.rev, 'groceries: a photographed product joins the list and scanning goes on (' + r.nm + ')');
+    // supplements
+    next = { kind: 'supplement', sure: .95, what: 'creatine', food: true, name: 'Creatine Monohydrate', brand: 'Y', dose: 5, doseUnit: 'g' };
+    r = await page.evaluate(async () => { openSuppLib(); await T.wait(400); document.getElementById('slScan').click(); await T.wait(600); document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovSuppAdd'), 20000); const x = { o, t: document.getElementById('saT').textContent }; await T.shut(); return x; }); ok(r.o && /creatine/i.test(r.t), 'supplements: a photo finds it in the library (' + r.t + ')');
+    next = { ...next, name: 'Magic Berry Complex', dose: 2, doseUnit: 'caps' };
+    r = await page.evaluate(async () => { startScan('supp'); await T.wait(500); document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovSupp'), 20000), $ = i => document.getElementById(i).value; const x = [!!o, $('supName'), $('supDose'), $('supUnit')].join('|'); await T.shut(); return x; }); ok(r === 'true|Magic Berry Complex|2|caps', 'supplements: an unknown one fills the form (' + r + ')');
+    // plates, menus, recipes → Food Coach with the photo
+    for(const [kind, want] of [['meal', ''], ['menu', 'menu'], ['recipe', 'recipe']]){ next = { kind, sure: .9, what: kind }; const c0 = calls.length;
+      r = await page.evaluate(async () => { startScan('log'); await T.wait(500); document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovCoach'), 20000); await T.wait(600); const x = { o, img: !!document.querySelector('#coachList img'), txt: document.getElementById('coachList').textContent }; Coach.dismiss('chef'); await T.shut(); return x; }); ok(r.o && r.img && r.txt.toLowerCase().includes(want), `a ${kind} goes to the Food Coach with the photo`); }
+    // not sure → it asks; the answer is used
+    next = { kind: 'product', sure: .2, what: 'something green' };
+    r = await page.evaluate(async () => { startScan(); await T.wait(500); document.getElementById('scanShot').click(); const o = await T.until(() => !document.getElementById('scanCard').classList.contains('hide'), 20000); const b = [...document.querySelectorAll('#scanCard .btn')]; const x = { o, t: document.getElementById('scanCard').textContent, n: b.length }; b.find(y => /Meal/.test(y.textContent)).click(); x.c = await T.until(() => T.open('ovCoach'), 5000); Coach.dismiss('chef'); await T.shut(); return x; }); ok(r.o && /What Is It/.test(r.t) && /something green/.test(r.t) && r.c, 'not sure: it asks what it is (' + r.n + ' choices)');
+    next = { kind: 'receipt', sure: .9, what: 'receipt' };
+    r = await page.evaluate(async () => { startScan(); await T.wait(500); document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovRcpt'), 20000); const x = { o, v: document.getElementById('ovRcpt').classList.contains('viewing') }; await T.shut(); return x; }); ok(r.o && r.v, 'a receipt opens the receipt page, already cleaned');
+    // digits the AI could read under a damaged barcode are used only when they are right
+    next = { kind: 'product', sure: .9, what: 'x', name: 'Wrong', barcode: '4006381333931', kcal: 1, protein: 1, carbs: 1, fat: 1, unit: 'g' };
+    r = await page.evaluate(async () => { startScan('log'); await T.wait(500); document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovAmt'), 20000); const x = { o, wrong: foods.some(f => f.name === 'Wrong') }; await T.shut(); return x; }); ok(r.o && !r.wrong, 'the number under a damaged barcode finds the exact product');
+    // closing while it reads: nothing opens later
+    next = { kind: 'meal', sure: .9, what: 'x' }; r = await page.evaluate(async () => { startScan(); await T.wait(500); document.getElementById('scanShot').click(); await T.wait(250); close('ovScan'); await T.wait(6000); const x = document.querySelectorAll('.overlay.open').length; await T.shut(); return x; }); ok(r === 0, 'closed while reading: nothing pops up afterwards');
+    ok(!errs.length, 'no errors: ' + errs.join(' | ')); await ctx.close();
+  },
+  // ---------- no internet: the reader is part of the app (sw.js SHELL) ----------
+  async offline(browser){
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, userAgent: 'no-net-phone' }), page = await ctx.newPage(); await ctx.addInitScript(() => { delete window.BarcodeDetector; });   // as on an iPhone
+    await ctx.route(u => !u.href.startsWith(base), r => r.abort()); await page.goto(base); await page.evaluate(() => localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, stk: { intro: 1, intro0: 1 } })));
+    await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });
+    const n0 = served.length; await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(900); await page.evaluate(helpers);
+    const r = await page.evaluate(async a => { T.food('Yoghurt', a); startScan('log'); T.set(g => T.ean(g, a)); const o = await T.until(() => T.open('ovAmt')); await T.shut(); return o; }, A); ok(n0 > 0 && r > 0 && served.length === n0, `without internet, before any first use, a barcode is read (${r} ms; asked for: ${served.slice(n0).join() || 'nothing'})`); await ctx.close();
+  },
+  // ---------- the app's own codes, other codes, no AI, no camera, Greek ----------
+  async other(browser){
+    const { page, errs, ctx } = await app(browser);
+    await page.evaluate(([a]) => { T.food('Yoghurt', a); window.ask = async () => false; }, [A]);
+    let r = await page.evaluate(async () => { const tp = { id: 'w1', name: 'My Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '8', rest: 90 }] }, code = wkPack(tp, wkOwn), n0 = tpls.length; startWkScan(); await T.wait(200); const title = document.getElementById('scanT').textContent; T.set(g => T.qr(g, code)); const o = await T.until(() => tpls.length > n0); await T.wait(300); const open = T.open('ovScan'); await T.shut(); return { o, open, title }; }); ok(r.o && !r.open && r.title === 'Scan a Workout', 'a workout QR is saved and the scanner closes');
+    r = await page.evaluate(async () => { const tp = { id: 'w2', name: 'My Pull', type: 'pull', exercises: [{ exId: 'bench', sets: 4, reps: '6', rest: 60 }] }, code = wkPack(tp, wkOwn), n0 = tpls.length; startScan('log'); T.set(g => T.qr(g, code)); const o = await T.until(() => tpls.length > n0); await T.shut(); return o; }); ok(r > 0, 'a workout QR is understood from the food scanner too');
+    r = await page.evaluate(async c => { startWkScan(); T.set(g => T.ean(g, c)); const o = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); const t = document.getElementById('scanCard').textContent; document.querySelector('#scanCard [data-sc="0"]').click(); const f = await T.until(() => T.open('ovForm')); await T.shut(); return { o, t, f }; }, A); ok(r.o && /not a workout/.test(r.t) && r.f, 'a food barcode in the workout scanner is explained and can be looked up');
+    // friend codes (js/social.js): from the Social Hub's button and from the food scanner; anything else says so and the camera goes on
+    r = await page.evaluate(async () => { const on = Social.on, found = Social.found, got = []; Social.on = () => true; Social.found = async (n, c) => { got.push(n + '#' + c); };
+      startWkScan('friend'); await T.wait(300); const vis = i => getComputedStyle(document.getElementById(i)), plain = vis('scanTypeBtn').visibility === 'hidden' && vis('scanNote').display === 'none', title = document.getElementById('scanT').textContent; T.set(g => T.qr(g, 'hello there')); const no = await T.until(() => /not a friend code/i.test(document.getElementById('scanStatus').textContent)), live = await T.until(() => Scan.state.on);
+      T.set(g => T.qr(g, 'FT1~anna.lifts~AB12C')); await T.until(() => got.length === 1); const shut = !T.open('ovScan'); await T.shut(); startScan('log'); T.set(g => T.qr(g, 'FT1~bill_80~XY34Z')); await T.until(() => got.length === 2); await T.shut();
+      startWkScan('friend'); await T.wait(300); document.getElementById('scanShot').click(); const photo = await T.until(() => /No QR code/.test(document.getElementById('scanStatus').textContent), 15000); await T.shut();
+      Social.on = on; Social.found = found; startScan(); const back = vis('scanTypeBtn').visibility !== 'hidden' && vis('scanNote').display !== 'none'; T.set(g => T.qr(g, 'FT1~anna.lifts~AB12C')); const off = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); await T.shut(); return { plain, back, title, no, live, shut, got: got.join(), photo, off }; });
+    ok(r.title === 'Scan Their QR Code' && r.shut && r.got === 'anna.lifts#AB12C,bill_80#XY34Z', 'a friend code is read from the Social Hub and from the food scanner ' + JSON.stringify(r)); ok(r.no && r.live && r.photo, 'another code or a photo without one: it says so and the camera goes on'); ok(r.off, 'no server yet: a friend code only shows a note'); ok(r.plain && r.back, 'scanning a friend: no Type Code and no food note; both are there for everything else');
+    const card = (text, extra) => page.evaluate(async ([x, e]) => { let opened = null; const u0 = Phone.openUrl; Phone.openUrl = u => { opened = u; }; let copied = null; const c0 = Phone.copy; Phone.copy = async v => { copied = v; }; startScan(); T.set(g => T.qr(g, x, { m: 7 })); const o = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); const t = document.getElementById('scanCard').innerText, before = opened; if(e) document.querySelector('#scanCard [data-sc="0"]').click(); await T.wait(1600); const back = document.getElementById('scanCard').classList.contains('hide'); await T.shut(); Phone.openUrl = u0; Phone.copy = c0; return { o, t, before, opened, copied, back }; }, [text, extra]);
+    r = await card('https://www.example.com/menu', true); ok(r.o && /example\.com/.test(r.t) && !r.before && /example\.com\/menu/.test(r.opened) && r.back, 'a link shows its site, opens only when you press, and is not shown twice');
+    r = await card('WIFI:T:WPA;S:Gym;P:secret12;;', true); ok(/Gym/.test(r.t) && !/secret12/.test(r.t) && r.copied === 'secret12', 'Wi-Fi: the name is shown, the password copied');
+    r = await card('otpauth://totp/a?secret=ABC'); ok(r.o && !/ABC|otpauth/.test(r.t), 'a sign-in secret is never shown');
+    r = await page.evaluate(async c => { startScan('log'); T.set(g => { T.qr(g, 'https://example.com', { y: 1100, m: 6 }); T.ean(g, c, { y: 620, m: 4 }); }); const o = await T.until(() => T.open('ovAmt')); await T.shut(); return o; }, A); ok(r > 0, 'a pack with a QR link and a barcode: the barcode wins');
+    r = await page.evaluate(async () => { startScan(); await T.wait(500); document.getElementById('scanShot').click(); const o = await T.until(() => /AI key/.test(document.getElementById('scanStatus').textContent), 15000); const live = await T.until(() => Scan.state.on, 2000); await T.shut(); return { o, live }; }); ok(r.o && r.live, 'without an AI key the round button says so and the camera goes on');
+    r = await page.evaluate(async c => { startScan('log'); await T.wait(300); document.getElementById('scanTypeBtn').click(); document.getElementById('manualCode').value = c; document.getElementById('lookupBtn').click(); const o = await T.until(() => T.open('ovAmt')); await T.shut(); return o; }, A); ok(r > 0, 'a typed number works');
+    r = await page.evaluate(async c => { const g0 = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); }; startScan('log'); await T.wait(400); const t = document.getElementById('scanStatus').textContent; const cv = document.createElement('canvas'); cv.width = 1500; cv.height = 2000; const g = cv.getContext('2d'); g.fillStyle = '#ccc'; g.fillRect(0, 0, 1500, 2000); T.ean(g, c, { x: 700, y: 900 }); const b = await new Promise(z => cv.toBlob(z, 'image/jpeg')); const p0 = Phone.pickPhoto; Phone.pickPhoto = async () => b; document.getElementById('scanShot').click(); const o = await T.until(() => T.open('ovAmt')); Phone.pickPhoto = p0; navigator.mediaDevices.getUserMedia = g0; await T.shut(); return { t, o }; }, A); ok(/blocked/.test(r.t) && r.o, 'camera blocked: it says so, and a photo still works');
+    r = await page.evaluate(async () => { startScan(); await T.wait(500); const tr = Scan.state.cam.getTracks()[0]; close('ovScan'); await T.wait(300); const dead = tr.readyState; startScan(); await T.wait(400); const t2 = Scan.state.cam.getTracks()[0]; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); const away = t2.readyState; Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); const back = await T.until(() => Scan.state.on, 3000); await T.shut(); return { dead, away, back }; }); ok(r.dead === 'ended' && r.away === 'ended' && r.back, 'the camera is let go when closed or away, and comes back by itself');
+    // it fits, in English and Greek, on a small phone
+    for(const l of ['en', 'el']){ await page.setViewportSize({ width: 320, height: 640 }); r = await page.evaluate(async l => { lang = l; applyLang(); startScan('fridge'); await T.wait(700); const s = document.querySelector('#ovScan .pop-bd'), b = document.getElementById('scanShot').getBoundingClientRect(), w = s.scrollWidth - s.clientWidth, small = [...document.querySelectorAll('#ovScan button')].filter(x => x.offsetParent && Math.min(x.offsetWidth, x.offsetHeight) < 44).map(x => x.id || x.className).filter(x => x !== 'pbk'); await T.shut(); return { w, b: b.bottom, small }; }, l).catch(e => ({ e: e.message })); ok(r.w <= 0 && r.b <= 640 && !r.small.length, `fits a small phone in ${l === 'en' ? 'English' : 'Greek'} (${JSON.stringify(r)})`); }
+    ok(!errs.length, 'no errors: ' + errs.join(' | ')); await ctx.close();
+  }
+};
+(async () => { const only = process.argv.slice(2).find(a => !a.startsWith('--')), browser = await pw.chromium.launch();
+  const res = await Promise.allSettled(Object.keys(PARTS).filter(k => !only || k === only).map(k => PARTS[k](browser))); res.forEach(x => { if(x.status === 'rejected') ok(false, String(x.reason && x.reason.stack || x.reason).slice(0, 600)); });
+  await browser.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : `All checks passed (${n})`); process.exit(fails ? 1 : 0); })();

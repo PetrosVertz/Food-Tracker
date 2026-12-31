@@ -23,12 +23,12 @@ const styles = [...html.matchAll(/<link rel="stylesheet" href="(css\/[^"]+)"/g)]
 
 // 1. Syntax of every script
 let bad = 0;
-for (const f of [...scripts, 'sw.js']) {
+for (const f of [...scripts, 'js/scan-worker.js', 'sw.js']) {
   if (!fs.existsSync(path.join(root, f))) { fail(`${f} is in index.html but the file is missing`); bad++; continue; }
   try { execFileSync(process.execPath, ['--check', path.join(root, f)], { stdio: 'pipe' }); }
   catch (e) { fail(`syntax error in ${f}\n${String(e.stderr).trim()}`); bad++; }
 }
-if (!bad) ok(`syntax: ${scripts.length + 1} scripts`);
+if (!bad) ok(`syntax: ${scripts.length + 2} scripts`);
 
 // 1b. Names the app uses but nobody defines (a line swallowed by a comment, a typo): they only crash when that line runs
 try { const o = execFileSync(process.execPath, ['--expose-internals', path.join(root, 'tools/names-check.js')], { stdio: 'pipe' }).toString().trim(); (/^SKIP/.test(o) ? note : ok)('names: ' + o.replace(/^(OK|SKIP) /, '')); }
@@ -37,7 +37,8 @@ catch (e) { fail('names used but defined nowhere:\n' + String(e.stdout || e.mess
 // 2. sw.js offline list matches index.html
 const sw = read('sw.js');
 const shell = [...(sw.match(/const SHELL = \[([\s\S]*?)\];/) || ['', ''])[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-const need = [...styles, ...scripts];
+const WORKER = ['js/scan-worker.js', 'js/vendor/zxing-reader.js', 'js/vendor/zxing-reader.wasm'];   // the code reader: loaded by js/platform/phone.js as a worker, not by index.html
+const need = [...styles, ...scripts, ...WORKER];
 const missing = need.filter(f => !shell.includes(f));
 const dupes = shell.filter((f, i) => shell.indexOf(f) !== i);
 const stale = shell.filter(f => /^(css|js)\//.test(f) && !need.includes(f));
@@ -58,10 +59,10 @@ if (!missing.length && !dupes.length && !stale.length) ok('sw.js SHELL matches i
   const h = [read('js/platform/server.js').match(/HUB_TEXT = (\d+)/), read('server/src/social.js').match(/ HUB = (\d+)/)].map(m => m && m[1]);
   if (!h[0] || h[0] !== h[1]) fail(`the Social Hub's text is number ${h[0]} in js/platform/server.js and ${h[1]} in server/src/social.js`); else ok(`Social Hub text: number ${h[0]} on both sides`); }
 // 2c. The barcode reader is exactly the version in licenses/zxing-wasm/NOTICE.txt, and no program code comes from another website
-{ const sum = { 'ponyfill.js': '0b14c491ece7765f3f7d755c3de61d790a91f2be7d663149494e2c9a736930da', 'zxing-exported.js': '3e4f057c294b9e08675a31ff04ad039c45bf3b6b3b71939bdd5f960642aaf857', 'zxing_reader.wasm': '98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1' };
-  const other = Object.keys(sum).filter(f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'js/vendor/barcode', f))).digest('hex') !== sum[f]);
-  const far = [...scripts, 'index.html'].filter(f => fs.existsSync(path.join(root, f)) && /import\(\s*['"`]https?:|<script[^>]+src=["']https?:|['"`]https?:\/\/[^'"`\s]+\.m?js['"`?]/.test(read(f)));
-  if (other.length) fail('js/vendor/barcode differs from the known version: ' + other.join(', ')); else if (far.length) fail('program code from another website: ' + far.join(', ')); else ok('barcode reader: the known version, and no code from other websites'); }
+{ const sum = { 'zxing-reader.js': '456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057', 'zxing-reader.wasm': '98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1' };
+  const other = Object.keys(sum).filter(f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'js/vendor', f))).digest('hex') !== sum[f]);
+  const far = [...scripts, 'js/scan-worker.js', 'index.html'].filter(f => fs.existsSync(path.join(root, f)) && /import\(\s*['"`]https?:|<script[^>]+src=["']https?:|['"`]https?:\/\/[^'"`\s]+\.m?js['"`?]/.test(read(f)));
+  if (other.length) fail('js/vendor/zxing-reader differs from the known version: ' + other.join(', ')); else if (far.length) fail('program code from another website: ' + far.join(', ')); else ok('barcode reader: the known version, and no code from other websites'); }
 
 // 3. VERSION matches CACHE
 const ver = (read('js/data/config.js').match(/VERSION\s*=\s*'([^']+)'/) || [])[1];
@@ -679,6 +680,10 @@ catch (e) { fail('food coach: tools/food-coach-test.js\n' + String(e.stdout || '
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/store-test.js')], { stdio: 'pipe' }).toString(); ok('store: ' + (out.match(/^ok /gm) || []).length + ' storage / backup / import safety checks pass (tools/store-test.js)'); }
 catch (e) { fail('store: tools/store-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 
+// The scanner (js/scan.js): what every kind of code means (tools/scan-test.js); reading pictures is tools/scan-e2e.js
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/scan-test.js')], { stdio: 'pipe' }).toString(); ok('scanner: ' + (out.match(/^ok /gm) || []).length + ' code meanings pass (tools/scan-test.js)'); }
+catch (e) { fail('scanner: tools/scan-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+
 // The online copy under random use, several phones and the server code (tools/copy-fuzz.js). It needs the database inside Node 22; with an older Node it is left out (server-check.yml runs it)
 if (+process.versions.node.split('.')[0] >= 22) {
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/copy-fuzz.js'), '--runs', '24'], { stdio: 'pipe', timeout: 120000 }).toString(); ok('online copy under random use: ' + (out.match(/^ok /gm) || []).length + ' checks (tools/copy-fuzz.js)'); }
@@ -841,7 +846,6 @@ const E2E = [
     { f: 'tools/social-e2e.js', ok: 'Social Hub: friends on several phones and the real server (join, post, live messages, block, leave) e2e', fail: 'Social Hub e2e', strict: false, t: 180000 }] : []),
   { f: 'tools/control-e2e.js', ok: 'control room page (demo: every page, phone + computer, controls) e2e', fail: 'control room page e2e', strict: false, t: 120000 },
   { f: 'tools/hostile-e2e.js', ok: 'text from strangers never runs as code (every page, both languages, scanned products, AI answers) e2e', fail: 'text from strangers e2e', strict: false, t: 180000 },
-  { f: 'tools/scan-e2e.js', ok: "the app's own barcode and QR reader (iPhone) reads real pictures, also offline e2e", fail: 'barcode and QR reader e2e', strict: false, t: 90000 },
   { f: 'tools/setup-tour-e2e.js', ok: 'first setup + app tour (skip, save, Greek, tour controls, Reduce Motion, Settings) e2e', fail: 'first setup + app tour e2e', strict: true, t: 240000 },
   { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },
@@ -873,6 +877,7 @@ const E2E = [
   { f: 'tools/streak-e2e.js', ok: 'streak + freeze + planner icons e2e', fail: 'streak + freeze + planner icons e2e', strict: false, t: 240000 },
   { f: 'tools/stack-e2e.js', ok: 'two windows at once e2e (Slide Inside, Step Back, finger pull, close both, Reduce Motion)', fail: 'two windows at once e2e', strict: false, t: 240000 },
   { f: 'tools/flame-e2e.js', ok: 'streak flame e2e (colour + intensity ladder, number colour, motion, Reduce Motion)', fail: 'streak flame e2e', strict: false, t: 240000 },
+  { f: 'tools/scan-e2e.js', ok: 'scanner e2e (hard-to-read codes, every place that opens it, the round button, no camera, Greek)', fail: 'scanner e2e', strict: true, t: 240000 },
   { f: 'tools/tpl-del-e2e.js', ok: 'workout QR + template delete e2e', fail: 'workout QR + template delete e2e', strict: false, t: 240000 },
   { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-editor-e2e.js', ok: 'workout template editor e2e', fail: 'workout template editor e2e', strict: false, t: 240000 },

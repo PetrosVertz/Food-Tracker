@@ -239,5 +239,7 @@ const Rcpt = (() => {
     R.parts = []; close('ovRcpt'); shopPhoto({ imgs });
   }
   function begin(){ R.parts = []; open('ovRcpt'); start(); }
-  return { begin, start, stop, shoot, torch, retake, next, use, fromFile, clean, sharpness, active: () => !!R.stream };
+  // a receipt photographed with the scanner (js/scan.js): straight to the cleaned scan
+  function photo(c){ R.parts = []; open('ovRcpt'); $('rcptTorch').classList.add('hide'); process(c, null); }
+  return { begin, photo, start, stop, shoot, torch, retake, next, use, fromFile, clean, sharpness, grey, active: () => !!R.stream };
 })();
