@@ -124,66 +124,7 @@ $('dupBtn').addEventListener('click', () => {
     $('formSub').textContent = t('copyOf'); F.typeTouched = F.stateTouched = F.unitTouched = F.piecesTouched = true; }, 60);
 });
 
-$('optManual').addEventListener('click', () => { close('ovAdd'); const code = pendingBarcode; pendingBarcode = null; openForm({ barcode: code }, null, 'new'); });
-
-$('optScan').addEventListener('click', () => { close('ovAdd'); startScan(); });
-
-$('scanManual').addEventListener('click', () => { close('ovScan'); openForm({}, null, 'new'); });
-
-$('scanLabel').addEventListener('click', () => { close('ovScan'); pendingBarcode = null; status($('addStatus'), ''); open('ovAdd'); $('optPhoto').click(); });
-
-$('scanCancel').addEventListener('click', () => close('ovScan'));
-
-$('torchBtn').addEventListener('click', async () => {
-  const tr = stream && stream.getVideoTracks()[0]; if(!tr) return;
-  try{ torchOn = !torchOn; await tr.applyConstraints({ advanced:[{ torch: torchOn }] }); $('torchBtn').classList.toggle('on', torchOn); }catch(e){ toast(t('lightNA'), undefined, undefined, 'flash-off'); }
-});
-
-$('scanPhotoBtn').addEventListener('click', () => { $('barcodePhoto').value = ''; $('barcodePhoto').click(); });
-
-$('barcodePhoto').addEventListener('change', async e => {
-  const file = e.target.files[0]; if(!file) return;
-  status($('scanStatus'), t('readingPhoto'));
-  try{
-    const det = await Phone.barcodeReader(); const bmp = await createImageBitmap(file);
-    const hit = (await det.detect(bmp)).map(r => r.rawValue).find(c => validGTIN(c));
-    if(hit && scanCtx === 'fridge' && SHOP.scan){ status($('scanStatus'), ''); shopAddCode(hit); return; }
-    if(hit){ stopScan(); lookup(hit); } else status($('scanStatus'), t('noCodeInPhoto'), true);
-  }catch(err){ status($('scanStatus'), t('photoFail'), true); }
-});
-
-$('lookupBtn').addEventListener('click', async () => {
-  const c = $('manualCode').value.replace(/\D/g,'');
-  if(!c){ toast(t('typeCodeFirst'), undefined, undefined, 'barcode'); $('manualCode').focus(); return; }
-  if(c.length < 8){ toast(t('codeShort'), undefined, undefined, 'barcode'); return; }
-  if(!validGTIN(c) && !(await ask(t('codeInvalid')))) return;
-  if(scanCtx === 'fridge' && SHOP.scan){ $('manualCode').value = ''; shopAddCode(c); return; }   // typed codes join the list too
-  stopScan(); lookup(c);
-});
-
-$('manualCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('lookupBtn').click(); });
-
-$('optPhoto').addEventListener('click', () => {
-  if(!AI.hasKey()){ status($('addStatus'), t('needKey'), true); return; }
-  $('photoInput').value = ''; $('photoInput').click();
-});
-
-$('photoInput').addEventListener('change', async e => {
-  const file = e.target.files[0]; if(!file) return;
-  AI.wait($('addStatus'), t('readingLabel'));
-  const onTry = (i, n) => AI.wait($('addStatus'), t('readingLabel') + (i > 1 ? ' ' + t('tryingModel', { i, n }) : ''));
-  try{
-    const img = await shrink(file);
-    const d = await gemini(`You read food nutrition labels (often Greek). Return ONLY JSON:
-{"brand":string|null,"name":string|null,"kcal":number|null,"protein":number|null,"carbs":number|null,"fat":number|null,"fiber":number|null,"sugar":number|null,"satFat":number|null,"salt":number|null,"potassium":number|null,"servingLabel":string|null,"quantityLabel":string|null,"unit":"g"|"ml","packSize":number|null,"state":"uncooked"|"cooked"|"ready"}
-Rules: values from the per 100 g / 100 ml column, never per serving. kcal not kJ. carbs = total carbohydrate (Υδατάνθρακες), sugar = "εκ των οποίων σάκχαρα". If only per-serving values exist, convert to per 100 using the serving size. Copy the exact printed serving text into servingLabel, including any count, and the printed net quantity into quantityLabel, including multipacks. Use null if absent. potassium in mg per 100 g if listed. Use the unit on the nutrition table. Keep per 100 g and per 100 ml distinct. packSize = net quantity of the whole pack in g or ml. state "uncooked" for dry rice/pasta/oats/raw meat, else "ready". null for anything unreadable.`, img, onTry);
-    photoPortions(d);
-    if(d.unit === 'g' || d.unit === 'ml') d.unitFromLabel = true; else delete d.unit;
-    if(pendingBarcode) d.barcode = pendingBarcode;
-    d.source = 'label photo'; pendingBarcode = null;
-    close('ovAdd'); openForm(d, t('theLabelPhoto'), 'new');
-  }catch(err){ status($('addStatus'), t('labelFail', { e: err.message }), true); }
-});
+Scan.wire();
 
 const macroLine = f => `${stTag(f.state)}${Math.round(f.kcal ?? 0)} kcal · P ${fmt(f.protein)} · C ${fmt(f.carbs)} · F ${fmt(f.fat)} / 100 ${f.unit || 'g'}`;
 
@@ -408,6 +349,7 @@ $('sList').addEventListener('click', e => { const r = e.target.closest('.srow[da
   if(e.target.closest('[data-stick]')) suppTick(r.dataset.sid); else openSuppInfo(r.dataset.sid); });
 // Add Supplement = the Library: search, category chips, + = the Add window, a row = the info window, Add Your Own = the old form
 $('slQ').addEventListener('input', drawSuppLib);
+$('slScan').addEventListener('click', () => { Phone.haptic(); startScan('supp'); });
 $('slCats').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if(!b) return; SL.cat = b.dataset.sc; drawSuppCats(); drawSuppLib();
   const on = $('slCats').querySelector('.on'); if(on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }); });
 $('slList').addEventListener('click', e => { if(e.target.closest('[data-own]')){ openSupp(null); return; } const r = e.target.closest('[data-q]'); if(!r) return; const have = suppHave(r.dataset.q);
@@ -458,41 +400,8 @@ $('supDel').addEventListener('click', () => {
 // Food Track: folds per category
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-fcat]'); if(!b) return; FCAT.open = FCAT.open === b.dataset.fcat ? null : b.dataset.fcat; render();   // Patch 32: one category open at a time
   const nb = FCAT.open && document.querySelector('#list [data-fcat="' + FCAT.open + '"]'); if(nb) nb.scrollIntoView({ block: 'nearest' }); });
-// Add food: the other ways hide behind "Can't scan?"
-$('cantScanBtn').addEventListener('click', () => { const c = $('cantScan'), op = c.classList.toggle('hide'); $('cantScanBtn').classList.toggle('open', !op); if(!op) setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); });
 // Add food: Advanced holds everything under the four macros
 $('fAdvSw').addEventListener('change', () => $('fAdv').classList.toggle('hide', !$('fAdvSw').checked));
-
-// scanner: a photo of the whole item (the AI recognises it and fills in typical values)
-$('scanItemBtn').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst'), undefined, undefined, 'key'); return; } $('itemPhoto').value = ''; $('itemPhoto').click(); });
-$('itemPhoto').addEventListener('change', async () => {
-  const file = $('itemPhoto').files[0]; if(!file) return; const ctx = scanCtx;
-  try{
-    const img = await shrink(file);
-    const d = await gemini(`This is a photo of a food or drink product (often from a Greek supermarket). Identify it from the packaging (brand, product name, flavour/variant). Read the nutrition table if visible. Return null for values you cannot read. Copy printed serving and net quantity text verbatim, including counts, into servingLabel and quantityLabel. Return ONLY JSON:
-{"food":boolean,"brand":string|null,"name":string,"kcal":number|null,"protein":number|null,"carbs":number|null,"fat":number|null,"fiber":number|null,"sugar":number|null,"satFat":number|null,"salt":number|null,"unit":"g"|"ml","packSize":number|null,"servingLabel":string|null,"quantityLabel":string|null}
-Values per 100 g / 100 ml, kcal not kJ, carbs = total carbohydrate. packSize = net weight of one pack in g or ml. food = false if it is not something people eat or drink (then only name is needed).`, img);
-    if(d && d.food === false && d.name){ close('ovScan'); scanCtx = null;   // not food: it never goes in the fridge, but can be rescued from the skipped list
-      if(ctx === 'fridge'){ (SHOP.skipped = SHOP.skipped || []).push({ name: d.name, l: { line: d.name, name_en: d.name, name_el: d.name, brand: d.brand, count: 1 } }); SHOP.scan = null; shopReview(); } else toast(t('notFoodToast', { n: d.name }), undefined, undefined, 'info');
-      return; }
-    if(!d || !d.name) throw new Error('not recognised');
-    photoPortions(d); if(d.unit !== 'g' && d.unit !== 'ml') d.unit = 'g';
-    if([d.kcal,d.protein,d.carbs,d.fat].some(v => !Number.isFinite(v) || v < 0)){
-      close('ovScan'); d.source = 'item photo';
-      if(ctx === 'fridge' && SHOP.scan){
-        openForm(d, t('theItemPhoto'), 'new', { onSaved: f => {
-          const x = shopItem({scans:1}); shopSetFood(x, f); SHOP.items.push(x); SHOP.scan = null; scanCtx = null; shopReview();
-        } });
-      } else openForm(d, t('theItemPhoto'), 'new');
-      return;
-    }
-    if(ctx === 'fridge' && SHOP.scan){ const f = saveOnlineFood({ ...d, source: 'item photo' }), x = shopItem({ scans: 1 }); shopSetFood(x, f); SHOP.items.push(x);
-      SHOP.scan = null; close('ovScan'); scanCtx = null; renderAll(); shopReview(); return; }   // the photographed item joins the review list
-    close('ovScan'); scanCtx = null;
-    if(ctx === 'log' || ctx === 'fridge'){ const f = saveOnlineFood({ ...d, source: 'item photo' }); renderAll(); if(ctx === 'log') openAmt({ mode: 'log', info: fInfo_(f) }); else openFridgeAdd(f); toast(t('scanSaved'), undefined, undefined, 'library'); return; }
-    d.source = 'item photo'; openForm(d, t('theItemPhoto'), 'new');
-  }catch(err){ if(!err.cancelled) toast(t('itemFail'), undefined, undefined, 'photo-error'); }
-});
 
 // 0.7.3 search boxes: the X clears the box (pointerdown keeps the keyboard up)
 logfXInit();

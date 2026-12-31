@@ -75,55 +75,16 @@ function openWkQR(tp){
 }
 
 // ---------- Scan a Workout: camera (or a photo) → code → saved workout → Start / Not Now ----------
-let WKS = { on: false, loop: 0, stream: null, msg: '' };
-// mode 'exercise' (the creator's QR button): the same scanner, titled for one exercise; it reads workout codes too
-async function startWkScan(mode){
-  stopWkScan(); WKS.msg = null; WKS.mode = mode === 'exercise' ? 'exercise' : 'workout';
-  const sh = $('ovWkScan').querySelector('.sheet'); sh.querySelector('h2').textContent = t(WKS.mode === 'exercise' ? 'cxScanT' : 'wsT'); sh.querySelector('.sub').textContent = t(WKS.mode === 'exercise' ? 'cxScanSub' : 'wsSub');
-  open('ovWkScan'); wsStatus(t('startingCam'));
-  if(!Phone.hasCamera()) return wsStatus(t('wsCamFail'), true);
-  try{
-    const [det, s] = await Promise.all([Phone.qrReader().catch(e => { e.reader = true; throw e; }), Phone.camera()]);
-    if(!$('ovWkScan').classList.contains('open')){ s.getTracks().forEach(tr => tr.stop()); return; }
-    WKS.stream = s; const v = $('wsVideo'); v.srcObject = s; await v.play().catch(() => {});
-    wsStatus(''); WKS.on = true;
-    const tick = async () => {
-      if(!WKS.on) return;
-      if(!$('ovWkScan').classList.contains('open')) return stopWkScan();
-      try{ if(v.readyState >= 2){ const res = await det.detect(v); for(const r of res) if(wkScanned(r.rawValue)) return; } }catch(e){}
-      WKS.loop = setTimeout(tick, 120);
-    };
-    tick();
-  }catch(e){
-    wsStatus(e && e.reader ? t('wsNoReader') : e && e.name === 'NotAllowedError' ? t('wsCamBlocked') : location.protocol !== 'https:' ? t('wsCamHttps') : t('wsCamFail'), true);
-  }
-}
-function stopWkScan(){ WKS.on = false; clearTimeout(WKS.loop); if(WKS.stream){ WKS.stream.getTracks().forEach(tr => tr.stop()); WKS.stream = null; } const v = $('wsVideo'); if(v) v.srcObject = null; }
-function wsStatus(msg, bad){ if(WKS.msg === msg) return; WKS.msg = msg; status($('wsStatus'), msg, bad); }
-
-// a photo of the code (a screenshot someone sent, or when the live camera won't start)
-async function wkScanPhoto(file){
-  if(!file) return;
-  let det; try{ det = await Phone.qrReader(); }catch(e){ return wsStatus(t('wsNoReader'), true); }
-  try{ const bmp = await createImageBitmap(file), res = await det.detect(bmp);
-    if(!res.some(r => wkScanned(r.rawValue))) wsStatus(t(res.length ? 'wsNotWk' : 'wsNoCode'), true); }
-  catch(e){ wsStatus(t('wsNoCode'), true); }
-}
-
+// the camera is the app's one scanner (js/scan.js, startWkScan); it hands over the text of a workout or exercise code
 // true when this text was a workout (the scan stops); otherwise shows why and keeps looking
 function wkScanned(text){
+  const no = k => { Scan.say(t(k), true); return false; };
   if(/^GX\d+~/.test(String(text || '').trim())){   // V27: one custom exercise
-    const x = cxUnpack(text);
-    if(x.newer){ wsStatus(t('wsNewer'), true); return false; }
-    if(x.error){ wsStatus(t(x.error), true); return false; }
-    stopWkScan(); Phone.vibrate(60); close('ovWkScan'); setTimeout(() => cxScanned(x.spec), 250); return true;
+    const x = cxUnpack(text); if(x.newer) return no('wsNewer'); if(x.error) return no(x.error);
+    Phone.vibrate(60); close('ovScan'); setTimeout(() => cxScanned(x.spec), 250); return true;
   }
-  const d = wkUnpack(text);
-  if(!d){ wsStatus(t('wsNotWk'), true); return false; }
-  if(d.newer){ wsStatus(t('wsNewer'), true); return false; }
-  stopWkScan(); Phone.vibrate(60); close('ovWkScan');
-  setTimeout(() => wkImport(d), 250);
-  return true;
+  const d = wkUnpack(text); if(!d) return no('wsNotWk'); if(d.newer) return no('wsNewer');
+  Phone.vibrate(60); close('ovScan'); setTimeout(() => wkImport(d), 250); return true;
 }
 
 // turn a scanned code into a saved workout (your own exercises are matched by name, or added), then offer to start it

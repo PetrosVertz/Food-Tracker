@@ -1024,7 +1024,7 @@ function close(id){ AI.noteClose(id); const el = $(id); if(!el) return; const wa
 // glass frame, which glides to the new height; Back slides it out), or, for a separate window (POP_SEPARATE: a question, a scanner, a celebration),
 // the one behind steps back (smaller, darker, round corners) and only one dark layer stays. Pulling the front window down moves the one behind with the finger.
 // Only transform, clip-path and opacity move (css/motion.css kinds 6 and 7).
-const POP_SEPARATE = '#ovAsk,#ovLang,#ovScan,#ovWkScan,#ovAch,#ovAchList,#ovRank,#ovStreak,#ovSummary';
+const POP_SEPARATE = '#ovAsk,#ovLang,#ovScan,#ovAch,#ovAchList,#ovRank,#ovStreak,#ovSummary';
 function popUnder(el){ return [...document.querySelectorAll('.overlay.open.popov')].filter(o => o !== el && o.id !== 'ovLang')
   .sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0] || null; }
 function stackIn(el, under){ if(!under) return;

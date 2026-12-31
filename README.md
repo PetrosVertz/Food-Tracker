@@ -11,7 +11,7 @@ Personal food + gym web app (PWA). Plain HTML/CSS/JS, no build step — GitHub P
 | `js/data/config.js` | Version, defaults, small shared state |
 | `js/platform/store.js` | **Storage + data model.** The only code that touches localStorage. Device settings vs synced data, schema version + migrations, record ids, change times and tombstones for sync, backups, `Account` (who the user is) |
 | `js/platform/backup.js` | **Import planner**: `Backup.plan()` merges a backup file into copies of your data (pure, no saving); Settings › Import saves the result with `Store.saveMany()` all or nothing |
-| `js/platform/phone.js` | **Phone features**: haptics, vibration, camera, barcode reader, keep screen on, share/save files, clipboard |
+| `js/platform/phone.js` | **Phone features**: haptics, vibration, camera, code reader (`readCodes`: the phone's own, or the app's in `js/scan-worker.js`), keep screen on, share/save files, clipboard |
 | `js/platform/ai.js` | **AI service**: models, the Gemini call (`best`: strongest model first; `search`: Google Search), daily counter, the ✨ bubble, Test key, photo shrinking |
 | `js/data/strings.js` | Every text in English + Greek |
 | `js/data/foods.js`, `js/data/foods-more.js`, `js/data/gym.js` | Built-in foods (700, incl. ~370 cooked foods and dishes added in 0.6.7) / exercises, muscles, equipment |
@@ -27,11 +27,13 @@ Personal food + gym web app (PWA). Plain HTML/CSS/JS, no build step — GitHub P
 | `js/food-coach.js` | **Food Coach 2.0, the no-AI parts** (`FoodCoach`): reads a meal message, small corrections, quick answers, value checks, the short context the AI gets, the chat kept on this phone, answer times. Tests: `tools/food-coach-test.js`, `tools/food-coach-e2e.js` |
 | `js/today.js` | Today's food: log, targets + padlocks, Fill My Food, Add Takeaway, weigh-in |
 | `js/fridge.js` | Fridge + groceries |
-| `js/shop.js` | **Shopping in (0.7)**: Groceries tick → fridge, remembered packs (`usualPack` / `usualCount`), continuous barcode scanning + the review list with the count wheel, receipts (best model reads the lines; matched against your foods → built-in → Open Food Facts → one web lookup), ✨ Check My Foods |
+| `js/shop.js` | **Shopping in (0.7)**: Groceries tick → fridge, remembered packs (`usualPack` / `usualCount`), many packs in one scan + the review list with the count wheel, receipts (best model reads the lines; matched against your foods → built-in → Open Food Facts → one web lookup), ✨ Check My Foods |
 | `js/recovery-plus.js` | **RECOVERY+ engine**: muscle recovery per head (21 heads, 10 groups) from finished workouts, live-workout fatigue kept apart, sleep / food / goal context that never changes muscle hours, next-workout advice (never edits anything), the `RecoveryPlus.snapshot()` other features read. How it works: `docs/architecture/recovery-plus.md`. Tests: `tools/recovery-test.js`, `tools/recovery-e2e.js` |
 | `js/recovery-anatomy.js`, `js/data/recovery-anatomy.js` | **RECOVERY+ body**: the approved male / female front + back figures as live SVG regions (each muscle colourable by its id); made by `tools/recovery-anatomy/`. Only RECOVERY+ uses it; the exercise picker keeps `js/data/gym-anatomy.js` |
 | `js/gym.js` | Gym Buddy: workouts, sessions, L/R sets, picker, RECOVERY+ page, form demos |
-| `js/gym-share.js` | **Share a Workout by QR (0.7.7)**: packs a saved workout into a short versioned code (`wkPack` / `wkUnpack`, layout `GB1~…`; old codes keep importing), draws its QR, scans one with the camera and saves it |
+| `js/gym-share.js` | **Share a Workout by QR (0.7.7)**: packs a saved workout into a short versioned code (`wkPack` / `wkUnpack`, layout `GB1~…`; old codes keep importing), draws its QR and saves a scanned one (the camera is `js/scan.js`) |
+| `js/scan.js` | **The scanner (0.8.2)**: one camera window for the whole app. Reads every shop barcode and QR-type code live and offline (crooked, small, faint, out of focus), and its round button reads a photo of anything else (label, pack, plate, menu, recipe, receipt, supplement, gym machine, workout plan) and sends it where it belongs |
+| `js/scan-worker.js`, `js/vendor/zxing-reader.*` | The code reader, in the background (zxing-wasm 3.1.9, MIT, with zxing-cpp, Apache 2.0, unmodified; licences in `licenses/zxing-wasm`) |
 | `js/vendor/qrcode.js` | QR picture maker (qrcode-generator, MIT, unmodified; licence in `licenses/qrcode-generator`) |
 | `js/progress.js` | Gym → Progress |
 | `js/profile.js` | **Social Hub tab (0.7.7, was Profile)**: your circle + friends space, Share a Workout, streak, latest PR, leaderboards (best estimated 1RM per board lift), stats. `profileData()` is the one place the gym branches fill in (streak, tiers); `renderProfile()` draws the page. Settings opens from the gear on Profile |

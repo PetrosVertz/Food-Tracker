@@ -18,6 +18,7 @@
 //                restored cards come back as plain text, without buttons). Without it the chat lives until the app closes, as before.
 //   Coach.open(id, first)     opens that chat, or reopens it where you left it; first = the opening message (optional)
 //                             (a third argument, a rect, is where the bubble starts from: the pill's face; coach.js only)
+//   Coach.photo(id, img, text)   opens that chat and sends a photo (base64 JPEG) with it (the scanner)
 //   Coach.minimize(id)        puts that chat on screen as its robot bubble without opening it
 //   Coach.dismiss(id)         ends that chat and forgets it (its bubble goes, the coach pill comes back)
 //   Coach.has(id)             true while that chat's bubble is on screen
@@ -821,5 +822,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(text) c.msgs.push({ who: 'bot', text: String(text), ...(o && /^(recover|progress|plain)$/.test(o.tone || '') ? { tone: o.tone } : {}) });
     if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })), ...(o && o.fuel ? { fuel: o.fuel } : {}) });   // Carb and Protein Timing card (Fuel.chatMsg rebuilds it after a restart)
     if(cur === id) draw(); keepMsgs(id); }
-  return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, nudge, isOpen: () => !!cur };
+  // a photo from the scanner (js/scan.js): the chat opens and the photo is sent; if the coach is still answering it waits above the box
+  function photo(id, img, text){ open_(id); const c = chat(id); if(cur !== id) return; c.imgs = [img]; $('coachIn').value = text || ''; preview(); if(!c.busy) send(); }
+  return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, photo, ciMsg, nudge, isOpen: () => !!cur };
 })();

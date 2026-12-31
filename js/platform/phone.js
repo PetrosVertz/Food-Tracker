@@ -1,11 +1,22 @@
-// Phone features in one place: haptics, vibration, camera, barcode reader, keeping the screen on, sharing / saving files, clipboard.
+// Phone features in one place: haptics, vibration, camera, code reader, keeping the screen on, sharing / saving files, clipboard.
 // Food Track · Gym Buddy — the native app (Capacitor) swaps the inside of these functions for native plugins; callers never change.
 
 const Phone = (() => {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let wake = null, awake = new Set(), detector = null, detectorP = null, qrP = null, ctx = null;
-  const BARCODES = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
-  const PONY = 'https://fastly.jsdelivr.net/npm/barcode-detector@3/dist/es/ponyfill.min.js';   // the reader iPhone uses (no BarcodeDetector in Safari)
+  let wake = null, awake = new Set(), ctx = null;
+
+  // the code reader: the phone's own one when it has it (Android, very fast), and the app's own reader (js/scan-worker.js, works offline) everywhere
+  const NAT = { ean_13: 'EAN13', ean_8: 'EAN8', upc_a: 'UPCA', upc_e: 'UPCE', code_128: 'Code128', itf: 'ITF14', qr_code: 'QRCode', data_matrix: 'DataMatrix', aztec: 'Aztec', pdf417: 'PDF417' };
+  let natP = null, wk = null, wkJobs = new Map(), wkN = 0, wkIdle = 0;
+  const native = () => natP || (natP = (async () => { try{ const sup = 'BarcodeDetector' in window ? await window.BarcodeDetector.getSupportedFormats() : [], f = Object.keys(NAT).filter(x => sup.includes(x));
+    return f.includes('ean_13') && f.includes('qr_code') ? new window.BarcodeDetector({ formats: f }) : null; }catch(e){ return null; } })());
+  const wkStop = err => { clearTimeout(wkIdle); if(wk) wk.terminate(); wk = null; const j = [...wkJobs.values()]; wkJobs.clear(); j.forEach(x => { clearTimeout(x.tm); x.rej(err || new Error('reader')); }); };
+  function wkRead(img, blur){
+    if(!wk){ wk = new Worker('js/scan-worker.js'); wk.onerror = e => { e.preventDefault && e.preventDefault(); wkStop(); };
+      wk.onmessage = e => { const j = wkJobs.get(e.data.id); if(!j) return; wkJobs.delete(e.data.id); clearTimeout(j.tm); if(e.data.error) j.rej(new Error('reader')); else j.res(e.data.hits); }; }
+    clearTimeout(wkIdle); wkIdle = setTimeout(() => { if(!wkJobs.size) wkStop(); }, 60000);   // a minute without scanning: its memory is given back
+    return new Promise((res, rej) => { const id = ++wkN; wkJobs.set(id, { res, rej, tm: setTimeout(wkStop, 15000) }); wk.postMessage({ id, img, blur }, [img.data.buffer]); });
+  }
 
   return {
     isIOS,
@@ -67,27 +78,13 @@ const Phone = (() => {
     // hi: as sharp as the camera allows (receipts), otherwise Full HD
     camera(hi){ return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: hi ? 3840 : 1920 }, height: { ideal: hi ? 2160 : 1080 } } }); },
 
-    // the phone's own barcode reader if it has one, otherwise a small library loaded once
-    barcodeReader(){
-      if(detector) return Promise.resolve(detector);
-      return detectorP || (detectorP = (async () => {
-        if('BarcodeDetector' in window){
-          try{ const sup = await window.BarcodeDetector.getSupportedFormats();
-            if(sup.includes('ean_13')) return detector = new window.BarcodeDetector({ formats: BARCODES.filter(f => sup.includes(f)) }); }catch(e){}
-        }
-        const m = await import(PONY);
-        return detector = new m.BarcodeDetector({ formats: BARCODES });
-      })().catch(e => { detectorP = null; throw e; }));
-    },
-    // QR codes (shared workouts, 0.7.7): the phone's own reader if it reads QR, otherwise the same library as barcodes
-    qrReader(){
-      return qrP || (qrP = (async () => {
-        if('BarcodeDetector' in window){
-          try{ if((await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) return new window.BarcodeDetector({ formats: ['qr_code'] }); }catch(e){}
-        }
-        const m = await import(PONY);
-        return new m.BarcodeDetector({ formats: ['qr_code'] });
-      })().catch(e => { qrP = null; throw e; }));
+    // every code in a picture (ImageData, handed over: don't use it afterwards) → [{ text, format, box: four corners }]
+    // blur = the picture is out of focus by about this many pixels: sharpen it first
+    async readCodes(img, blur){
+      const nat = !blur && await native(); let out = [];
+      if(nat) try{ out = (await nat.detect(img)).filter(r => r.rawValue).map(r => ({ text: r.rawValue, format: NAT[r.format] || r.format, box: (r.cornerPoints || []).map(p => [p.x, p.y]) })); }catch(e){}
+      if(out.length) return out;   // the phone's own reader saw nothing: the app's reader looks too (it runs in the background)
+      return wkRead(img, blur);
     },
 
     // who: several things can ask for the screen to stay on (the live workout, the coach mic); it is let go when none of them still wants it

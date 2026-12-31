@@ -34,8 +34,8 @@ const tp = (id, name) => ({ id, name, type: 'push', exercises: [{ exId: 'bench',
   ok(hb.x + hb.width <= 320 + 1 && hb.x + 8 >= hh.x + hh.width && hb.width >= 32, 'scan icon sits right of the title, inside the screen, tappable size');
   ok(await page.getAttribute('#gScanBtn', 'aria-label') === 'Scan a Workout', 'scan icon keeps its accessible name');
   await page.click('#gScanBtn'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => document.getElementById('ovWkScan').classList.contains('open')), 'scan icon opens the scanner window (flow unchanged)');
-  await page.evaluate(() => close('ovWkScan')); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.getElementById('ovScan').classList.contains('open')), 'scan icon opens the scanner window (flow unchanged)');
+  await page.evaluate(() => close('ovScan')); await page.waitForTimeout(300);
   // #24: tile layout
   const g = await page.evaluate(() => { const c = document.querySelector('#gTplV .card[data-tp="t1"]'), q = c.querySelector('.tpqr'), i = c.querySelector('.ficon'), cr = c.getBoundingClientRect(), qr = q.getBoundingClientRect(), ir = i.getBoundingClientRect(), cs = getComputedStyle(q);
     return { qMid: Math.abs((qr.top + qr.height / 2) - (cr.top + cr.height / 2)), qRight: cr.right - qr.right, qBg: cs.backgroundColor, qBorder: cs.borderTopWidth, dy: Math.abs((ir.top + ir.height / 2) - (cr.top + cr.height / 2)), trash: !!c.querySelector('[data-del],.trash') }; });
