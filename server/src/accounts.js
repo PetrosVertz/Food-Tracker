@@ -4,7 +4,7 @@ import { ApiError, json, readJson } from './http.js';
 import { verifyIdToken } from './identity.js';
 import { tell } from './alerts.js';
 import { hubData, hubState } from './social.js';
-import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, readAll } from './settings.js';
+import { aiIsOn, bonusOf, dayNo, fewYes, getSettings, limitsOf, monthOf, note, readAll } from './settings.js';
 
 const LIFE = 180 * 864e5;   // a device that is used stays signed in; one unused for 180 days is signed out
 export const DECIDED = 365 * 864e5;   // how long a block or a limit outlives a deleted account
@@ -69,7 +69,7 @@ export async function requireUser(req, env, ctx, evenBlocked, also) {
   const m = /^(?:Bearer )?([0-9a-f]{64})$/.exec(req.headers.get('authorization') || req.headers.get('x-api-key') || '');
   if (!m) throw new ApiError(401, 'signed_out');
   const db = env.DB, session = await hash(m[1]), now = Date.now(), app = appOf(req);
-  const extra = also && also(db, session), [set, [u], found] = await readAll(db, [db.prepare('SELECT u.*, s.expires_at, s.app, s.used_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(session, now), ...(extra ? [extra] : [])]);
+  const extra = also ? [].concat(also(db, session)) : [], got = await readAll(db, [db.prepare('SELECT u.*, s.expires_at, s.app, s.used_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(session, now), ...extra]), [set, [u], found, ...more] = got;
   if (!u) throw new ApiError(401, 'signed_out');
   if (u.blocked && !evenBlocked) throw new ApiError(403, 'blocked');
   const todo = [];
@@ -77,7 +77,7 @@ export async function requireUser(req, env, ctx, evenBlocked, also) {
   if (dayNo(u.last_seen) < dayNo(now)) todo.push(db.prepare('INSERT OR IGNORE INTO active_days (user_id, day) VALUES (?, ?)').bind(u.id, dayNo(now)));
   if (u.last_seen < now - 3600e3 || dayNo(u.last_seen) < dayNo(now)) todo.push(db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').bind(now, u.id));
   if (todo.length) ctx.waitUntil(db.batch(todo).catch(e => console.error('last seen', e && e.message)));   // the phone does not wait for it, and reading goes on when the day's writing is used up
-  return { ...u, session, set, also: found };
+  return { ...u, session, set, also: found, more };
 }
 
 /** what the app's Account page shows: who, how much of the AI is left, and the owner's message to everybody */
@@ -101,7 +101,7 @@ async function mayAgree(body, user, env, text) {
   if (user.blocked) throw new ApiError(403, 'blocked');
   if (body.adult !== true) throw new ApiError(400, 'bad_value');
   if (body.text !== text) throw new ApiError(409, 'update_app');   // the phone showed another text than the one in force
-  return async () => { if (await env.DB.prepare("SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'person' AND at > ?").bind(user.id, Date.now() - 864e5).first('n') >= 20) throw new ApiError(429, 'slow_down'); };
+  return () => fewYes(env.DB, user.id);
 }
 /** the person's yes to the shared AI (their health data goes to Anthropic), or taking it back. Kept with its time, so it can be shown later */
 export async function consent(req, user, env) {

@@ -22,9 +22,9 @@ const Server = (() => {
   const words = c => { const d = new Date((Math.floor(Date.now() / 864e5) + 1) * 864e5); return t('srv_' + c, { h: fmtClock(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')) }); };
   const fail = code => { const c = S['srv_' + code] ? code : 'server'; return Object.assign(new Error(words(c)), { code: c }); };
 
-  async function call(method, path, body, tok = acc().token){
+  async function call(method, path, body, tok = acc().token, ms = 15000){
     let r, j = null;
-    try{ r = await fetchT(base() + path, { method, headers: { ...head(), ...(tok ? { authorization: 'Bearer ' + tok } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }, 15000); }
+    try{ r = await fetchT(base() + path, { method, headers: { ...head(), ...(tok ? { authorization: 'Bearer ' + tok } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }, ms); }
     catch(e){ throw fail('offline'); }
     try{ j = await r.json(); }catch(e){}
     if(r.ok && j) return j;
@@ -77,6 +77,7 @@ const Server = (() => {
   /** everything the server keeps about this person, as a file to save: about the account, and every record of the online copy */
   async function mine(){ const d = await call('GET', '/v1/me/data'), savedInTheApp = []; let since = 0, r;
     do { r = await call('GET', '/v1/me/records?since=' + since); savedInTheApp.push(...r.changes); since = r.next; } while(r.more);
+    if(d.socialHub) for(const list of ['posts', 'comments', 'fistBumps']){ let after = ''; d.socialHub[list] = []; do { r = await call('GET', `/v1/me/hub?list=${list}${after}`); d.socialHub[list].push(...r.items); after = '&after=' + r.next; } while(r.next); }
     for(const p of (d.socialHub && d.socialHub.posts) || []) if(p.photo) try{ p.photo = 'data:image/jpeg;base64,' + (await hubGet('photo', { id: p.id })).img; }catch(e){ if(e.code !== 'hub_gone') throw e; }
     return new Blob([JSON.stringify({ ...d, savedInTheApp }, null, 2)], { type: 'application/json' }); }
 
@@ -89,7 +90,8 @@ const Server = (() => {
   };
 
   // ---------- the Social Hub (js/social.js). Every answer belongs to the sign-in it was asked with ----------
-  const hubDo = (what, body) => call('POST', '/v1/hub/' + what, body), hubGet = (what, q) => call('GET', '/v1/hub/' + what + (q ? '?' + new URLSearchParams(q) : ''));
+  const hubDo = (what, body) => call('POST', '/v1/hub/' + what, body, undefined, what === 'post' ? 45000 : 15000),   // a photo takes its time on a slow line
+    hubGet = (what, q) => call('GET', '/v1/hub/' + what + (q ? '?' + new URLSearchParams(q) : ''));
   const hubNote = p => { const me = acc().me; if(me) put({ me: { ...me, hub: { open: true, ...me.hub, ...p } } }); };
   const hub = {
     state: () => { const m = acc().me; return (signedIn() && m && m.hub) || null; },   // { open, joined, was, name, code, since }; null: signed out, or a server without the hub
@@ -98,6 +100,7 @@ const Server = (() => {
     async rename(name){ turn++; const r = await hubDo('name', { name }); turn++; hubNote(r); return r; },
     out: () => hubNote({ joined: false }),   // the server says this person is not in it (any more)
     do: hubDo, get: hubGet,
+    beat: (body, people) => hubDo('beat' + (people === null ? '' : '?people=' + encodeURIComponent(people)), body),   // people: the mark of the list this phone knows, null = not asked for it
   };
 
   // ---------- the shared AI (ai-provider.js SharedProvider) ----------

@@ -25,6 +25,7 @@ const sum = (rows, k) => rows.reduce((a, x) => a + x[k], 0), ofMonth = (p, m) =>
 const events = []; let nextId = 1; const say = (at, kind, text, p, undo = null) => events.push({ at, kind, text, userId: p ? p.id : null, id: 0, undo });
 people.forEach(p => say(p.createdAt, 'person', `Joined with ${p.via === 'apple' ? 'Apple' : 'Google'}` + (p === alex ? ', waits for your OK for the AI' : ''), p));
 say(now - 2.2 * 36e5, 'person', `Used all ${kostas.own.aiDay} AI requests of today`, kostas); say(now - 1.3 * DAY, 'ai', 'Claude was too busy to answer (529)', maria); say(now - 5 * DAY, 'control', 'General: new people wait for your OK → yes', null, mark(settings, { aiNeedsOk: false }, { aiNeedsOk: true })); say(now - 9 * DAY, 'control', 'AI cost a month → $1.50', maria, mark(maria.own, { aiMonth: null }, { aiMonth: 1500000 })); say(now - 11 * DAY, 'control', 'your note → changed', maria); say(now - 16 * DAY, 'error', 'POST /v1/sync/push: D1_ERROR: storage timeout'); say(now - 21 * DAY, 'control', 'General: AI cost a month, everybody → $5.00');
+say(now - 3.4 * 36e5, 'person', 'Somebody reported a comment: "You lift like my grandma"', kostas); events[events.length - 1].about = { kind: 'comment', by: 'Kostas_K', at: now - 4 * 36e5, text: 'You lift like my grandma' };
 events.sort((a, b) => a.at - b.at).forEach(e => { e.id = nextId++; });
 const log = (text, p, undo = null) => events.push({ at: Date.now(), kind: 'control', text, userId: p ? p.id : null, id: nextId++, undo });
 const tells = [{ id: 'd1d2d3d4d5d6d7d8', name: 'iPhone', at: now - 9 * DAY }];   // the owner's devices that get messages
@@ -32,7 +33,7 @@ const shut = [{ id: 'a1b2c3d4e5f60718', at: now - 12 * DAY }];   // blocked, the
 const rules = { twofactor: now - 9 * DAY, prepaid: now - 9 * DAY, contracts: now - 2 * DAY };
 const some = (o, k) => Object.fromEntries(k.map(x => [x, o[x]])), shown = o => Object.entries(o).map(([k, v]) => `${k} → ${v === null ? 'general' : v}`).join(', ');
 const change = (o, c, text, p) => { const k = Object.keys(c).filter(x => o[x] !== c[x]); if (!k.length) return; log(text + shown(some(c, k)), p, { o, was: some(o, k), now: some(c, k) }); Object.assign(o, c); };
-const named = e => ({ ...e, undo: e.undo ? 1 : 0, name: (p => p ? p.own.label || p.name : null)(people.find(p => p.id === e.userId)) }), list = f => events.filter(f).sort((a, b) => b.id - a.id).map(named);
+const named = e => ({ ...e, undo: e.undo ? 1 : 0, about: 'about' in e ? 1 : 0, name: (p => p ? p.own.label || p.name : null)(people.find(p => p.id === e.userId)) }), list = f => events.filter(f).sort((a, b) => b.id - a.id).map(named);
 // a day's traffic: mornings, lunch and evenings are busy
 const HOURS = [.1, .05, .02, .02, .1, .4, .9, 1, .7, .6, .8, 1.1, 1.2, .9, .8, 1.1, 1.5, 1.8, 1.7, 1.3, .9, .5, .3, .2];
 const traffic = []; for (let d = today - 29; d <= today; d++) { const asked = sum(people.flatMap(p => p.usage.filter(u => u.day === d)), 'requests'), here = people.filter(p => p.active.includes(d)).length, last = d === today ? new Date().getUTCHours() : 23;
@@ -63,6 +64,7 @@ export async function api(method, url, body) {
   if (path.startsWith('/alerts/')) { tells.splice(tells.findIndex(d => d.id === path.split('/')[2]), 1); return { ok: true }; }
   if (at === 'POST /signout-all') { people.forEach(p => { p.devices = []; }); log('Everybody was signed out'); return { ok: true }; }
   if (at === 'PATCH /settings') { change(settings, body, 'General: '); return { ok: true }; }
+  const rep = /^\/events\/(\d+)\/reported$/.exec(path); if (rep) { const e = events.find(x => x.id === +rep[1]); if (method === 'GET') return { what: e.about }; e.about = null; log('Removed a comment that was reported', people.find(p => p.id === e.userId)); return { ok: true }; }
   const p = find(path); if (!p) throw new Error('This person is gone.');
   if (path.endsWith('/signout')) { p.devices = body.device ? p.devices.filter(d => d.id !== body.device) : []; log(body.device ? 'One device was signed out' : 'Signed out everywhere', p); }
   else if (path.endsWith('/extra')) { if (body.today) { p.fresh = true; log('Got a fresh day of AI requests', p); } if (body.bonus) { p.bonus += body.bonus; log(`Got $${(body.bonus / 1e6).toFixed(2)} more for this month`, p); } }

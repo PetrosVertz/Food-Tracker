@@ -1,5 +1,7 @@
 // The general settings (changed in the control room) and the short list of events it shows.
 // Money is kept in millionths of a dollar ("micros"), so nothing is lost to rounding.
+import { ApiError } from './http.js';
+
 export const DEFAULTS = {
   signups: true, maxUsers: 50,   // new accounts allowed, and how many at most
   aiOn: true,                    // the master switch for everybody's AI
@@ -34,13 +36,16 @@ export const saveSettings = (db, s, key = 'general') => db.prepare("INSERT INTO 
 
 export const KINDS = ['error', 'ai', 'person', 'control'];
 /** never throws: noting a problem must not cause another one. undo: { was, now } of a change that can be taken back */
-export async function note(env, kind, text, userId = null, undo = null) {
+export async function note(env, kind, text, userId = null, undo = null, about = null) {
   try {
-    const id = await env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo)).first('id');
+    const id = await env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo, about) VALUES (?, ?, ?, ?, ?, ?) RETURNING id').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo), about).first('id');
     // 1,000 of each kind: what one person does cannot push the owner's own changes out. Every 25th time is enough
     if (id % 25 === 0) await env.DB.batch(KINDS.map(k => env.DB.prepare('DELETE FROM events WHERE kind = ?1 AND id <= (SELECT id FROM events WHERE kind = ?1 ORDER BY at DESC, id DESC LIMIT 1 OFFSET 1000)').bind(k)));
   } catch (e) { console.error('note', e && e.message); }
 }
+
+/** twenty times a day somebody may say yes and take it back, so nobody can fill the database with it. What others report about them does not count */
+export async function fewYes(db, id) { if (await db.prepare("SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'person' AND at > ? AND (text LIKE 'Agreed to%' OR text LIKE 'Took back%')").bind(id, Date.now() - 864e5).first('n') >= 20) throw new ApiError(429, 'slow_down'); }
 
 export const dayNo = (t = Date.now()) => Math.floor(t / 864e5);
 export const monthOf = (t = Date.now()) => new Date(t).toISOString().slice(0, 7);
@@ -51,12 +56,12 @@ export const bonusOf = u => u.ai_bonus_month === monthOf() ? u.ai_bonus : 0;
 /** Cloudflare's free plan has a daily amount of reading and of writing. After it the database refuses, with these words, until 00:00 UTC */
 export const usedUp = e => /exceeded D1's free tier daily/i.test((e && e.message) || '');
 
-/** one line per hour and part of the server, for the control room. Never throws. */
-export async function countTraffic(env, area, status, ms) {
+/** one line per hour and part of the server, for the control room. times: what is asked very often is written down only now and then, for so many. Never throws. */
+export async function countTraffic(env, area, status, ms, times = 1) {
   const now = new Date();
   try {
-    await env.DB.prepare(`INSERT INTO traffic (day, hour, area, requests, refused, errors, ms) VALUES (?, ?, ?, 1, ?, ?, ?)
-      ON CONFLICT DO UPDATE SET requests = requests + 1, refused = refused + excluded.refused, errors = errors + excluded.errors, ms = ms + excluded.ms`)
-      .bind(dayNo(), now.getUTCHours(), area, status >= 400 && status < 500 ? 1 : 0, status >= 500 ? 1 : 0, Math.max(0, ms)).run();
+    await env.DB.prepare(`INSERT INTO traffic (day, hour, area, requests, refused, errors, ms) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT DO UPDATE SET requests = requests + excluded.requests, refused = refused + excluded.refused, errors = errors + excluded.errors, ms = ms + excluded.ms`)
+      .bind(dayNo(), now.getUTCHours(), area, times, status >= 400 && status < 500 ? 1 : 0, status >= 500 ? 1 : 0, Math.max(0, ms) * times).run();
   } catch (e) { console.error('traffic', e && e.message); }
 }

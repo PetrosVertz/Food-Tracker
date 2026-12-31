@@ -28,6 +28,7 @@ CREATE TABLE users (
   copy_to     INTEGER,                         -- ...and to which version of that text (src/accounts.js COPY)
   stored      INTEGER NOT NULL DEFAULT 0       -- bytes of synced records: may be too high, never too low (src/sync.js)
 );
+CREATE INDEX users_blocked ON users(id) WHERE blocked = 1;   -- a short list: whatever others see leaves these people out
 
 -- how a person signs in. Never an email: only the provider's own id for them.
 CREATE TABLE identities (
@@ -164,6 +165,7 @@ CREATE TABLE events (
   kind    TEXT NOT NULL,            -- 'error' | 'ai' | 'person' | 'control'
   user_id TEXT,
   text    TEXT NOT NULL,
-  undo    TEXT                      -- for "Undo" in the control room: what was changed, { was, now }; NULL = nothing to undo
+  undo    TEXT,                     -- for "Undo" in the control room: what was changed, { was, now }; NULL = nothing to undo
+  about   TEXT                      -- what somebody reported in the Social Hub: 'post:<id>' | 'comment:<id>'
 );
 CREATE INDEX events_kind ON events(kind, at);

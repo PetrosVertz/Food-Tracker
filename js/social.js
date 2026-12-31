@@ -1,7 +1,7 @@
 // Social Hub with friends (server: server/src/social.js): the feed of finished workouts, fist bumps, comments, who trains right now, messages into a friend's workout,
 // friend profiles, Compare, friend codes, and the friends in the leaderboards. Everything goes through Server.hub (js/platform/server.js).
 // Food Track · Gym Buddy — plain browser script (no build step). Without a server (or while the owner has the hub closed) on() is false and the page stays as js/profile.js draws it.
-// What this phone keeps is Store name 'hub' (this phone only): { user: whose notes these are, has: the server has a hub, me, people: as last heard, got: last message shown,
+// What this phone keeps is Store name 'hub' (this phone only): { user: whose notes these are, has: the server has a hub, me, people, mark: as last heard, got: the messages shown last (the server is told, then forgets them),
 //   live: this phone said it trains, quiet: never say it, card / face: what the server knows of the profile, hidden: posts hidden here, posted: { workout id: post id },
 //   asked: the workout the photo question was asked in, no: Not Now in a row, told: requests already shown, ph: posts whose photo is kept }
 // Pictures and the last feed are in the large store (cold: 'hub:faces', 'hub:feed', 'hub:ph:<post>', 'hub:shot'), never in a backup.
@@ -28,7 +28,7 @@ const Social = (() => {
     if(who && !N.user) keep({ user: who });
     const has = h ? !!(h.open || h.joined) : c && !Server.signedIn() ? !!c.hub : N.has; if(!!has !== !!N.has) keep({ has: !!has });
     dot(); draw(); plan(1200); }
-  function wipe(){ (N.ph || []).forEach(id => big().delCold('hub:ph:' + id)); ['hub:faces', 'hub:feed', 'hub:shot'].forEach(k => big().delCold(k)); N = { has: N.has }; Store.save('hub', N); F = {}; FEED = null; MORE = false; P.clear(); PH.clear(); SHOT = null; NEWS = 0; }
+  function wipe(){ (N.ph || []).forEach(id => big().delCold('hub:ph:' + id)); ['hub:faces', 'hub:feed', 'hub:shot'].forEach(k => big().delCold(k)); N = { has: N.has }; Store.save('hub', N); F = {}; FEED = null; MORE = false; P.clear(); PH.clear(); WANT.clear(); SENDS = {}; mineAt = {}; fedAt = 0; SHOT = null; NEWS = 0; }
 
   // ---------- people and their pictures ----------
   const face = p => p.id === myId() ? avatarHtml() || svgIcon('user', 20, 2) : p.face && F[p.id] && F[p.id].img ? `<img class="avimg" src="${JPG}${F[p.id].img}" alt="">` : `<b class="avini">${esc((p.name || '').charAt(0).toUpperCase())}</b>`;
@@ -41,7 +41,8 @@ const Social = (() => {
       const ids = Object.keys(F); if(ids.length > 300) ids.slice(0, ids.length - 300).forEach(id => delete F[id]); big().putCold('hub:faces', F); }catch(e){}
     need.forEach(p => asking.delete(p.id)); }
   /** friends, requests, who trains: → true when something on screen may be different */
-  async function pull(){ const r = await Server.hub.get('friends'); heardAt = Date.now(); const was = JSON.stringify(N.people || []); keep({ me: r.me, people: r.people }); wantFaces(r.people); return was !== JSON.stringify(r.people); }
+  const pull = async () => take(await Server.hub.get('friends'));
+  function take(r){ heardAt = Date.now(); if(!r.people || (r.mark === N.mark && N.people)) return false; const was = JSON.stringify(N.people || []); keep({ me: r.me, people: r.people, mark: r.mark }); wantFaces(r.people); return was !== JSON.stringify(r.people); }
 
   // the profile friends see. Never body weight, food or notes. The first three ranks are the ones shown on it, the rest is for Compare
   function card(){ const v = Streak.view(), ranks = rankList(), top = rankPicks(ranks), all = [...top, ...ranks.filter(r => !top.includes(r))].slice(0, 12), lifts = {};
@@ -53,7 +54,7 @@ const Social = (() => {
     const b = { card: c }; if(N.face !== ph) b.face = pfPhoto() ? await small(pfPhoto()) : null; await Server.hub.do('card', b); keep({ card: k, face: ph }); }
 
   // ---------- the phone tells what is going on and hears what is new ----------
-  let T = 0, busy = false, last = 0, NEWS = 0, cardAt = 0;
+  let T = 0, busy = false, last = 0, NEWS = 0, cardAt = 0, bad = 0;
   const hubOpen = () => location.hash === '#profile' || !!document.querySelector('#ovHbFriend.open, #ovHbLive.open');
   const plan = ms => { clearTimeout(T); T = setTimeout(tick, ms); };
   function live(){ if(!active || N.quiet || !active.exercises.length) return null; const done = x => x.sets.filter(s => s.done && isMainSet(s)), all = active.exercises;
@@ -62,17 +63,16 @@ const Social = (() => {
     const x = all[xi], D = done(x), l = D[D.length - 1], main = x.sets.filter(s => isMainSet(s) && !s.auto), of = Math.max(main.length, D.length), nx = main.find(s => !s.done) || l || {}, show = l || nx;
     return { name: active.name && active.name !== t('emptyWorkout') ? active.name : '', since: active.clock0 || Date.parse(active.start) || Date.now(), heads: headsOf(all), ex: x.exId, n: exName(x.exId), set: Math.min(of, D.length + (over(x) ? 0 : 1)), of, kg: +show.w || 0, r: +show.r || 0, left: all.filter(z => !over(z)).length }; }
   async function tick(){ clearTimeout(T); if(!joined() || busy || document.visibilityState === 'hidden') return; busy = true; last = Date.now();
-    try{ const l = live(), r = await Server.hub.do('beat', { ...(l || N.live ? { live: l } : {}), got: N.got || 0 }); if(!!l !== !!N.live) keep({ live: !!l });
-      if(r.msgs.length){ keep({ got: Math.max(N.got || 0, ...r.msgs.map(m => m.id)) }); r.msgs.forEach(m => LINE.push(m)); wantFaces(r.msgs.map(m => m.from)); nextMsg(); }
-      NEWS = r.news; dot(r.asks);
-      if(!N.people || hubOpen() || r.asks !== people().filter(p => p.state === 'waiting').length){ const ch = await pull(); dot(); if(ch) patch(); askNow(); }
+    let next = 60; try{ const l = live(), had = N.got || [], r = await Server.hub.beat({ ...(l || N.live ? { live: l } : {}), got: had }, hubOpen() || !N.people ? (N.people && N.mark) || '' : null); if(!!l !== !!N.live) keep({ live: !!l }); bad = 0; next = Math.min(900, Math.max(15, +r.every || 60));
+      if(r.msgs.length || had.length) keep({ got: r.msgs.map(m => m.id) }); if(r.msgs.length){ r.msgs.forEach(m => LINE.push(m)); wantFaces(r.msgs.map(m => m.from)); nextMsg(); }
+      NEWS = r.news; let ch = false; if('people' in r || hubOpen()) ch = take(r); else if(r.asks !== people().filter(p => p.state === 'waiting').length) ch = await pull(); dot(r.asks); if(ch) patch(); askNow();
       if(Date.now() - cardAt > 6e5 || !N.card){ await pushCard(); cardAt = Date.now(); }
       if(NEWS && atFeed()) await loadFeed(); }
-    catch(e){ if(e.code === 'hub_join'){ Server.hub.out(); sync(); } }
-    busy = false; plan(active ? 20e3 : hubOpen() ? 45e3 : 180e3); }
+    catch(e){ if(e.code === 'hub_join'){ Server.hub.out(); sync(); } bad++; next = ['day_used', 'hub_off', 'blocked'].includes(e.code) ? 900 : Math.min(900, 30 * 2 ** Math.min(bad, 5)); }   // no connection, or the server has enough: longer and longer pauses
+    busy = false; plan(next * 1000); }
   const dot = (asks = people().filter(p => p.state === 'waiting').length) => { const b = document.querySelector('#rail [data-tab="profile"]'); if(!b) return; let d = b.querySelector('.hbdot'); const yes = joined() && (asks > 0 || NEWS > 0);
     if(yes && !d){ d = document.createElement('i'); d.className = 'hbdot'; b.appendChild(d); } if(d) d.hidden = !yes; };
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') plan(Date.now() - last > 5000 ? 300 : 5000); });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') plan(Math.max(300, 15e3 - (Date.now() - last))); });
 
   // ---------- a post ----------
   const loads = xs => xs.map(x => ({ x, mu: RecoveryCore.muOf(exById(x.exId)), n: x.sets.filter(s => s.done && isMainSet(s)).length }));
@@ -91,7 +91,7 @@ const Social = (() => {
   const num = n => Number(n || 0).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB');
   let UIDN = 0; const mapSvg = (heads, max) => recoveryAnatomySVG({ sex: raSex(profile.sex), view: 'both', colorsByHead: raExerciseCols(heads, HEAD_COL), idPrefix: 'hb' + (++UIDN), maxWidth: max || 250, label: t('hbMapL') });
   const P = new Map(), PH = new Map();   // posts by id · their photos
-  let FEED = null, MORE = false, feedBusy = false;
+  let FEED = null, MORE = false, feedBusy = false, fedAt = 0, mineAt = {};   // mineAt: when somebody's own posts were last asked for
 
   const tile = (v, l) => `<div class="hbt"><b>${v}</b><small>${esc(l)}</small></div>`;
   const tiles = b => `<div class="hbtiles">${b.mins ? tile(`${b.mins}<em>${esc(t('minU'))}</em>`, t('smTime')) : ''}${b.vol ? tile(`${num(b.vol)}<em>kg</em>`, t('smVolL')) : ''}${tile(b.sets, t('smSetsL'))}${tile(b.ex.length, t('exercises'))}</div>`;
@@ -109,7 +109,7 @@ const Social = (() => {
       <button type="button" class="hbic" data-hb="talk" aria-label="${esc(t('hbComments'))}">${ic(TALK, 25)}<b>${p.comments || ''}</b></button>${dots(nSlides(p))}${!p.own && p.body.plan ? `<button type="button" class="hbsave" data-hb="save">${gymIco('card', 18, 1.8)}<span>${esc(t('hbSave'))}</span></button>` : '<i class="hbgap"></i>'}</div>
     ${by(p)}${p.caption ? `<p class="hbcap"><b>${esc(nm(p.by))}</b> ${esc(p.caption)}</p>` : ''}
     ${p.last ? `<button type="button" class="hblast" data-hb="talk">${p.comments > 1 ? `<small>${esc(t('hbAllC', { n: p.comments }))}</small>` : ''}<span><b>${esc(p.last.name)}</b> ${esc(p.last.text)}</span></button>` : ''}`;
-  function post(p){ P.set(p.id, p); const b = p.body, gone = !b || !Array.isArray(b.ex); if(gone) return '';
+  function post(p){ if(WANT.has(p.id)) setBump(p, WANT.get(p.id)); P.set(p.id, p); const b = p.body, gone = !b || !Array.isArray(b.ex); if(gone) return '';
     return `<article class="hbpost" data-hbpost="${esc(p.id)}"><header class="hbph"><button type="button" class="hbwho" data-hb="who" data-id="${esc(p.by.id)}">${av(p.by, training(byId(p.by.id)) ? 'live' : '')}<span><b>${esc(nm(p.by))}</b><small>${esc(ago(p.at))}${b.kind === 'plan' ? ' · ' + esc(t('hbPlanTag')) : ''}</small></span></button>
       ${b.prs ? `<span class="hbrec">${svgIcon('trophy', 16, 2)}${esc(b.prs > 1 ? t('hbRecords', { n: b.prs }) : t('hbRecord'))}</span>` : ''}<button type="button" class="hbdotsb" data-hb="more" aria-label="${esc(t('hbOptions'))}">${ic(DOTS)}</button></header>
       ${slides(p)}<div class="hbfoot">${foot(p)}</div></article>`; }
@@ -119,14 +119,18 @@ const Social = (() => {
   function fill(el){ el.querySelectorAll('[data-hbmap]').forEach(m => { if(!m.firstChild) try{ m.innerHTML = mapSvg(JSON.parse(m.dataset.hbmap), m.closest('.hbtile') ? 130 : 0); }catch(e){} }); const f = el.querySelector('[data-hbphoto]'); if(f && !f.firstChild) photo(f.dataset.hbphoto).then(u => { document.querySelectorAll(`[data-hbphoto="${CSS.escape(f.dataset.hbphoto)}"]`).forEach(x => { if(!x.firstChild && u) x.innerHTML = `<img src="${u}" alt="">`; }); }); }
   async function photo(id){ if(PH.has(id)) return PH.get(id); let u = await big().getCold('hub:ph:' + id);
     if(!u) try{ const r = await Server.hub.get('photo', { id }); if(!B64.test(r.img || '')) return ''; u = JPG + r.img; keepPhoto(id, u); }catch(e){ return ''; }
-    PH.set(id, u); return u; }
-  function keepPhoto(id, u){ PH.set(id, u); big().putCold('hub:ph:' + id, u); const l = [...(N.ph || []).filter(x => x !== id), id]; while(l.length > 24) big().delCold('hub:ph:' + l.shift()); keep({ ph: l }); }
+    seen(id, u); return u; }
+  const seen = (id, u) => { PH.delete(id); PH.set(id, u); if(PH.size > 24) PH.delete(PH.keys().next().value); };   // in memory only the last ones: a photo is large
+  /** a post that is gone (deleted, or no friend any more): its photo does not stay on this phone */
+  const forget = id => { P.delete(id); PH.delete(id); if((N.ph || []).includes(id)){ big().delCold('hub:ph:' + id); keep({ ph: N.ph.filter(x => x !== id) }); } };
+  function keepPhoto(id, u){ seen(id, u); big().putCold('hub:ph:' + id, u); const l = [...(N.ph || []).filter(x => x !== id), id]; while(l.length > 24) big().delCold('hub:ph:' + l.shift()); keep({ ph: l }); }
   function refoot(p){ document.querySelectorAll(`[data-hbpost="${CSS.escape(p.id)}"]`).forEach(a => { const f = a.querySelector('.hbfoot'), s = a.querySelector('.hbsw'); if(f) f.innerHTML = foot(p); if(s) slideDots(s); }); }
   const slideDots = s => { const i = Math.round(s.scrollLeft / (s.clientWidth || 1)), a = s.closest('.hbpost, .hbprev'); if(a) a.querySelectorAll('.hbdots i').forEach((d, k) => d.classList.toggle('on', k === i)); };
   document.addEventListener('scroll', e => { if(e.target.classList && e.target.classList.contains('hbsw')) slideDots(e.target); }, true);
 
   async function loadFeed(more){ if(!joined() || feedBusy) return; feedBusy = true;
     try{ const l = more && FEED && FEED.length ? FEED[FEED.length - 1].at : null, r = await Server.hub.get('feed', l ? { before: l } : null), had = new Set((FEED || []).map(p => p.id));
+      if(!more){ fedAt = Date.now(); const now = new Set(r.posts.map(p => p.id)), low = r.more ? r.posts[r.posts.length - 1].at : 0; (FEED || []).filter(p => p.at > low && !now.has(p.id)).forEach(p => forget(p.id)); }
       const same = !more && JSON.stringify(FEED) === JSON.stringify(r.posts); FEED = more ? [...FEED, ...r.posts.filter(p => !had.has(p.id))] : r.posts; MORE = r.more; if(!more){ NEWS = 0; dot(); big().putCold('hub:feed', FEED); }
       wantFaces(FEED.flatMap(p => [p.by, ...p.who])); feedBusy = false; if(!same || more) drawFeed(more ? r.posts : null); else drawFeed(null, true); }
     catch(e){ feedBusy = false; if(e.code === 'hub_join'){ Server.hub.out(); draw(); } else if(!FEED || !FEED.length) drawFeed(null, false, e.message); } }
@@ -143,12 +147,12 @@ const Social = (() => {
     if(k === 'boards'){ setHTML(box, `<div class="hbboards">${parts.boards()}</div>`); box._h = null; lbCarMount(); }
     else if(k === 'me'){ box._h = null; box.innerHTML = meCard() + `<div class="pfacts"><button class="btn pfshare" type="button" id="pfShare">${svgIcon('share', 18, 2.2)}<span>${esc(t('pfShare'))}</span></button></div>` + parts.ranks() + (joined() ? `<h3 class="pfh">${svgIcon('image', 22, 2)}<span>${esc(t('hbYours'))}</span></h3><div class="hbgrid" id="hbMine"></div>` : '') + parts.stats(); if(joined()) grid('hbMine', myId()); }
     else if(!joined()){ box._h = null; box.innerHTML = welcome(); }
-    else { if(drawn !== 'feed' || !$('hbFeed')){ box._h = null; box.innerHTML = `<div class="hbrow1" id="hbPeople" role="list"></div><div id="hbFeed"></div>`; } drawPeople(); drawFeed(); if(drawn !== 'feed'){ if(!FEED) big().getCold('hub:feed').then(l => { if(!FEED && Array.isArray(l) && joined()){ FEED = l; drawFeed(); } }); loadFeed(); plan(400); } }
-    drawn = joined() ? k : k + '0'; return true; }
+    else { if(drawn !== 'feed' || !$('hbFeed')){ box._h = null; box.innerHTML = `<div class="hbrow1" id="hbPeople" role="list"></div><div id="hbFeed"></div>`; } drawPeople(); drawFeed(); if(drawn !== 'feed'){ if(!FEED) big().getCold('hub:feed').then(l => { if(!FEED && Array.isArray(l) && joined()){ FEED = l; drawFeed(); } }); if(!FEED || NEWS || Date.now() - fedAt > 20e3) loadFeed(); } }
+    const was = drawn; drawn = joined() ? k : k + '0'; if(was !== drawn && joined()) plan(400); return true; }
   // who trains right now: also around the pictures in the feed
   const rings = () => document.querySelectorAll('.hbwho[data-id] .hbav').forEach(e => e.classList.toggle('live', training(byId(e.dataset.hbface))));
   const patch = () => { if(location.hash !== '#profile' || !on()) return; rings(); if(tab() === 'feed' && $('hbPeople')) drawPeople(); else if(tab() === 'boards') draw(); if($('ovHbLive').classList.contains('open')) drawLive(); if($('ovHbAdd').classList.contains('open')) drawPeopleIn(); };
-  function pick(k){ if(!TABS.includes(k)) return; Phone.haptic(); const pg = $('pgProfile'); if(k === tab()){ pg.scrollTo({ top: 0, behavior: 'smooth' }); if(k === 'feed'){ loadFeed(); plan(200); } return; } ui.hubTab = k; saveUI(); drawn = ''; renderProfile(); pg.scrollTop = 0;
+  function pick(k){ if(!TABS.includes(k)) return; Phone.haptic(); const pg = $('pgProfile'); if(k === tab()){ pg.scrollTo({ top: 0, behavior: 'smooth' }); if(k === 'feed'){ loadFeed(); plan(200); } return; } ui.hubTab = k; saveUI(); drawn = ''; if(k === 'feed') fedAt = 0; renderProfile(); pg.scrollTop = 0;
     const b = $('pfBody'); if(b.animate) b.animate(reducedMotion() ? [{ opacity: .4 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   function welcome(){ const h = hs(), line = (i, k) => `<li>${svgIcon(i, 22, 2)}<span>${esc(t(k))}</span></li>`, shut = h && h.joined && !h.open;
     return `<div class="hbwel"><img src="icon-192.png" width="104" height="104" alt=""><h2>${esc(t('hbWelT'))}</h2><p>${esc(t(shut ? 'srv_hub_off' : Server.signedIn() ? 'hbWelIn' : 'hbWelS'))}</p>
@@ -169,8 +173,8 @@ const Social = (() => {
       <div class="hbme2"><b>${esc(n || t('pfYou'))}</b>${live === 'today' ? `<small>${esc(t('hbToday'))}</small>` : ''}${j ? `<button type="button" class="btn" data-hb="add">${gymIco('qr', 18, 2)}<span>${esc(t('hbMyCode'))}</span></button>` : ''}</div></div>`; }
   // small tiles of somebody's posts; a tap opens the post
   async function grid(id, who){ const el = () => $(id), have = [...P.values()].filter(p => p.by.id === who).sort((a, b) => b.at - a.at), show = l => { const e = el(); if(!e) return; e.innerHTML = l.length ? l.map(p => { P.set(p.id, p); return `<button type="button" class="hbtile" data-hb="open" data-hbpost="${esc(p.id)}"><div class="hbmap" data-hbmap="${esc(JSON.stringify(p.body.heads))}"></div><b>${esc(p.body.name)}</b><small>${esc(ago(p.at))}</small><span>${ic(FIST, 18)}${p.bumps}</span></button>`; }).join('') : `<p class="pfempty">${esc(t(who === myId() ? 'hbYoursNone' : 'hbTheirsNone'))}</p>`; watch(e); };
-    if(have.length) show(have.slice(0, 10)); else if(el()) el().innerHTML = `<p class="pfempty">${esc(t('hbLoading'))}</p>`;
-    try{ const r = await Server.hub.get('feed', { of: who }); wantFaces(r.posts.flatMap(p => p.who)); show(r.posts.filter(p => p.body)); }catch(e){ if(!have.length && el()) el().innerHTML = `<p class="pfempty">${esc(e.message)}</p>`; } }
+    if(have.length) show(have.slice(0, 10)); if(have.length && Date.now() - (mineAt[who] || 0) < 20e3) return; if(!have.length && el()) el().innerHTML = `<p class="pfempty">${esc(t('hbLoading'))}</p>`;
+    try{ const r = await Server.hub.get('feed', { of: who }); mineAt[who] = Date.now(); const now = new Set(r.posts.map(p => p.id)); if(!r.more) have.filter(p => !now.has(p.id)).forEach(p => forget(p.id)); wantFaces(r.posts.flatMap(p => p.who)); show(r.posts.filter(p => p.body)); }catch(e){ if(!have.length && el()) el().innerHTML = `<p class="pfempty">${esc(e.message)}</p>`; } }
 
   // ---------- joining ----------
   let NAME = 'join';   // what the username window is for: 'join' | 'name'
@@ -257,23 +261,31 @@ const Social = (() => {
   const jump = el => { if(el.animate && !reducedMotion()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.4,.6,1)' }); };
 
   // ---------- fist bumps, comments, options ----------
-  async function bump(p, b){ const was = p.mine; p.mine = !was; p.bumps += was ? -1 : 1; Phone.haptic(); refoot(p); const n = document.querySelector(`[data-hbpost="${CSS.escape(p.id)}"] .hbfoot [data-hb="bump"] svg`); if(n && !was) jump(n);
-    try{ await Server.hub.do('bump', { id: p.id, on: !was }); }catch(e){ p.mine = was; p.bumps += was ? 1 : -1; refoot(p); gone(e, p); } }
+  const WANT = new Map();   // posts whose bump is on its way: what it should be in the end
+  const setBump = (p, on) => { if(p.mine === on) return false; p.mine = on; p.bumps += on ? 1 : -1; return true; };
+  async function bump(p){ const on = !p.mine, id = p.id, first = !WANT.has(id); setBump(p, on); WANT.set(id, on); Phone.haptic(); refoot(p); const n = document.querySelector(`[data-hbpost="${CSS.escape(id)}"] .hbfoot [data-hb="bump"] svg`); if(n && on) jump(n);
+    if(!first) return; let is = !on;   // many quick taps are one or two requests, in the right order
+    try{ while(WANT.get(id) !== is){ const w = WANT.get(id); await Server.hub.do('bump', { id, on: w }); is = w; } WANT.delete(id); }
+    catch(e){ WANT.delete(id); const q = P.get(id) || p; if(setBump(q, is)) refoot(q); gone(e, q); } }
   const gone = (e, p) => { wrong(e); if(e.code === 'hub_gone') drop(p.id); };
-  function drop(id){ P.delete(id); if(FEED){ FEED = FEED.filter(p => p.id !== id); big().putCold('hub:feed', FEED); } drawFeed(); document.querySelectorAll(`.hbgrid [data-hbpost="${CSS.escape(id)}"]`).forEach(e => e.remove()); if(ONE === id){ ONE = null; close('ovHbOne'); } }
+  function drop(id){ forget(id); mineAt = {}; if(FEED){ FEED = FEED.filter(p => p.id !== id); big().putCold('hub:feed', FEED); } drawFeed(); document.querySelectorAll(`.hbgrid [data-hbpost="${CSS.escape(id)}"]`).forEach(e => e.remove()); if(ONE === id){ ONE = null; close('ovHbOne'); } }
   let ONE = null, TP = null, TALKS = [];
   function oneWin(id){ const p = P.get(id); if(!p) return; ONE = id; $('hbOneBody').innerHTML = post(p); open('ovHbOne'); fill($('hbOneBody')); }
   async function bumpsWin(p){ $('hbBumpS').textContent = t(p.bumps === 1 ? 'hbBump1' : 'hbBumpNn', { n: p.bumps }); $('hbBumpL').innerHTML = `<p class="pfempty">${esc(t('hbLoading'))}</p>`; open('ovHbBumps');
     try{ const r = await Server.hub.get('talk', { id: p.id }); wantFaces(r.bumps); $('hbBumpL').innerHTML = r.bumps.map(x => `<div class="hbline">${av(x, 'sm')}<b>${esc(nm(x))}</b><span class="hbfs">${ic(FIST, 20)}</span></div>`).join(''); }catch(e){ close('ovHbBumps'); gone(e, p); } }
-  const say = () => { $('hbTkList').innerHTML = TALKS.length ? TALKS.map(c => `<div class="hbc">${av(c.by, 'sm')}<span><small><b>${esc(nm(c.by))}</b> ${esc(ago(c.at))}</small><span>${esc(c.text)}</span></span>${c.del ? `<button type="button" class="hbcx" data-hb="uncomment" data-id="${c.id}" aria-label="${esc(t('delete'))}">${svgIcon('trash', 18, 2)}</button>` : `<button type="button" class="hbcx" data-hb="reportc" data-id="${c.id}" aria-label="${esc(t('hbReport'))}">${svgIcon('flagw', 18, 2)}</button>`}</div>`).join('') : `<p class="pfempty">${esc(t('hbNoC'))}</p>`; };
+  const say = () => { $('hbTkList').innerHTML = TALKS.length ? TALKS.map(c => `<div class="hbc">${av(c.by, 'sm')}<span><small><b>${esc(nm(c.by))}</b> ${esc(ago(c.at))}</small><span>${esc(c.text)}</span></span>${c.by.id === myId() ? `<button type="button" class="hbcx" data-hb="uncomment" data-id="${c.id}" aria-label="${esc(t('delete'))}">${svgIcon('trash', 18, 2)}</button>` : `<button type="button" class="hbcx" data-hb="morec" data-id="${c.id}" aria-label="${esc(t('hbOptions'))}">${ic(DOTS, 20)}</button>`}</div>`).join('') : `<p class="pfempty">${esc(t('hbNoC'))}</p>`; };
   async function talkWin(p){ TP = p.id; TALKS = []; $('hbTkIn').value = ''; $('hbTkIn').placeholder = p.own ? t('hbCYour') : t('hbCFor', { n: p.by.name }); $('hbTkQ').innerHTML = p.own ? '' : ['hbK1', 'hbK2', 'hbK3', 'hbK4'].map(k => `<button type="button" class="btn" data-hb="quickc">${esc(t(k))}</button>`).join(''); $('hbTkList').innerHTML = `<p class="pfempty">${esc(t('hbLoading'))}</p>`; open('ovHbTalk');
     try{ const r = await Server.hub.get('talk', { id: p.id }); if(TP !== p.id) return; TALKS = r.comments; wantFaces(TALKS.map(c => c.by)); said(p); $('ovHbTalk').querySelector('.pop-bd').scrollTop = 1e6; }catch(e){ close('ovHbTalk'); gone(e, p); } }
   function said(p){ const c = TALKS[TALKS.length - 1]; p.comments = TALKS.length; p.last = c ? { name: c.by.id === myId() ? (hs() || {}).name || nm(c.by) : c.by.name, text: c.text } : null; say(); refoot(p); }
   async function comment(text){ text = String(text || '').trim().slice(0, 300); const p = P.get(TP); if(!text || !p) return; const b = $('hbTkGo'); b.disabled = true;
     try{ const r = await Server.hub.do('comment', { id: p.id, text }); $('hbTkIn').value = ''; Phone.haptic(); TALKS.push({ id: r.id, by: { id: myId(), name: (hs() || {}).name || '' }, at: r.at, text: r.text, del: true }); said(p); $('ovHbTalk').querySelector('.pop-bd').scrollTop = 1e6; }catch(e){ gone(e, p); } b.disabled = false; }
-  let OPT = null;   // the options window: { post } or { person }
-  function optWin(o){ OPT = o; const p = o.post, f = byId(o.person || p.by.id), row = (w, i, k, v, red) => `<button type="button" class="hbopt${red ? ' red' : ''}" data-hb="${w}">${i}<span>${esc(t(k, v))}</span></button>`, v = f && { n: f.name };
-    $('hbOptBody').innerHTML = (p && p.own ? row('unpost', svgIcon('trash', 20, 2), 'hbDelPost', null, 1) : (p ? row('hide', svgIcon('eye', 20, 2), 'hbHide') : '') + (f ? row(f.muted ? 'unmute' : 'mute', svgIcon(f.muted ? 'play' : 'pause', 20, 2), f.muted ? 'hbUnmute' : 'hbMute', v) : '') + (p ? row('report', svgIcon('flagw', 20, 2), 'hbReport') : '') + (f && !p ? row('unfriend', svgIcon('minusCircle', 20, 2), 'hbRemove', v, 1) : '') + (f ? row('block', svgIcon('lock', 20, 2), 'hbBlock', v, 1) : '')); open('ovHbOpt'); }
+  async function uncomment(id){ await Server.hub.do('uncomment', { id }); TALKS = TALKS.filter(c => c.id !== id); const q = P.get(TP); if(q) said(q); }
+  let OPT = null;   // the options window: { post } or { person } or { talk: a comment }
+  function optWin(o){ OPT = o; const p = o.post, c = o.talk, f = byId(o.person || (c || p).by.id), row = (w, i, k, v, red) => `<button type="button" class="hbopt${red ? ' red' : ''}" data-hb="${w}">${i}<span>${esc(t(k, v))}</span></button>`, v = f && { n: f.name };
+    $('hbOptBody').innerHTML = c ? (c.del ? row('delc', svgIcon('trash', 20, 2), 'delete') : '') + row('reportc', svgIcon('flagw', 20, 2), 'hbReport') + row('blockc', svgIcon('lock', 20, 2), 'hbBlock', { n: c.by.name }, 1) : (p && p.own ? row('unpost', svgIcon('trash', 20, 2), 'hbDelPost', null, 1) : (p ? row('hide', svgIcon('eye', 20, 2), 'hbHide') : '') + (f ? row(f.muted ? 'unmute' : 'mute', svgIcon(f.muted ? 'play' : 'pause', 20, 2), f.muted ? 'hbUnmute' : 'hbMute', v) : '') + (p ? row('report', svgIcon('flagw', 20, 2), 'hbReport') : '') + (f && !p ? row('unfriend', svgIcon('minusCircle', 20, 2), 'hbRemove', v, 1) : '') + (f ? row('block', svgIcon('lock', 20, 2), 'hbBlock', v, 1) : '')); open('ovHbOpt'); }
+  async function optTalk(w){ const c = OPT && OPT.talk; if(!c) return; if(w === 'delc'){ await uncomment(c.id); return close('ovHbOpt'); } if(!(await ask(t(w === 'blockc' ? 'hbBlockAsk' : 'hbRepAskC', { n: c.by.name }), t(w === 'blockc' ? 'hbBlockB' : 'hbReport')))) return;
+    if(w === 'reportc') await Server.hub.do('report', { id: TP, comment: c.id }); else { await link(c.by.id, 'block'); TALKS = TALKS.filter(x => x.by.id !== c.by.id); const q = P.get(TP); if(q) said(q); }
+    close('ovHbOpt'); toast(t(w === 'blockc' ? 'hbBlockDone' : 'hbRepDone', { n: c.by.name }), undefined, undefined, 'saved'); }
   async function opt(w){ const o = OPT, p = o && o.post, f = o && byId(o.person || p.by.id), shut = () => { close('ovHbOpt'); if(!p && w !== 'mute' && w !== 'unmute') close('ovHbFriend'); };
     if(w === 'unpost'){ if(!(await ask(t('hbDelAsk'), t('delete')))) return; await Server.hub.do('unpost', { id: p.id }); shut(); keep({ posted: Object.fromEntries(Object.entries(N.posted || {}).filter(([, v]) => v !== p.id)) }); drop(p.id); toast(t('hbDelDone'), undefined, undefined, 'saved'); }
     else if(w === 'hide'){ keep({ hidden: [...(N.hidden || []), p.id].slice(-200) }); shut(); if(ONE === p.id){ ONE = null; close('ovHbOne'); } drawFeed(); toast(t('hbHidden'), t('undo'), () => { keep({ hidden: N.hidden.filter(x => x !== p.id) }); drawFeed(); }); }
@@ -303,14 +315,14 @@ const Social = (() => {
   async function shrink(file){ const url = URL.createObjectURL(file); try{ const i = new Image(); i.src = url; await i.decode(); for(const [side, q] of [[1080, .8], [1080, .65], [900, .6], [720, .55], [540, .5]]){ const k = Math.min(1, side / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', q); if(u.length - JPG.length <= 235000) return u; } return null; } finally { URL.revokeObjectURL(url); } }
   async function shoot(src, ses){ const f = await Phone.pickPhoto(src); if(!f) return false; let u = null; try{ u = await shrink(f); }catch(e){} if(!u){ toast(t('phBad'), undefined, undefined, 'photo-error'); return false; } SHOT = { ses, img: u }; big().putCold('hub:shot', SHOT); return true; }
   async function postGo(b){ if(!PB || b.disabled) return; const img = SHOT && SHOT.ses === PB.ses ? SHOT.img : null; PB.cap = $('hbCap').value; b.disabled = true; b.textContent = t('hbSending');
-    try{ await Server.hub.do('post', { id: PB.id, body: PB.body, caption: PB.cap, ...(img ? { photo: img.slice(JPG.length) } : {}) }); if(img) keepPhoto(PB.id, img); keep({ posted: Object.fromEntries([...Object.entries(N.posted || {}), [PB.ses, PB.id]].slice(-40)) }); SHOT = null; big().delCold('hub:shot'); PB = null; FEED = FEED || []; Phone.haptic();
+    try{ await Server.hub.do('post', { id: PB.id, body: PB.body, caption: PB.cap, ...(img ? { photo: img.slice(JPG.length) } : {}) }); if(img) keepPhoto(PB.id, img); keep({ posted: Object.fromEntries([...Object.entries(N.posted || {}), [PB.ses, PB.id]].slice(-40)) }); SHOT = null; big().delCold('hub:shot'); PB = null; FEED = FEED || []; mineAt = {}; Phone.haptic();
       close('ovHbPost'); if(SES) summary(SES); toast(t('hbPostDone'), undefined, undefined, 'saved'); loadFeed(); cardAt = 0; plan(1500); }
     catch(e){ wrong(e); } b.disabled = false; b.textContent = t('hbPost'); }
   // a saved workout for the friends (Profile › Share Workout)
-  let PICK = null;
+  let PICK = null, SENDS = {};   // SENDS: the number of the post for each saved workout, until the server has it. Sent again it stays one post
   function shareWin(){ PICK = null; drawShare(); open('ovHbShare'); }
   function drawShare(){ $('hbShL').innerHTML = tpls.length ? tpls.map(x => `<button type="button" class="hbsh${PICK === x.id ? ' on' : ''}" data-hb="pickplan" data-id="${esc(x.id)}" aria-pressed="${PICK === x.id}"><span><b>${esc(x.name)}</b><small>${esc(nExT(x.exercises.length))}</small></span><i>${PICK === x.id ? svgIcon('check', 16, 3) : ''}</i></button>`).join('') : `<p class="pfempty">${esc(t('hbShNone'))}</p>`; const b = $('hbShGo'), x = tpls.find(z => z.id === PICK); b.disabled = !x; b.textContent = x ? t('hbShOne', { n: x.name }) : t('pfShare'); }
-  async function shareGo(b){ const x = tpls.find(z => z.id === PICK); if(!x) return; b.disabled = true; try{ await Server.hub.do('post', { id: crypto.randomUUID(), body: planBody(x), caption: '' }); close('ovHbShare'); toast(t('hbPostDone'), undefined, undefined, 'saved'); FEED = FEED || []; ui.hubTab = 'feed'; saveUI(); drawn = ''; draw(); $('pgProfile').scrollTop = 0; }catch(e){ wrong(e); } b.disabled = false; }
+  async function shareGo(b){ const x = tpls.find(z => z.id === PICK); if(!x) return; b.disabled = true; try{ SENDS[x.id] = SENDS[x.id] || crypto.randomUUID(); await Server.hub.do('post', { id: SENDS[x.id], body: planBody(x), caption: '' }); delete SENDS[x.id]; fedAt = 0; mineAt = {}; close('ovHbShare'); toast(t('hbPostDone'), undefined, undefined, 'saved'); FEED = FEED || []; ui.hubTab = 'feed'; saveUI(); drawn = ''; draw(); $('pgProfile').scrollTop = 0; }catch(e){ wrong(e); } b.disabled = false; }
 
   // the Gym Coach asks once per workout for a photo, in the rest on the last exercise. The one time something shows itself during a workout (Petros asked for it).
   // Three times Not Now in a row: it does not ask any more
@@ -338,10 +350,10 @@ const Social = (() => {
       else if(w === 'who'){ Phone.haptic(); friendWin(id); } else if(w === 'live'){ Phone.haptic(); liveWin(id); } else if(w === 'cmp') cmpWin(); else if(w === 'frtab'){ FT = b.dataset.v; $('hbFrSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('hbTheirs').classList.toggle('hide', FT !== 'posts'); $('hbStats').classList.toggle('hide', FT !== 'stats'); } else if(w === 'fropt') optWin({ person: WHO });
       else if(w === 'quick') send(b.textContent); else if(w === 'send') send($('hbLvIn').value); else if(w === 'back') bumpBack(b);
       else if(w === 'older'){ b.disabled = true; await loadFeed(true); } else if(w === 'again'){ $('hbFeed').innerHTML = `<p class="pfempty hbwait">${esc(t('hbLoading'))}</p>`; loadFeed(); }
-      else if(w === 'open'){ Phone.haptic(); oneWin(b.dataset.hbpost); } else if(p && w === 'bump') bump(p, b); else if(p && w === 'talk') talkWin(p); else if(p && w === 'bumps') bumpsWin(p); else if(p && w === 'more') optWin({ post: p }); else if(p && w === 'save') await save(p);
+      else if(w === 'open'){ Phone.haptic(); oneWin(b.dataset.hbpost); } else if(p && w === 'bump') bump(p); else if(p && w === 'talk') talkWin(p); else if(p && w === 'bumps') bumpsWin(p); else if(p && w === 'more') optWin({ post: p }); else if(p && w === 'save') await save(p);
       else if(w === 'quickc') comment(b.textContent); else if(w === 'comment') comment($('hbTkIn').value);
-      else if(w === 'uncomment'){ await Server.hub.do('uncomment', { id: +id }); TALKS = TALKS.filter(c => c.id !== +id); const q = P.get(TP); if(q) said(q); }
-      else if(w === 'reportc'){ if(await ask(t('hbRepAskC'), t('hbReport'))){ await Server.hub.do('report', { id: TP, comment: +id }); toast(t('hbRepDone'), undefined, undefined, 'saved'); } }
+      else if(w === 'uncomment') await uncomment(+id);
+      else if(w === 'morec'){ const c = TALKS.find(x => x.id === +id); if(c) optWin({ talk: c }); } else if(['delc', 'reportc', 'blockc'].includes(w)) await optTalk(w);
       else if(['unpost', 'hide', 'report', 'mute', 'unmute', 'block', 'unfriend'].includes(w)) await opt(w);
       else if(w === 'post'){ Phone.haptic(); postWin(); } else if(w === 'postgo') postGo(b); else if(w === 'shoot' || w === 'lib'){ PB.cap = $('hbCap').value; if(await shoot(w === 'lib' ? 'library' : 'camera', PB.ses)) drawPost(); } else if(w === 'noshot'){ SHOT = null; big().delCold('hub:shot'); drawPost(); }
       else if(['planyes', 'planno', 'planbump'].includes(w)) planKeep(w, b); else if(w === 'pickplan'){ PICK = id; Phone.haptic(); drawShare(); } else if(w === 'sharego') shareGo(b);

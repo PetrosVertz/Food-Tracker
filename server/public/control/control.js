@@ -91,8 +91,16 @@ function alerts() {
 const alertList = list => list.length ? el('ul', { className: 'alerts' }, list.map(([kind, title, text, label, run]) => el('li', { className: kind }, icon(kind, 22), el('div', {}, el('b', { textContent: title }), el('span', { textContent: text })), label && btn(label, run))))
   : el('p', { className: 'allgood' }, icon('good', 22), 'Everything is fine.');
 const undoBtn = e => { const b = btn('Undo', () => act('POST', `/events/${e.id}/undo`, {}, 'Undone'), 'small'); b.setAttribute('aria-label', 'Undo: ' + e.text); return b; };
+// what somebody reported in the Social Hub, as it is there now
+async function seeReport(e) {
+  let w; try { w = (await api('GET', `/events/${e.id}/reported`)).what; } catch (x) { return toast(x.message, true); }
+  if (!w) return ask({ title: 'It Is Gone Already', text: 'Whoever wrote it, or you, deleted it.' });
+  const words = [el('b', { textContent: `${w.by}, ${when(w.at)}` }), w.title && el('span', { textContent: `Workout: ${w.title}` + (w.exercises.length ? ` (${w.exercises.slice(0, 8).join(', ')})` : '') }), el('span', { textContent: w.text ? `“${w.text}”` : 'No words with it.' })].filter(Boolean), pic = w.img && el('img', { src: 'data:image/jpeg;base64,' + w.img, alt: 'The photo that was reported' });
+  if (await ask({ title: w.kind === 'post' ? 'A Reported Post' : 'A Reported Comment', text: 'Removing it takes it away for everybody and cannot be undone. The person stays; block them on their own page.', ok: 'Remove It', danger: true, fields: [el('div', { className: 'reported' }, ...words, pic || null)] })) act('DELETE', `/events/${e.id}/reported`, null, 'Removed');
+}
+const lookBtn = e => { const b = btn('Look', () => seeReport(e), 'small'); b.setAttribute('aria-label', 'Look: ' + e.text); return b; };
 const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const eventRow = (e, who = true, show = when) => el('li', { className: e.kind }, el('i', { className: 'mark' }), el('div', {}, who && e.userId && person(e.userId) ? btn(e.name || 'Person ' + e.userId.slice(0, 4), () => go('person/' + e.userId), 'link') : null, el('span', { textContent: (e.userId && who && person(e.userId) ? ' ' : '') + e.text })), e.undo ? undoBtn(e) : null, el('time', { textContent: show(e.at) }));
+const eventRow = (e, who = true, show = when) => el('li', { className: e.kind }, el('i', { className: 'mark' }), el('div', {}, who && e.userId && person(e.userId) ? btn(e.name || 'Person ' + e.userId.slice(0, 4), () => go('person/' + e.userId), 'link') : null, el('span', { textContent: (e.userId && who && person(e.userId) ? ' ' : '') + e.text })), e.undo ? undoBtn(e) : e.about ? lookBtn(e) : null, el('time', { textContent: show(e.at) }));
 const eventList = (list, who, show) => list.length ? el('ul', { className: 'events' }, list.map(e => eventRow(e, who, show))) : none('Nothing yet.');
 
 // ---------- buttons used in several places ----------

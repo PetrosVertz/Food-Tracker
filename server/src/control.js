@@ -2,6 +2,7 @@
 // It shows how much each person uses, never what they saved, ate, trained or asked.
 import { ApiError, json, list, readJson } from './http.js';
 import { copySince, DECIDED, hash, mine, wipe } from './accounts.js';
+import { reported, removeReported } from './social.js';
 import { aiIsOn, bonusOf, dayNo, getSettings, KINDS, limitsOf, monthOf, note, readAll, saveSettings, usedUp } from './settings.js';
 import { countLost, FAST } from './ai.js';
 import { KEEP } from './tidy.js';
@@ -57,7 +58,7 @@ async function undo(env, id) {
 }
 
 const ready = env => ({ ai: !!env.ANTHROPIC_API_KEY, google: list(env.GOOGLE_CLIENT_IDS).length > 0, apple: list(env.APPLE_CLIENT_IDS).length > 0 });
-const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, coalesce(u.label, u.name) AS name, e.undo IS NOT NULL AS undo FROM events e LEFT JOIN users u ON u.id = e.user_id';
+const EVENTS = 'SELECT e.id, e.at, e.kind, e.text, e.user_id AS userId, coalesce(u.label, u.name) AS name, e.undo IS NOT NULL AS undo, e.about IS NOT NULL AS about FROM events e LEFT JOIN users u ON u.id = e.user_id';
 
 // Everything the pages need in one go. days: the period on screen; twice as many are sent, to compare with the period before.
 // since: the owner's last visit, for "Since Your Last Visit".
@@ -166,6 +167,10 @@ export async function control(req, env, url) {
   if (at === 'POST /alerts') return json(await addDevice(env, (await readJson(req, 4096)).body));
   const drop = /^DELETE \/alerts\/([0-9a-f]{16})$/.exec(at); if (drop) { await dropDevice(env, drop[1]); return json({ ok: true }); }
   const back = /^POST \/events\/(\d{1,15})\/undo$/.exec(at); if (back) return undo(env, +back[1]);
+  // what somebody reported in the Social Hub: the owner looks at it, and removes it. Everything else people write there stays closed to the control room
+  const rep = /^(GET|DELETE) \/events\/(\d{1,15})\/reported$/.exec(at);
+  if (rep) { const e = await db.prepare("SELECT about, user_id FROM events WHERE id = ? AND about IS NOT NULL").bind(+rep[2]).first(); if (!e) throw new ApiError(404, 'no_undo'); if (rep[1] === 'GET') return json({ what: await reported(db, e.about) });
+    if (await removeReported(db, e.about)) await note(env, 'control', e.about.startsWith('post') ? 'Removed a post that was reported' : 'Removed a comment that was reported', e.user_id); return json({ ok: true }); }
   const lift = /^POST \/gone\/([0-9a-f]{16})\/lift$/.exec(at);   // somebody blocked who then deleted their account: only a code is left of them, and it may be a mistake
   if (lift) { const r = await db.prepare('UPDATE gone SET blocked = 0 WHERE substr(who, 1, 16) = ? AND blocked = 1 RETURNING who').bind(lift[1]).first(); if (!r) throw new ApiError(404, 'no_user'); await note(env, 'control', 'Somebody who was blocked and deleted their account may sign in again'); return json({ ok: true }); }
   if (at === 'POST /signout-all') { await db.prepare('DELETE FROM sessions').run(); await note(env, 'control', 'Everybody was signed out'); return json({ ok: true }); }

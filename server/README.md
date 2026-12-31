@@ -94,13 +94,14 @@ The app may send `x-app: ios/0.9.1` (or web, android) so the control room can sh
 | `POST /v1/me/consent` `{ yes, adult, text }` | the yes (or no) to the shared AI and to which text; without it the AI answers `ai_consent` |
 | `POST /v1/me/copy` `{ yes, adult, text }` | the yes (or no) to the online copy → `{ since }`; a no deletes the copy at once |
 | `GET /v1/me/data` · `GET /v1/me/records?since=0` | a copy of everything kept about the person · every record of the online copy, page by page; both work for a blocked person too |
+| `GET /v1/me/hub?list=posts\|comments\|fistBumps&after=` | the long lists of the Social Hub for that copy, page by page; also for a blocked person |
 | `GET /v1/me` · `DELETE /v1/me` | account facts, how much of the AI is left, the owner's message · delete the account and everything in it |
 | `POST /ai/v1/messages` · `GET /ai/v1/models` | the AI, in Claude's own format; the key is the person's sign-in token (`x-api-key`). In the app: `settings.aiBase.anthropic` = `<server>/ai` |
 | `POST /v1/hub/join` `{ name, adult, text }` · `leave` · `name` · `card` | join the Social Hub, leave it (deletes everything there), another username, what friends see on the profile |
 | `GET /v1/hub/friends` · `POST /v1/hub/find` · `ask` `{ name, code }` · `friend` `{ id, what }` | friends and requests · find by code · send a request · accept, remove, block, mute |
 | `GET /v1/hub/feed` · `talk` · `photo` · `faces` | posts (10 a page) · comments and bumps of one · its photo · profile pictures |
 | `POST /v1/hub/post` · `unpost` · `bump` · `comment` · `uncomment` · `report` | what they say |
-| `POST /v1/hub/beat` `{ live?, got }` · `ping` `{ id, text }` | "I train right now" and what is new for me · a message to a friend who trains |
+| `POST /v1/hub/beat` `{ live?, got: [ids] }` · `ping` `{ id, text }` | "I train right now" and what is new for me, with `every` = seconds until the next time; `?people=<mark>` brings the friends along when their list is another one · a message to a friend who trains |
 | `/control/api/…` | the control room's data (password) |
 | `POST /v1/sync/push` `{ schema, changes: [{ name, key, at, value }] }` | save changes (`deleted: true` instead of `value` for a delete) |
 | `GET /v1/sync/pull?since=0&schema=2` | → `{ changes, next, more }`; ask again with `since=next` while `more` |
@@ -146,9 +147,9 @@ The app's side is `js/platform/online-copy.js` (its first lines explain it), the
 The app's side is `js/social.js` (its first lines explain it), the server's is `src/social.js`. It comes online with the same nine steps; nothing extra to set up.
 - **Who**: signed-in people of 16 or older who said yes in the app and picked a username. The text has a number: `HUB_TEXT` (js/platform/server.js) = `HUB` (src/social.js). A person is found only with username **and** hidden code (`name#CODE`, or the QR code).
 - **What friends see**: profile (picture, best lifts, ranks, streak, counts), posts, comments, fist bumps, and who trains right now with the set they are on. Everything a phone sends is taken apart and built again (`clean…`): what is not on the list never gets in.
-- **Limits** (`MAX` in src/social.js): 100 friends, 10 posts a day, the newest 200 posts and 12 photos per person, a photo of 240,000 letters (about 180 KB). 50 people with 12 photos each are about 140 MB of the 500 MB.
-- **How it stays free**: no line stays open. The app asks every 20 seconds during a workout, every 45 seconds while the hub is open and every 3 minutes otherwise, only while it is on the screen (`beat`). So a message arrives a little later, and with the app closed only when it is opened again.
-- **Reports** come to the control room's Activity and to your phone, with the words and the person; there you can block that person.
+- **Limits** (`MAX` in src/social.js): 100 friends, 10 posts a day, the newest 200 posts and 12 photos per person, a photo of 240,000 letters (about 180 KB), 500 things a day (posts, bumps, comments, messages, requests; taking back, leaving and blocking always work). Of everybody together the newest 1,000 photos stay, at most about 240 MB of the 500 MB; the nightly clean-up takes the oldest.
+- **How it stays free**: no line stays open. The app asks (`beat`) only while it is on the screen: every 30 seconds during a workout, every 45 seconds while the hub is open, every 4 minutes otherwise, less often without friends or without a connection. The numbers come from the server (`EVERY` in src/social.js), so they can be changed without a new version of the app. Each question is one trip to the database and about 10 rows; `test/cost-test.mjs` holds a ceiling for every action. So a message arrives a little later, and with the app closed only when it is opened again.
+- **Reports** come to the control room's Activity and to your phone, with the words and the person. **Look** shows the post (with its photo) or the comment as it is now, and **Remove It** takes it away for everybody. Block the person on their own page. Everything else people post stays closed to you.
 - **The switch** is in the control room (Settings › Social Hub). Off: nobody can open it, what is there stays.
 
 ## Working on it
