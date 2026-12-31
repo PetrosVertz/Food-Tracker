@@ -1344,7 +1344,7 @@ function dragger(el, o){
 // Hold a tab for RAIL_HOLD ms: the tabs shake and the held one is picked up; it follows the finger 1:1 and the others step aside. While they
 // shake any tab can be dragged at once (no hold). A tap anywhere, a page change or leaving the app ends it; that tap does nothing else.
 // Saved in ui.tabs (left → right) as each tab lands. The app opens on the first tab. The selected-tab circle travels with its tab.
-const RAIL_HOLD = 1000;
+const RAIL_HOLD = 2000;
 function railSort(){
   const bar = $('rail'); let on = false, d = null, eat = false, dropAt = 0, first0 = '';
   const kids = () => [...bar.querySelectorAll(':scope>[data-tab]')], T = (x, y, s) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${s ? ` scale(${s})` : ''}`;
