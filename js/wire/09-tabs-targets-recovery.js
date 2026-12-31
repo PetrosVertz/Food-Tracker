@@ -7,6 +7,7 @@ $('rail').addEventListener('click', e => { const b = e.target.closest('[data-tab
   const tab = b.dataset.tab, h = location.hash.slice(1);
   if(tabOf(h) === tab){ if(h !== TAB_ROOT[tab]) go(TAB_ROOT[tab]); else { const pg = document.querySelector('section.page:not(.hide)'); if(pg) pg.scrollTo({ top: 0, behavior: 'smooth' }); } }
   else switchTab(0, tab); });
+railSort();   // hold the bar to move the tabs (ui.js)
 addEventListener('resize', () => markRail(tabOf(location.hash.slice(1))));
 // Refinements: the hub rule (ui.js) — remember the section when the app goes away, back to the hub if it was away too long
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') hubLeave(); else hubReturn(); });

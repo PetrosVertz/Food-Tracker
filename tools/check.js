@@ -822,6 +822,7 @@ const E2E = [
   { f: 'tools/meals-pill-e2e.js', ok: 'Create a Meal pill, grab line, Check My Foods coach face e2e', fail: 'Create a Meal pill e2e', strict: true, t: 120000 },
   { f: 'tools/bento-e2e.js', ok: 'bento homes e2e', fail: 'bento homes e2e', strict: true, t: 240000 },
   { f: 'tools/nav-e2e.js', ok: 'bottom bar e2e', fail: 'bottom bar e2e', strict: false, t: 420000 },   // ~190 s alone; on a GitHub machine with 4 side by side it ran past 240 s (2026-12-16)
+  { f: 'tools/tab-move-e2e.js', ok: 'moving the bottom bar tabs e2e', fail: 'moving the bottom bar tabs e2e', strict: true, t: 180000 },
   { f: 'tools/drop-fd-e2e.js', ok: 'failure drop (FD) + failure prefill e2e', fail: 'failure drop e2e', strict: false, t: 240000 },
   { f: 'tools/caret-e2e.js', ok: 'caret + clear-search e2e', fail: 'caret + clear-search e2e', strict: false, t: 240000 },
   { f: 'tools/logged-edit-e2e.js', ok: 'Logged food edit sheet e2e', fail: 'Logged food edit sheet e2e', strict: false, t: 120000 },

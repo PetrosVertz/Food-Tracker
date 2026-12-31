@@ -2273,7 +2273,7 @@ Object.assign(S, {
   tr_weekT: ['Week Planner', 'Πλάνο Εβδομάδας'], tr_week: ['Your gym days and rest days for the week. Tap a day to change it.', 'Οι μέρες γυμναστηρίου και ξεκούρασης της εβδομάδας. Πάτα μια μέρα για να την αλλάξεις.'],
   tr_coachT: ['My Coach', 'Ο Προπονητής Μου'], tr_coach: ['Your Gym Coach. Ask it anything about training, your body or today.', 'Ο προπονητής σου. Ρώτα ό,τι θες για την προπόνηση, το σώμα σου ή τη σημερινή μέρα.'],
   tr_streakT: ['Your Streak', 'Το Σερί Σου'], tr_streak: ['Grows with every workout. Tap the flame to see how it works.', 'Μεγαλώνει με κάθε προπόνηση. Πάτα τη φλόγα για να δεις πώς λειτουργεί.'],
-  tr_tabsT: ['The Four Tabs', 'Οι Τέσσερις Καρτέλες'], tr_tabs: ['Gym Buddy, My Food Log, Database and Social Hub. Tap to switch.', 'Gym Buddy, My Food Log, Βάση Δεδομένων και Social Hub. Πάτα για να αλλάξεις.'],
+  tr_tabsT: ['The Four Tabs', 'Οι Τέσσερις Καρτέλες'], tr_tabs: ['Gym Buddy, My Food Log, Database and Social Hub. Tap to switch. Hold one to move it.', 'Gym Buddy, My Food Log, Βάση Δεδομένων και Social Hub. Πάτα για αλλαγή. Κράτα μία για να τη μετακινήσεις.'],
   tr_startT: ['Start Workout', 'Έναρξη Προπόνησης'], tr_start: ['Ready? Start a saved workout or an empty one, right from here.', 'Έτοιμος; Ξεκίνα μια αποθηκευμένη ή μια άδεια προπόνηση, από εδώ.'],
   tr_savedT: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], tr_saved: ['Run a workout you saved before, with all its exercises ready.', 'Κάνε μια προπόνηση που αποθήκευσες, με όλες τις ασκήσεις έτοιμες.'],
   tr_emptyT: ['Start Empty Workout', 'Άδεια Προπόνηση'], tr_empty: ['Start with nothing and add exercises as you go.', 'Ξεκίνα από το μηδέν και πρόσθεσε ασκήσεις στην πορεία.'],
@@ -2489,3 +2489,8 @@ Object.assign(S, {
   actSwapPlan: ['Change {n}', 'Αλλαγή στο {n}'], actSwapPlanSub: ['{b} instead of {a}', '{b} αντί για {a}'],
   scRest: ['Reps after a rest: the grey numbers are about {a} reps off (without learning your rests: {b}).', 'Επαναλήψεις μετά το διάλειμμα: τα γκρι νούμερα πέφτουν έξω περίπου {a} επαναλήψεις (χωρίς να μαθαίνουν τα διαλείμματά σου: {b}).'],
   scRestOff: ['Reps after a rest: still learning your rests, the grey numbers stay your best sets.', 'Επαναλήψεις μετά το διάλειμμα: μαθαίνει ακόμα τα διαλείμματά σου, τα γκρι νούμερα μένουν τα καλύτερα σετ σου.'] });
+// Moving the bottom bar's tabs (js/ui.js railSort())
+Object.assign(S, {
+  navEdit: ['Drag to move. Tap anywhere when done.', 'Σύρε για μετακίνηση. Πάτα οπουδήποτε για τέλος.'],
+  navFirst: ['The app now opens on {n}', 'Η εφαρμογή ανοίγει πλέον στο {n}'],
+});
