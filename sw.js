@@ -56,7 +56,8 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/profiler.js',
   'js/away.js', 'js/athlete/usage.js', 'js/streak.js',
   'js/vendor/qrcode.js',
-  'js/gym-share.js', 'js/excustom.js', 'js/expick.js', 'js/excreate.js', 'js/progress.js', 'js/profile.js', 'js/achievements.js', 'js/ach-ui.js', 'js/rank-fx.js', 'js/rank-engine.js', 'js/rank-v04.js', 'js/know.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/scorecard.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/style.js', 'js/athlete/livelearn.js', 'js/athlete/flow.js', 'js/athlete/picture.js', 'js/athlete/exam.js', 'js/athlete/profile-ui.js', 'js/athlete/cycle.js',
+  'js/scan-worker.js', 'js/vendor/zxing-reader.js', 'js/vendor/zxing-reader.wasm',   // the code reader (js/platform/phone.js readCodes): scanning works offline
+  'js/gym-share.js', 'js/scan.js', 'js/excustom.js', 'js/expick.js', 'js/excreate.js', 'js/progress.js', 'js/profile.js', 'js/achievements.js', 'js/ach-ui.js', 'js/rank-fx.js', 'js/rank-engine.js', 'js/rank-v04.js', 'js/know.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/scorecard.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/style.js', 'js/athlete/livelearn.js', 'js/athlete/flow.js', 'js/athlete/picture.js', 'js/athlete/exam.js', 'js/athlete/profile-ui.js', 'js/athlete/cycle.js',
   'js/social.js',
   'js/account.js', 'privacy.html',
   'js/wire/01-core.js',
@@ -93,9 +94,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Only the app's own files in SHELL are cached, and only good answers (200): an error page or a 404 can never replace a working offline copy.
-// LATER: the barcode reader (1 MB, only phones without their own need it): kept the first time it is used, then it works offline too.
-const LATER = ['js/vendor/barcode/ponyfill.js', 'js/vendor/barcode/zxing-exported.js', 'js/vendor/barcode/zxing_reader.wasm'];
-const BASE = new URL('./', self.location).href, SHELL_URLS = new Set([...SHELL, ...LATER].map(p => new URL(p, BASE).href));
+const BASE = new URL('./', self.location).href, SHELL_URLS = new Set(SHELL.map(p => new URL(p, BASE).href));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;

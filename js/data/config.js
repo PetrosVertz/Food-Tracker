@@ -45,7 +45,6 @@ let PC = { mode:'weigh' };
 // ======================= add flow =======================
 let pendingBarcode = null;
 
-let stream = null, scanLoop = null, scanOn = false, torchOn = false;
 
 
 let ING = { cb:null, online:[], onlineQ:'', timer:null };

@@ -123,27 +123,29 @@ function shopAddAll(){
 }
 
 // ---------- barcode scanning into the fridge: first scan asks "More items?", then it keeps scanning quietly ----------
-function shopScanStart(){ SHOP.scan = { cont: false, ask: false, last: null, gate: null }; SHOP.items = []; SHOP.skipped = []; SHOP.busy = false; const fl = $('scanFlash'); fl.classList.remove('show'); fl.innerHTML = ''; scanUI(); }
-// called for every camera frame while scanning for the fridge (hit = a valid barcode or null)
-function shopSeen(hit){
+function shopScanStart(){ SHOP.scan = { cont: false, ask: false, gates: new Map() }; SHOP.items = []; SHOP.skipped = []; SHOP.busy = false; const fl = $('scanFlash'); fl.classList.remove('show'); fl.innerHTML = ''; scanUI(); }
+// called for every camera frame while scanning for the fridge (list = every barcode in view, each already read twice: js/scan.js seen)
+// The same pack counts again only after it left the view for a moment, even with several packs in view.
+const SEEN_GAP = 1800;
+function shopSeen(list){
   const S_ = SHOP.scan; if(!S_) return; const now = Date.now();
-  if(S_.gate && now - S_.gate.seen > 900) S_.gate = null;          // that pack has left the view: the same barcode can count again
-  if(!hit){ S_.last = null; return; }
-  if(S_.gate && hit === S_.gate.code){ S_.gate.seen = now; return; } // still the same pack in front of the camera
-  if(S_.ask) return;                                                 // waiting for More items?
-  if(hit !== S_.last){ S_.last = hit; return; }                      // read twice in a row before it counts
-  S_.last = null; S_.gate = { code: hit, seen: now }; shopAddCode(hit);
+  S_.gates.forEach((at, c) => { if(now - at > SEEN_GAP) S_.gates.delete(c); });
+  for(const c of list){
+    if(S_.gates.has(c)){ S_.gates.set(c, now); continue; }   // still the same pack in front of the camera
+    if(S_.ask) continue;                                      // waiting for More items?
+    S_.gates.set(c, now); shopAddCode(c);
+  }
 }
 function shopAddCode(code){
-  let x = SHOP.items.find(i => i.code === code);
+  let x = SHOP.items.find(i => sameCode(i.code, code));
   if(x){ x.scans++; x.on = true; shopCount(x); } else { x = shopItem({ code, scans: 1 }); SHOP.items.push(x); shopLookup(x); }
   Phone.vibrate(40);
   if(SHOP.scan && !SHOP.scan.cont){ SHOP.scan.ask = true; SHOP.scan.askFor = x; } else scanFlash(x);
   scanUI();
 }
 async function shopLookup(x, noCheck){
-  const f = foods.find(y => y.barcode === x.code); if(f){ shopSetFood(x, f); return; }
-  const local = LABEL_BY_CODE[x.code];
+  const f = foodByCode(x.code); if(f){ shopSetFood(x, f); return; }
+  const local = labelByCode(x.code);
   if(local){
     Object.assign(x, { gid: local.gid, name: L(local), brand: local.brand, unit: local.unit, size: x.size || local.usualPack });
     return;
@@ -180,8 +182,7 @@ function scanMacros(x){
 }
 function scanUI(){
   const S_ = SHOP.scan, n = SHOP.items.reduce((a, x) => a + (x.scans || 1), 0), fr = scanCtx === 'fridge' && S_;   // how many packs went past the camera
-  $('scanBasket').classList.toggle('hide', !fr || !SHOP.items.length); $('scanBasket').textContent = t('scanBasket', { n });
-  $('scanCancel').textContent = fr && SHOP.items.length ? t('scanDone', { n }) : t('close');
+  $('scanCancel').textContent = t('scanDone', { n }); $('scanFt').classList.toggle('hide', !fr || !SHOP.items.length);
   const q = fr && S_.ask; $('scanQ').classList.toggle('hide', !q);
   if(q){ const x = S_.askFor; $('scanQT').innerHTML = `<small>${t('addedOne')}</small><b>${x.look === 'busy' ? AI.dots(t('lookingUp1')) : esc(shopName(x))}</b>${x.look === 'busy' ? '' : scanMacros(x)}`; }
 }
@@ -285,7 +286,8 @@ async function shopPhoto(file){
   SHOP.scan = null; SHOP.items = []; SHOP.skipped = []; SHOP.rcpt = false; SHOP.busy = true; $('shopDone').innerHTML = ''; AI.wait($('shopStatus'), t('shopReading')); open('ovShopRev'); drawShop();
   let lines;
   try{
-    const parts = file.imgs, img = parts || await shrink(file, 3072, .92), d = await gemini(RCPT_PROMPT + (parts && parts.length > 1 ? RCPT_PARTS : ''), img, (i, n) => AI.wait($('shopStatus'), t('shopReading') + (i > 1 ? ' ' + t('tryingModel', { i, n }) : '')), null, { best: true, robot: 'fridge' });
+    const parts = file.imgs, img = parts || await shrink(file, 3072, .92), codes = file.codes || (parts ? [] : await Scan.codesOf(file));   // 0.8.2: barcodes in a groceries photo are read exactly, the AI only says whose they are
+    const d = await gemini(RCPT_PROMPT + (parts && parts.length > 1 ? RCPT_PARTS : '') + (codes.length ? `\nA barcode reader read these exact barcodes in the photo: ${codes.join(', ')}. Put each one in "code" of the item it is printed on; if you can't tell whose it is, leave it out.` : ''), img, (i, n) => AI.wait($('shopStatus'), t('shopReading') + (i > 1 ? ' ' + t('tryingModel', { i, n }) : '')), null, { best: true, robot: 'fridge' });
     if(d && d.kind === 'unreadable'){ SHOP.busy = false; status($('shopStatus'), t('rcptUnreadable'), true);
       drawShop(); if(parts) $('shopDone').innerHTML = `<button class="btn primary" type="button" id="shopRetake">${t('rcptRetake')}</button>`; return; }
     SHOP.rcpt = !!d && d.kind !== 'groceries';

@@ -1336,7 +1336,7 @@ async function logQAnswer(txt, ch, how){
 async function logQPhoto(txt, ch, img, how){
   if(!(await logQAIOk())){ how.path = 'local'; ch.say(AI.hasKey() ? t('fcPhotoOff') : t('aiErrNoKey')); return; }
   ch.status(t('coachStPhoto'));
-  const r = await ch.ask(logQPrompt(txt || '(no words, only the photo)', ch, null, null) + '\n' + FC_PHOTO, img, { task: 'food-coach-photo', deadlineMs: 35000, timeoutMs: 30000 }) || {};
+  const r = await ch.ask(logQPrompt(txt || '(no words, only the photo)', ch, null, null) + '\n' + FC_PHOTO + await Scan.factsOf(img), img, { task: 'food-coach-photo', deadlineMs: 35000, timeoutMs: 30000 }) || {};
   const reply = logQReply(r.reply), parts = String(r.intent || 'log') === 'log' ? logQClean(r.items) : null;
   if(!(parts && parts.length)){ if(reply) ch.say(reply); else logQMiss(ch); return; }
   logQShow(txt, ch, parts, reply || t('logQGot'), null, true);

@@ -420,10 +420,6 @@ $('gTplV').addEventListener('click', e => {
   openTpl(x);
 });
 
-// 0.7.7 gym-qr: Scan a Workout — the camera stops whenever the window closes
-new MutationObserver(() => { if(!$('ovWkScan').classList.contains('open')) stopWkScan(); }).observe($('ovWkScan'), { attributes: true, attributeFilter: ['class'] });
-$('wsPhotoBtn').addEventListener('click', () => $('wsPhoto').click());
-$('wsPhoto').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; wkScanPhoto(f); });
 // 0.7.7 gym-qr: let the screen sleep again when the QR closes (unless a live workout is keeping it on)
 new MutationObserver(() => { if(!$('ovWkQR').classList.contains('open') && !$('ovSession').classList.contains('open')) Phone.keepScreenOn(false); })
   .observe($('ovWkQR'), { attributes: true, attributeFilter: ['class'] });

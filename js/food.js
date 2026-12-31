@@ -400,40 +400,11 @@ function validGTIN(c){
   return (10 - sum % 10) % 10 === check;
 }
 
-async function startScan(ctx){
-  scanCtx = ctx || null; $('cantScan').classList.add('hide'); $('cantScanBtn').classList.remove('open');
-  if(scanCtx === 'fridge') shopScanStart(); else { SHOP.scan = null; scanUI(); }   // 0.7: fridge scanning keeps going and collects a list
-  open('ovScan'); status($('scanStatus'), t('startingCam')); $('manualCode').value = '';
-  $('torchBtn').classList.add('hide'); torchOn = false;
-  if(!Phone.hasCamera()){ status($('scanStatus'), t('camFail'), true); return; }
-  try{
-    const [det, s] = await Promise.all([Phone.barcodeReader(), Phone.camera()]);
-    if(!$('ovScan').classList.contains('open')){ s.getTracks().forEach(tr => tr.stop()); return; }
-    stream = s; const v = $('video'); v.srcObject = s; await v.play().catch(()=>{});
-    const track = s.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
-    try{ if(caps.focusMode && caps.focusMode.includes('continuous')) await track.applyConstraints({ advanced:[{ focusMode:'continuous' }] }); }catch(e){}
-    if(caps.torch) $('torchBtn').classList.remove('hide');
-    status($('scanStatus'), '');
-    scanOn = true; let last = null;
-    const tick = async () => {
-      if(!scanOn) return;
-      try{
-        if(v.readyState >= 2){
-          const res = await det.detect(v);
-          const hit = res.map(r => r.rawValue).find(c => validGTIN(c));
-          if(scanCtx === 'fridge' && SHOP.scan) shopSeen(hit || null);   // fridge: every pack counts, the camera stays on
-          else if(hit){ if(hit === last){ scanOn = false; Phone.vibrate(60); stopScan(); lookup(hit); return; } last = hit; }
-        }
-      }catch(e){}
-      scanLoop = setTimeout(tick, 90);
-    };
-    tick();
-  }catch(e){
-    status($('scanStatus'), e && e.name === 'NotAllowedError' ? t('camBlocked') : location.protocol !== 'https:' ? t('camHttps') : t('camFail'), true);
-  }
-}
-
-function stopScan(){ scanOn = false; clearTimeout(scanLoop); if(stream){ stream.getTracks().forEach(tr => tr.stop()); stream = null; } const v = $('video'); if(v) v.srcObject = null; }
+// the same barcode, however many zeros it starts with (UPC 012345678905 = EAN 0012345678905)
+const codeKey = c => String(c || '').replace(/^0+(?=\d)/, '');
+const sameCode = (a, b) => !!a && !!b && (a === b || (/^\d{8,14}$/.test(a) && /^\d{8,14}$/.test(b) && codeKey(a) === codeKey(b)));
+const foodByCode = c => foods.find(f => f.barcode === c) || foods.find(f => sameCode(f.barcode, c)) || null;
+const labelByCode = c => LABEL_BY_CODE[c] || LABEL_BY_CODE[codeKey(c)] || LABEL_BY_CODE[codeKey(c).padStart(13, '0')] || null;
 
 // Normalize only the units the food form can represent. Keep grams and millilitres separate.
 function labelAmount(value, unit){
@@ -531,39 +502,42 @@ function offToFood(p, code){
   };
 }
 
+// a food found by its code or photo goes where the scan was started from: the day, the fridge, the ingredient being picked, or its own page
+function scanDeliver(f, ctx, note){
+  close('ovScan'); scanCtx = null;
+  if(ctx === 'fridge') openFridgeAdd(f); else if(ctx === 'log') openAmt({ mode: 'log', info: fInfo_(f) }); else if(ctx === 'pick') pickIng(foods_ref(f)); else return false;
+  if(note) toast(t('scanSaved'), undefined, undefined, 'library'); return true;
+}
 async function lookup(code){
-  open('ovScan'); status($('scanStatus'), t('lookingUp', { c: code }));
-  const existing = foods.find(f => f.barcode === code);
-  if(existing){ close('ovScan');
-    if(scanCtx === 'fridge'){ scanCtx = null; openFridgeAdd(existing); return; }
-    if(scanCtx === 'log'){ scanCtx = null; openAmt({ mode: 'log', info: fInfo_(existing) }); return; }
+  open('ovScan'); status($('scanStatus'), t('lookingUp', { c: code })); const run = Scan.run();
+  const existing = foodByCode(code), ctx = scanCtx;
+  if(existing && ctx !== 'supp'){ if(scanDeliver(existing, ctx)) return;
     toast(t('alreadyHave'), undefined, undefined, 'existing'); openForm(barcodePortionsForView(existing), null, 'edit'); return; }
-  const local = LABEL_BY_CODE[code];
-  if(local){
-    close('ovScan');
-    if(scanCtx === 'log'){ scanCtx = null; openAmt({ mode: 'log', info: fInfo_(saveGeneric(local)) }); }
-    else if(scanCtx === 'fridge'){ scanCtx = null; openFridgeAdd(saveGeneric(local)); }
-    else openForm({ ...local, name: L(local), source: 'label' }, local.brand, 'new', { fromScan: true });
+  const local = labelByCode(code);
+  if(local && ctx !== 'supp'){
+    if(ctx) scanDeliver(saveGeneric(local), ctx);
+    else { close('ovScan'); openForm({ ...local, name: L(local), source: 'label' }, local.brand, 'new', { fromScan: true }); }
     return;
   }
   try{
     const r = await fetchT(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`, {}, 9000);
-    const j = await r.json();
-    if(j.status !== 1 || !j.product) return notFound(code, t('notInOFF'));
+    const j = await r.json(); if(run !== Scan.run()) return;   // closed or started again while it was looking
+    if(j.status !== 1 || !j.product) return notFound(code, t(/^2\d{12}$/.test(code) ? 'scShopLabel' : 'notInOFF'));
     const data = offToFood(j.product, code);
+    if(ctx === 'supp') return data.name ? scanSupp({ name: data.name, brand: data.brand }) : notFound(code, t('notInOFF'));
     if(data.protein === null && data.carbs === null && data.fat === null) return notFound(code, t('noMacros'));
     if([data.kcal, data.protein, data.carbs, data.fat].some(v => v == null)){
-      close('ovScan'); openForm(data, 'Open Food Facts', 'new', { fromScan: true }); return;
+      close('ovScan'); openForm(data, 'Open Food Facts', 'new', { fromScan: true, onSaved: scanAfterForm(ctx) }); return;
     }
-    if(scanCtx === 'log'){ scanCtx = null; close('ovScan'); const f = saveOnlineFood({ ...data, source: 'openfoodfacts' }); renderAll(); openAmt({ mode: 'log', info: fInfo_(f) }); toast(t('scanSaved'), undefined, undefined, 'library'); return; }
+    if(ctx === 'log' || ctx === 'pick'){ const f = saveOnlineFood({ ...data, source: 'openfoodfacts' }); renderAll(); scanDeliver(f, ctx, true); return; }
     close('ovScan'); openForm(data, 'Open Food Facts', 'new', { fromScan: true });
-  }catch(e){ notFound(code, t('lookupFail')); }
+  }catch(e){ if(run === Scan.run()) notFound(code, t('lookupFail')); }
 }
+// a scanned food whose values had to be completed by hand still goes where the scan was started from
+const scanAfterForm = ctx => ctx === 'log' || ctx === 'pick' || ctx === 'fridge' ? f => scanDeliver(f, ctx) : null;
 
-function notFound(code, why){
-  close('ovScan'); open('ovAdd'); pendingBarcode = code;
-  status($('addStatus'), t('notFoundMsg', { c: code, why }), true);
-}
+// no product list knows this barcode: the scanner stays open and offers a photo instead; the barcode is kept with whatever you add
+function notFound(code, why){ pendingBarcode = code; Scan.missed(code, t(AI.hasKey() ? 'notFoundMsg' : 'notFoundType', { why })); }
 
 
 // ======================= ingredient search =======================
@@ -574,8 +548,8 @@ function openIngSearch(prefill, cb, opts){
   ING = { cb, online:[], onlineQ:'', timer:null, force: !!opts.force };
   let sb = $('iScanBtn');
   if(!sb){ sb = document.createElement('button'); sb.id = 'iScanBtn'; sb.className = 'btn iscanbtn';
-    $('iSearch').closest('.logfX').before(sb); sb.addEventListener('click', () => { const c = sb.dataset.ctx; close('ovIng'); startScan(c); }); }
-  sb.innerHTML = svgIcon('scan', 18) + `<span>${esc(t('scanTitle'))}</span>`; sb.dataset.ctx = opts.scanBtn || ''; sb.classList.toggle('hide', !opts.scanBtn);
+    $('iSearch').closest('.logfX').before(sb); sb.addEventListener('click', () => { const c = sb.dataset.ctx; if(c === 'pick') return startScan(c); close('ovIng'); startScan(c); }); }
+  sb.innerHTML = svgIcon('scan', 18) + `<span>${esc(t('scanTitle'))}</span>`; sb.dataset.ctx = opts.scanBtn || 'pick';   // 0.8.2: every ingredient search can scan; what you scan is the ingredient
   $('iSearch').value = prefill || ''; status($('iStatus'), ''); $('iSaveMy').checked = true;
   drawIngResults(); open('ovIng'); setTimeout(() => $('iSearch').focus(), 120);
 }
@@ -899,7 +873,7 @@ const foodTitle = n => titleCase(bareName(n));
 const nameTag = (n, state) => { const s = state === 'cooked' || state === 'uncooked' ? state : /,\s*(cooked|μαγειρεμέν)/i.test(n || '') ? 'cooked' : /,\s*(raw|uncooked|ωμ)/i.test(n || '') ? 'uncooked' : ''; return s ? stTag(s) : ''; };
 
 function saveOnlineFood(d){
-  if(d.barcode){ const ex = foods.find(f => f.barcode === d.barcode); if(ex) return ex; }
+  if(d.barcode){ const ex = foodByCode(d.barcode); if(ex) return ex; }
   const now = new Date().toISOString(), g = guessType(d.name + ' ' + (d.hint || ''));
   const f = normFood({ id: uid(), name: d.name, brand: d.brand || '', noBrand: !d.brand, barcode: d.barcode || null, cat: g ? g.cat : 'other', sub: g ? g.sub : 'general', unit: d.unit || 'g', state: d.state || 'ready',
     kcal: d.kcal ?? Math.round(d.protein * 4 + d.carbs * 4 + d.fat * 9), protein: d.protein, carbs: d.carbs, fat: d.fat, fiber: d.fiber ?? null, salt: d.salt ?? null, potassium: d.potassium ?? null,

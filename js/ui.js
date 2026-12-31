@@ -1034,7 +1034,7 @@ function close(id){ AI.noteClose(id); const el = $(id); if(!el) return; const wa
 // glass frame, which glides to the new height; Back slides it out), or, for a separate window (POP_SEPARATE: a question, a scanner, a celebration),
 // the one behind steps back (smaller, darker, round corners) and only one dark layer stays. Pulling the front window down moves the one behind with the finger.
 // Only transform, clip-path and opacity move (css/motion.css kinds 6 and 7).
-const POP_SEPARATE = '#ovAsk,#ovLang,#ovScan,#ovWkScan,#ovAch,#ovAchList,#ovRank,#ovStreak,#ovSummary';
+const POP_SEPARATE = '#ovAsk,#ovLang,#ovScan,#ovAch,#ovAchList,#ovRank,#ovStreak,#ovSummary';
 function popUnder(el){ return [...document.querySelectorAll('.overlay.open.popov')].filter(o => o !== el && o.id !== 'ovLang')
   .sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0] || null; }
 function stackIn(el, under){ if(!under) return;
@@ -1348,11 +1348,11 @@ function dragger(el, o){
 // shake any tab can be dragged at once (no hold). A tap anywhere but on the tabs, a page change or leaving the app
 // ends it; that tap does nothing else. A tap on a tab while they shake does nothing.
 // Saved in ui.tabs (left → right) as each tab lands. The app opens on the first tab. The selected-tab circle travels with its tab.
-const RAIL_HOLD = 2000;
+const RAIL_HOLD = 2000, RAIL_SLOP = 24;   // ms; px the thumb may drift while holding
 function railSort(){
   const bar = $('rail'); let on = false, d = null, eat = false, dropAt = 0, first0 = '';
   const kids = () => [...bar.querySelectorAll(':scope>[data-tab]')], T = (x, y, s) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${s ? ` scale(${s})` : ''}`;
-  const enter = () => { on = true; first0 = TABS[0]; bar.classList.add('edit'); document.body.classList.remove('pillsunk'); toast(t('navEdit'), undefined, undefined, 'info'); };
+  const enter = () => { on = true; unpress(); first0 = TABS[0]; bar.classList.add('edit'); document.body.classList.remove('pillsunk'); toast(t('navEdit'), undefined, undefined, 'info'); };
   const leave = () => { if(!on) return; if(d && d.land) d.land(); on = false; bar.classList.remove('edit');
     if(TABS[0] !== first0) toast(t('navFirst', { n: bar.querySelector(`[data-tab="${TABS[0]}"] .sr`).textContent }), undefined, undefined, 'info'); };
   // put the tabs down in the order they are now: same frame as the redraw, so nothing jumps
@@ -1379,12 +1379,24 @@ function railSort(){
       if(c.knob && c.sel === c.from) fly(c.knob, c.kx, c.ky);
       c.land = () => land(c, ok); fly(c.it, 0, 0).finished.then(c.land, () => {}); } };
   const pick = e => { if(d){ if(!d.land) return null; d.land(); } return e.target.closest('#rail>[data-tab]'); };
-  dragger(bar, { ...o, hold: RAIL_HOLD, slop: 24, item: e => on ? null : pick(e) });
+  dragger(bar, { ...o, hold: RAIL_HOLD, slop: RAIL_SLOP, item: e => on ? null : pick(e) });
   dragger(bar, { ...o, slop: 5, item: e => on ? pick(e) : null });
+  // the held icon grows during the 2 seconds, so you see the press is felt (css .press). The phone's own long press (iPhone: look up, select, drag
+  // a picture) would cancel ours: the bar takes the whole touch for itself, and a short one is passed on as the tap it was.
+  let press = null; const unpress = () => { if(press) press.b.classList.remove('press'); press = null; };
+  bar.addEventListener('pointerdown', e => { unpress(); const b = !on && e.isPrimary && !(e.button > 0) && e.target.closest('[data-tab]'); if(b){ press = { b, x: e.clientX, y: e.clientY }; b.classList.add('press'); } });
+  bar.addEventListener('pointermove', e => { if(press && Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y)) >= RAIL_SLOP) unpress(); });
+  ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, unpress, true));
+  let tap = null;
+  bar.addEventListener('touchstart', e => { const b = e.touches.length === 1 && e.target.closest('[data-tab]'), p = e.touches[0]; tap = null; if(!b || !e.cancelable) return;
+    e.preventDefault(); if(!on) tap = { b, x: p.clientX, y: p.clientY }; }, { passive: false });
+  bar.addEventListener('touchmove', e => { const p = e.touches[0]; if(tap && Math.max(Math.abs(p.clientX - tap.x), Math.abs(p.clientY - tap.y)) >= RAIL_SLOP) tap = null; }, { passive: true });
+  bar.addEventListener('touchcancel', () => { tap = null; });
+  bar.addEventListener('touchend', () => { const c = tap; tap = null; if(c && !on && performance.now() - dropAt > 120) c.b.click(); });
   document.addEventListener('pointerdown', e => { eat = false; if(!on || bar.contains(e.target)) return; eat = true; e.stopPropagation(); leave(); }, true);
   document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#hapL')) return;   // the iPhone's vibration is a click on a hidden switch (Phone.haptic): not a tap
     const swallow = () => { e.stopPropagation(); e.preventDefault(); };
-    if(bar.contains(e.target) && (on ? e.target.closest('[data-tab]') : performance.now() - dropAt < 120)){ swallow(); return; }   // a tab only moves while they shake: a tap on it neither opens it nor ends it (owner)
+    if(bar.contains(e.target) && ((on && e.target.closest('[data-tab]')) || performance.now() - dropAt < 120)){ swallow(); return; }   // a tab only moves while they shake: a tap on it neither opens it nor ends it (owner)
     if(eat || on){ eat = false; swallow(); leave(); } }, true);
   addEventListener('keydown', e => { if(on && e.key === 'Escape') leave(); }); addEventListener('hashchange', leave);
   document.addEventListener('visibilitychange', () => { if(document.hidden) leave(); });

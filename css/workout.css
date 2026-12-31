@@ -759,8 +759,6 @@ body.inses .coachbub{display:none!important}
 .tpdot{width:4px;height:4px;border-radius:50%;background:var(--t-text);opacity:.3;flex:0 0 4px;align-self:center}
 .tpmg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .tpmg i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
-#ovWkScan .wscam .frame{left:22%;right:22%;top:14%;bottom:14%}
-#ovWkScan #wsPhotoBtn{width:100%;margin-top:10px}
 
 /* 0.7.9 streak numbers: slanted athletic numerals (bold italic Inter, tight spacing) on the streak card and the pill */
 .gymstreak b{font-style:italic;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;font-synthesis:none}
