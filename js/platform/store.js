@@ -34,6 +34,7 @@ const Store = (() => {
     coachChat: ['ft.coachchat.v1', 'one', 0],   // Food Coach 2.0: the Food Coach chat kept 7 days (last 200 messages) + answer times (js/food-coach.js); this device only, never in backups
     profiler: ['ft.profiler.v1', 'one', 0],   // beta profiler: opens, saved RECOVERY+ forecasts, caught errors (js/profiler.js); this device only, never in backups
     aiUsage: ['ft.aiusage.v1', 'one', 0],   // Athlete OS step 1: AI request counts, tokens and timings (js/platform/ai-usage.js); this device only, no message text
+    hub: ['ft.hub.v1', 'one', 0],   // Social Hub: friends as last heard, what this phone already showed, posts hidden here (js/social.js); this phone only, never in backups
     copy: ['ft.copy.v1', 'one', 0],   // the online copy: whose it is and how far this phone is (js/platform/online-copy.js); this phone only, never in backups
     settings: ['ft.settings.v1', 'one', 0], ui: ['ft.ui.v1', 'one', 0], models: ['ft.models.v1', 'one', 0], account: ['ft.account.v1', 'one', 0],
   };

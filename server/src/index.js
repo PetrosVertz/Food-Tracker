@@ -8,8 +8,9 @@ import { countTraffic, getSettings, note, usedUp } from './settings.js';
 import { tidy } from './tidy.js';
 import { tell } from './alerts.js';
 import { brake, lineOf, seldom } from './brakes.js';
+import * as hub from './social.js';
 
-const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'GET /v1/me/records', 'POST /v1/auth/signout', 'POST /v1/me/consent', 'POST /v1/me/copy'];   // a blocked person may still take back a yes (not give it), take their data and go
+const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'GET /v1/me/records', 'POST /v1/auth/signout', 'POST /v1/me/consent', 'POST /v1/me/copy', 'POST /v1/hub/leave', 'GET /v1/hub/photo'];   // a blocked person may still take back a yes (not give it), take their data and go
 
 // /v1 stays as it is for good: app-store versions on people's phones keep calling it. A breaking change becomes /v2 next to it.
 async function route(req, env, url, ctx, from) {
@@ -17,7 +18,7 @@ async function route(req, env, url, ctx, from) {
   await brake(env, room ? 'BRAKE_DOOR' : at === 'POST /v1/auth/signin' ? 'BRAKE_SIGNIN' : 'BRAKE_ADDRESS', from);
   if (at === 'GET /v1/health') { await env.DB.prepare('SELECT seq FROM users LIMIT 1').first(); return json({ ok: true }); }
   // what the app needs before anybody is signed in. The first Google id is the website's.
-  if (at === 'GET /v1/config') return json({ google: list(env.GOOGLE_CLIENT_IDS)[0] || null, ai: !!env.ANTHROPIC_API_KEY, copy: (await getSettings(env.DB)).syncOn });
+  if (at === 'GET /v1/config') { const set = await getSettings(env.DB); return json({ google: list(env.GOOGLE_CLIENT_IDS)[0] || null, ai: !!env.ANTHROPIC_API_KEY, copy: set.syncOn, hub: set.hubOn }); }
   if (at === 'POST /v1/auth/signin') return signIn(req, env, ctx);
   if (room) return control(req, env, url);
   const signedIn = {
@@ -30,6 +31,11 @@ async function route(req, env, url, ctx, from) {
     'POST /v1/auth/signout': u => signOut(u, env),
     'POST /v1/sync/push': u => push(req, u, env),
     'GET /v1/sync/pull': u => pull(url, u),
+    'POST /v1/hub/join': u => hub.join(req, u, env), 'POST /v1/hub/leave': u => hub.leave(req, u, env), 'POST /v1/hub/name': u => hub.rename(req, u, env), 'POST /v1/hub/card': u => hub.card(req, u, env),
+    'GET /v1/hub/friends': u => hub.friends(u, env), 'POST /v1/hub/find': u => hub.find(req, u, env), 'POST /v1/hub/ask': u => hub.ask(req, u, env), 'POST /v1/hub/friend': u => hub.friend(req, u, env),
+    'GET /v1/hub/feed': u => hub.feed(url, u, env), 'GET /v1/hub/talk': u => hub.talk(url, u, env), 'GET /v1/hub/photo': u => hub.photo(url, u, env), 'GET /v1/hub/faces': u => hub.faces(url, u, env),
+    'POST /v1/hub/post': u => hub.post(req, u, env), 'POST /v1/hub/unpost': u => hub.unpost(req, u, env), 'POST /v1/hub/bump': u => hub.bump(req, u, env), 'POST /v1/hub/comment': u => hub.comment(req, u, env),
+    'POST /v1/hub/uncomment': u => hub.uncomment(req, u, env), 'POST /v1/hub/report': u => hub.report(req, u, env), 'POST /v1/hub/beat': u => hub.beat(req, u, env), 'POST /v1/hub/ping': u => hub.ping(req, u, env),
     'POST /ai/v1/messages': u => messages(req, u, env, ctx),
     'GET /ai/v1/models': () => models(),
   };
@@ -40,9 +46,9 @@ async function route(req, env, url, ctx, from) {
   return signedIn[at](u);
 }
 
-// which line of the traffic table a request belongs to; made-up addresses, strangers, the health check and the control room itself are not counted
-const areaOf = (path, status) => path.startsWith('/control/') ? (status === 401 ? 'door' : null) : status === 404 || (status === 401 && path !== '/v1/auth/signin') ? null
-  : path.startsWith('/ai/') ? 'ai' : path.startsWith('/v1/sync/') ? 'sync' : path.startsWith('/v1/auth/') ? 'signin' : path.startsWith('/v1/me') ? 'account' : null;
+// which line of the traffic table a request belongs to; made-up addresses, strangers, the health check, the control room itself and the Social Hub's own little question (beat: many a day, and each count is a write) are not counted
+const areaOf = (path, status) => path.startsWith('/control/') ? (status === 401 ? 'door' : null) : status === 404 || (status === 401 && path !== '/v1/auth/signin') || path === '/v1/hub/beat' ? null
+  : path.startsWith('/ai/') ? 'ai' : path.startsWith('/v1/sync/') ? 'sync' : path.startsWith('/v1/hub/') ? 'hub' : path.startsWith('/v1/auth/') ? 'signin' : path.startsWith('/v1/me') ? 'account' : null;
 
 export default {
   async fetch(req, env, ctx) {

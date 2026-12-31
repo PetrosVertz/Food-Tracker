@@ -96,6 +96,11 @@ The app may send `x-app: ios/0.9.1` (or web, android) so the control room can sh
 | `GET /v1/me/data` · `GET /v1/me/records?since=0` | a copy of everything kept about the person · every record of the online copy, page by page; both work for a blocked person too |
 | `GET /v1/me` · `DELETE /v1/me` | account facts, how much of the AI is left, the owner's message · delete the account and everything in it |
 | `POST /ai/v1/messages` · `GET /ai/v1/models` | the AI, in Claude's own format; the key is the person's sign-in token (`x-api-key`). In the app: `settings.aiBase.anthropic` = `<server>/ai` |
+| `POST /v1/hub/join` `{ name, adult, text }` · `leave` · `name` · `card` | join the Social Hub, leave it (deletes everything there), another username, what friends see on the profile |
+| `GET /v1/hub/friends` · `POST /v1/hub/find` · `ask` `{ name, code }` · `friend` `{ id, what }` | friends and requests · find by code · send a request · accept, remove, block, mute |
+| `GET /v1/hub/feed` · `talk` · `photo` · `faces` | posts (10 a page) · comments and bumps of one · its photo · profile pictures |
+| `POST /v1/hub/post` · `unpost` · `bump` · `comment` · `uncomment` · `report` | what they say |
+| `POST /v1/hub/beat` `{ live?, got }` · `ping` `{ id, text }` | "I train right now" and what is new for me · a message to a friend who trains |
 | `/control/api/…` | the control room's data (password) |
 | `POST /v1/sync/push` `{ schema, changes: [{ name, key, at, value }] }` | save changes (`deleted: true` instead of `value` for a delete) |
 | `GET /v1/sync/pull?since=0&schema=2` | → `{ changes, next, more }`; ask again with `since=next` while `more` |
@@ -109,7 +114,7 @@ Two windows or phones can be open at once: only what you really changed is sent,
 
 ## Privacy
 The page for everybody is `privacy.html` (English and Greek). What it promises is what the server does; change both together.
-Kept: a random account id, the provider's id for the person, their name from Google (renewed at each sign-in), a name of your own for them if you type one (never shown to them in the app, but in the copy of their data), when they agreed to the shared AI and to the online copy, the online copy itself (food, workouts, body data; only with their yes), the days they used the app, app version and last use of each signed-in device, your note about them, and AI counts and cost per day, model and helper ("Gym Coach"). Not kept: email, internet address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU.
+Kept: a random account id, the provider's id for the person, their name from Google (renewed at each sign-in), a name of your own for them if you type one (never shown to them in the app, but in the copy of their data), when they agreed to the shared AI and to the online copy, the online copy itself (food, workouts, body data; only with their yes), what they put into the Social Hub (only with their yes), the days they used the app, app version and last use of each signed-in device, your note about them, and AI counts and cost per day, model and helper ("Gym Coach"). Not kept: email, internet address, request logs, and any AI question, answer or photo. AI requests go on to Anthropic to be answered. The database is created in the EU.
 After an account is deleted only a code without a name stays (table `gone`), and only if there was AI use this month (until the month ends) or a decision of yours such as a block or an own limit (12 months). Without it, deleting and signing in again would lift every limit. The list of events keeps the account's random number for 8 days, so that server-undo can delete it again.
 
 ## The rules
@@ -121,6 +126,8 @@ What the law, Google, Apple and Anthropic ask for, and where it is. This is not 
 | A clear yes before health data goes to an AI, and proof of it (GDPR 7 and 9, App Store 5.1.2) | consent window; `users.agreed_at` / `agreed_to`. The text has a number: `AI_TEXT` (js/platform/server.js) = `CONSENT` (src/accounts.js). When the meaning changes, raise both: everybody is asked again |
 | Take the yes back as easily as it was given | Account › Stop Using It, or Take Back My Yes while the phone uses another AI; without a connection it is told later, even after signing out |
 | The same for the online copy, which keeps health data here (GDPR 6, 7, 8, 9, 13) | its own window and its own yes; `users.copy_at` / `copy_to`; 16 or older; Settings › Account › Turn Off deletes it at once |
+| The same for the Social Hub, which shows workouts and photos to friends | its own window and its own yes; `hubs.agreed_at` / `agreed_to`; 16 or older; Settings › Account › Leave The Social Hub deletes it at once |
+| What people write to each other can be reported, people blocked, and somebody acts on it (App Store 1.2, Google Play) | the three dots on every post and profile; the flag on a comment; control room › Activity |
 | Only adults (Anthropic's rules for AI and minors) | the button says 18 or older; not offered when the profile says younger, and an earlier yes ends when that age is filled in |
 | A copy of the data, deletion (GDPR 15, 17, 20, both stores) | Account › Get My Data, Delete Account, also for a blocked person, who can take back the yes too; both also on the person's page in the control room |
 | Not longer than needed (GDPR 5) | `src/tidy.js`, numbers on the Safety page |
@@ -134,6 +141,15 @@ The app's side is `js/platform/online-copy.js` (its first lines explain it), the
 - **Two phones**: the newer change of a record wins; two changed profiles are joined field by field; a delete is a change. A list that broke on a phone comes back from the server and is never taken for a delete.
 - **Joining** a phone that has a history of its own to a copy that has one too: the longer history leads, the other fills in what is missing. What was on the phone is put aside first (Settings › Account › Save That File).
 - **The switch** is in the control room (Settings › Online Copy, or Safety). Off: nothing new is copied, what is here stays.
+
+## The Social Hub
+The app's side is `js/social.js` (its first lines explain it), the server's is `src/social.js`. It comes online with the same nine steps; nothing extra to set up.
+- **Who**: signed-in people of 16 or older who said yes in the app and picked a username. The text has a number: `HUB_TEXT` (js/platform/server.js) = `HUB` (src/social.js). A person is found only with username **and** hidden code (`name#CODE`, or the QR code).
+- **What friends see**: profile (picture, best lifts, ranks, streak, counts), posts, comments, fist bumps, and who trains right now with the set they are on. Everything a phone sends is taken apart and built again (`clean…`): what is not on the list never gets in.
+- **Limits** (`MAX` in src/social.js): 100 friends, 10 posts a day, the newest 200 posts and 12 photos per person, a photo of 240,000 letters (about 180 KB). 50 people with 12 photos each are about 140 MB of the 500 MB.
+- **How it stays free**: no line stays open. The app asks every 20 seconds during a workout, every 45 seconds while the hub is open and every 3 minutes otherwise, only while it is on the screen (`beat`). So a message arrives a little later, and with the app closed only when it is opened again.
+- **Reports** come to the control room's Activity and to your phone, with the words and the person; there you can block that person.
+- **The switch** is in the control room (Settings › Social Hub). Off: nobody can open it, what is there stays.
 
 ## Working on it
 ```bash

@@ -687,7 +687,7 @@ function tickSet(x, s, row, xi, si, fromHold){
     const add = x.uni ? uniPair(failDraft(s) ? s : undefined) : [newSet(failDraft(s) ? 'F' : undefined)]; add.forEach(z => z.auto = true);
     if(atOn(x)) add.forEach(z => { z.r = '1'; z.w = String(r25(+s.w + (exById(x.exId).e === 'dumbbell' ? 2 : 2.5), exById(x.exId).e)); });   // the next single, a step up
     x.sets.push(...add); memTypes(x, add); saveG('act'); }
-  cardGlide(xi, () => { renderSession(); restArrive(); }, si); tickRest(); if(typeof restKick === 'function') restKick(); gcNudgeCheck();   // Gym Coach intelligence: rarely, one quiet hint (a dot on the robot)
+  cardGlide(xi, () => { renderSession(); restArrive(); }, si); tickRest(); if(typeof restKick === 'function') restKick(); gcNudgeCheck(); if(typeof Social !== 'undefined') Social.ticked(x);   // Gym Coach intelligence: rarely, one quiet hint (a dot on the robot)
   if(SSNEXT) setTimeout(() => { const el = document.querySelector(`#sesBody [data-x="${SSNEXT.xi}"] [data-s="${SSNEXT.si}"]`); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
 }
 
@@ -2616,6 +2616,7 @@ function showSummary(ses, fresh){
   SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
+  if(typeof Social !== 'undefined') Social.summary(ses, fresh);
   if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment
   open('ovSummary');
 }

@@ -2,13 +2,14 @@
 import { wipe } from './accounts.js';
 import { countLost } from './ai.js';
 import { dayNo, note } from './settings.js';
+import { tidyHub } from './social.js';
 
 export const KEEP = { counts: 400, traffic: 100, unused: 730, undo: 8 };   // days; unused = an account nobody opened the app with
 
 export async function tidy(env) {
   const db = env.DB, now = Date.now();
   await countLost(env).catch(e => note(env, 'error', 'Unfinished AI questions could not be counted yet: ' + (e && e.message)));   // the clean-up goes on without it
-  await db.batch([
+  await db.batch([...tidyHub(db, now),
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now), db.prepare('DELETE FROM gone WHERE until < ?').bind(now), ...['traffic', 'copy_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.traffic)),
     ...['active_days', 'ai_usage', 'ai_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.counts)),
     db.prepare('DELETE FROM events WHERE at < ?').bind(now - KEEP.counts * 864e5),

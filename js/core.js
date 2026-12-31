@@ -120,7 +120,7 @@ function claudeText(){
 // Owner rule (22 Dec 2026): a title or name that does not fit on its one line never just ends in "…": it scrolls. MQ_TITLES = every one-line title in the app.
 // One that is too long is wrapped here in the shared slow scroll (ui.js mqFit: waits 2 s, scrolls, rests, returns); one that fits is left alone.
 // A new title cut with text-overflow:ellipsis in the css goes in this list (written the same way); tools/check.js fails until it does.
-const MQ_TITLES = '.ipick span,.sitem .t b,.sachrow .sachl,.smhr .smn,.selbtn span,.ldb .ldl,.scanq b,.lqpick span,.calhead h2,.fnt,.fmode,.chead h2,.cdate,.pfrn b' +
+const MQ_TITLES = '.ipick span,.sitem .t b,.sachrow .sachl,.smhr .smn,.selbtn span,.ldb .ldl,.scanq b,.lqpick span,.calhead h2,.fnt,.fmode,.chead h2,.cdate,.pfrn b,.hbp small' +
   ',.pcrow>button b,.sbmrow .sbmn,.lbname>span,.pfrkname,.pfstat>span,.bth>b,.btstat>span,.btname,.btlist span,.fhopen>b,.fhmn,.fhnext,.fhst>span,.fhst>b' +
   ',.fhf em,#dBlocks .gdline .gdlab,#ovLog .lwadded .lchipn b,#ovLog .lwcathd b span,.ccleg span,.ccrank span,.cchb li>span,.sbmstat b,.sbmstat span' +
   ',.sbn b,.snm b,.su-card span,.tr-chip,.gname .gn,.seshead3 h2,.pkbar h2,#ovExPick .pkrtop h2,#ovExCreate .cxtt h2,.pkeq span,.pktm span,.pkseln' +

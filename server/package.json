@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node test/server-test.js && node test/cost-test.mjs && node test/deploy-test.mjs",
+    "test": "node test/server-test.js && node test/social-test.js && node test/cost-test.mjs && node test/deploy-test.mjs",
     "dev": "wrangler d1 migrations apply food-track --local && wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist"
   },

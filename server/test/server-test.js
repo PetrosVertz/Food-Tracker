@@ -45,7 +45,7 @@ async function fakeClaude(req) {
 const post = { got: [], say: 201 };
 const src = f => ({ type: 'ESModule', path: path.join(dir, 'src', f) });
 const engine = (o = {}) => new Miniflare(convertV4MiniflareOptions({
-  modulesRoot: path.join(dir, 'src'), modules: ['index.js', 'http.js', 'accounts.js', 'identity.js', 'sync.js', 'settings.js', 'ai.js', 'control.js', 'tidy.js', 'brakes.js', 'alerts.js'].map(src),
+  modulesRoot: path.join(dir, 'src'), modules: ['index.js', 'http.js', 'accounts.js', 'identity.js', 'sync.js', 'settings.js', 'ai.js', 'control.js', 'tidy.js', 'brakes.js', 'alerts.js', 'social.js'].map(src),
   compatibilityDate: '2026-12-01', d1Databases: ['DB'],
   bindings: { ALLOWED_ORIGINS: 'https://petrosvertz.github.io,capacitor://localhost,https://localhost', GOOGLE_CLIENT_IDS: 'web-id,ios-id', APPLE_CLIENT_IDS: 'app-id', ANTHROPIC_API_KEY: 'sk-real', CONTROL_KEY: 'a-long-control-password' },
   async outboundService(req) {
@@ -352,11 +352,12 @@ try {
   // what the app is told
   await settings({ notice: 'Back at 20:00', noticeEl: 'Επιστροφή στις 20:00' }); const meB = (await call('GET', '/v1/me', { token: B })).data;
   ok('the app gets its limits and the message to everybody', meB.notice.el === 'Επιστροφή στις 20:00' && meB.ai.ready && meB.ai.on && meB.ai.day === 50 && meB.ai.month > 0 && meB.ai.month < 1 && meB.user.name === 'Γιώργος', meB);
-  const cf = await call('GET', '/v1/config', { origin: 'https://petrosvertz.github.io' }); ok('public address: the website\'s Google id, nothing secret', cf.data.google === 'web-id' && cf.data.ai === true && cf.data.copy === true && Object.keys(cf.data).length === 3 && !!cf.headers.get('access-control-allow-origin'), cf.data);
+  const cf = await call('GET', '/v1/config', { origin: 'https://petrosvertz.github.io' }); ok('public address: the website\'s Google id, nothing secret', cf.data.google === 'web-id' && cf.data.ai === true && cf.data.copy === true && cf.data.hub === true && Object.keys(cf.data).length === 4 && !!cf.headers.get('access-control-allow-origin'), cf.data);
   // the demo (public/control/demo.js) must look like the real thing: same fields everywhere
   const { api: fake } = await import('../public/control/demo.js'), shape = x => Array.isArray(x) ? [x.length ? shape(x[0]) : null] : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, shape(x[k])])) : 0;
   const differs = (a, b, at = '') => a === null || b === null ? [] : typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) ? [at] : typeof a !== 'object' ? [] : Array.isArray(a) ? differs(a[0], b[0], at + '[]') : [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap(k => k in a && k in b ? differs(a[k], b[k], at + '.' + k) : [at + '.' + k]);
   const fakeId = (await fake('GET', '/overview?days=30')).users[0].id, pairs = [['/overview?days=30&since=1'], ['/safety'], ['/traffic'], ['/events?kind=person'], ['/users/' + friend, '/users/' + fakeId]];
+  await db.prepare("INSERT INTO hubs (user_id, name, lower, code, agreed_at, agreed_to) VALUES (?, 'F', 'f', 'AAAAA', 1, 1)").bind(friend).run();
   const off = []; for (const [real, made] of pairs) off.push(...differs(shape({ ...(await api('GET', real)).data, rules: 0 }), shape({ ...await fake('GET', made || real), rules: 0 })));
   ok('the demo has the same fields as the real server', off.length === 0, off);
   // nonce

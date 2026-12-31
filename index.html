@@ -44,6 +44,7 @@
 <link rel="stylesheet" href="css/workout.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/achievements.css">
+<link rel="stylesheet" href="css/social.css">
 </head>
 <body>
 
@@ -181,10 +182,12 @@
 <!-- ============ PROFILE (0.7.7) ============ -->
 <section class="page wrap hide" id="pgProfile">
   <header>
-    <div class="left"><h1 data-t="tabProfile"></h1></div>
-    <div class="hbtns"><button class="iconbtn plainic" id="pfGear" type="button" aria-label="Settings" data-ta="settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="left"><button class="stkbub hide" type="button" aria-label="Streak"></button><h1 data-t="tabProfile"></h1></div>
+    <div class="hbtns"><button class="iconbtn plainic hbtro hide" id="hbTrophy" type="button" data-ta="achBtn"></button><button class="iconbtn plainic" id="pfGear" type="button" aria-label="Settings" data-ta="settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <p class="hdate hide" id="hbDate"></p>
   </header>
   <div class="awslot"></div>
+  <div class="pcar hbtabs hide" id="hbTabs"><div class="mpill" role="tablist"><button type="button" role="tab" data-hbtab="feed"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span data-t="hbFeed"></span></button><button type="button" role="tab" data-hbtab="boards"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M8.5 20v-8h7v8M3 20v-5h5.5M15.5 20v-3H21v3"/><path d="M12 4.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2L9.1 6.3l2-.3z"/></svg><span data-t="hbBoards"></span></button><button type="button" role="tab" data-hbtab="me"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/></svg><span data-t="hbProf"></span></button></div></div>
   <div id="pfBody"></div>
 </section>
 
@@ -220,6 +223,67 @@
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="joinT"></h2></div>
   <div class="pop-bd scrl fade"><p id="joinMsg"></p><p class="hint" data-t="joinLater"></p></div>
   <div class="pop-ft actions" id="joinGo"></div>
+</div></div>
+<!-- ============ SOCIAL HUB WITH FRIENDS (js/social.js) ============ -->
+<div class="overlay" id="ovHbOk"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="tabProfile"></h2></div>
+  <div class="pop-bd scrl fade"><p data-t="hbCIntro"></p><ul class="aioklist" id="hbOkList"></ul><div id="hbOkMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-hb="agree" data-t="cpAgree"></button></div>
+</div></div>
+<div class="overlay" id="ovHbName"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbNameT"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" data-t="hbNameS"></p><div class="hbnf"><span class="hbav huge live" id="hbNameFace"></span></div><input id="hbNameIn" class="hbname1" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-ta="hbNameT"><p class="hbsay" id="hbNameSay" aria-live="polite"></p><div class="pfcard hbhid"><b data-t="hbHidT"></b><small data-t="hbHidS"></small></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="hbNameGo" data-hb="namego"></button></div>
+</div></div>
+<div class="overlay" id="ovHbAdd"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbAddT"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" id="hbAddTop"></p><div class="hbmine"><div class="hbqr" id="hbQr"></div><div><small data-t="hbYourCode"></small><b id="hbCode"></b><button type="button" class="btn" data-hb="copy" data-t="hbCopy"></button></div></div><h3 class="pop-dl" data-t="hbWith"></h3><div class="hbin"><input id="hbInName" maxlength="26" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-tp="hbUser" data-ta="hbUser"><i aria-hidden="true">#</i><input id="hbInCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" data-tp="hbCodeL" data-ta="hbCodeL"></div><p class="hint" data-t="hbBothS"></p><button type="button" class="btn hbwide" data-hb="scan" data-t="hbScan"></button><div id="hbAddMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="hbFind" data-hb="find" data-t="hbFind"></button></div>
+</div></div>
+<div class="overlay" id="ovHbAsk"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="hbAskT"></h2></div>
+  <div class="pop-bd scrl fade"><div class="hbask" id="hbAskBody"></div></div>
+  <div class="pop-ft actions"><button class="btn" type="button" id="hbAskNo" data-hb="no" data-t="hbDecline"></button><button class="btn primary" type="button" id="hbAskYes" data-hb="yes"></button></div>
+</div></div>
+<div class="overlay" id="ovHbFriend"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="hbFrT"></h2><button class="hbdotsb pact" type="button" id="hbFrOpt" data-hb="fropt" data-ta="hbOptions"></button></div>
+  <div class="pop-bd scrl fade"><div id="hbFrBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbCmp"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbCompare"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbCmpBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbOne"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbWorkout"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbOneBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbTalk"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbComments"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbTkList"></div></div>
+  <div class="hbquick" id="hbTkQ"></div><div class="pop-ft hbform"><label class="pinp"><input id="hbTkIn" autocomplete="off" enterkeyhint="send" maxlength="300" data-ta="hbComments"></label><button class="btn primary hbgo" type="button" data-hb="comment" id="hbTkGo" data-ta="hbSend"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+</div></div>
+<div class="overlay" id="ovHbBumps"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbBumps"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" id="hbBumpS"></p><div id="hbBumpL"></div></div>
+</div></div>
+<div class="overlay" id="ovHbOpt"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbOptions"></h2></div>
+  <div class="pop-bd scrl fade"><div class="pop-grp" id="hbOptBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbLive"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="hbLvT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbLvMap"></div><div id="hbLvNow"></div><div id="hbLvSent" aria-live="polite"></div></div>
+  <div class="hbquick" id="hbLvQ"></div><div class="pop-ft hbform" id="hbLvForm"><label class="pinp"><input id="hbLvIn" autocomplete="off" enterkeyhint="send" maxlength="120" data-ta="hbMsg"></label><button class="btn primary hbgo" type="button" data-hb="send" id="hbLvGo" data-ta="hbSend"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+</div></div>
+<div class="overlay" id="ovHbPost"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbPostT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbPrev"></div><div class="hbtwo" id="hbShotB"></div><input id="hbCap" maxlength="200" autocomplete="off" enterkeyhint="done" data-tp="hbCapPh" data-ta="hbCapPh"><p class="hbpriv" data-t="hbOnly"></p></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-hb="postgo" data-t="hbPost"></button></div>
+</div></div>
+<div class="overlay" id="ovHbShare"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="pfShare"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" data-t="hbShS"></p><div id="hbShL"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="hbShGo" data-hb="sharego"></button></div>
 </div></div>
 <!-- a message from the app's owner to everybody signed in -->
 <div class="overlay" id="ovNotice"><div class="sheet pop ps">
@@ -940,7 +1004,7 @@
 <!-- ============ SUMMARY ============ -->
 <div class="overlay" id="ovSummary"><div class="sheet pop pt">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="smTitle"></h2></div>
-  <div class="pop-bd scrl fade fit"><div id="smBody"></div><div class="actions"><button class="btn primary" id="smMeal" data-t="postMeal"></button></div></div>
+  <div class="pop-bd scrl fade fit"><div id="smKeep"></div><div id="smBody"></div><div id="smPost"></div><div class="actions"><button class="btn primary" id="smMeal" data-t="postMeal"></button></div></div>
   <div class="pop-ft actions smfoot"><button class="btn" id="smEditB" data-smedit hidden data-t="heEdit"></button><button class="btn fillbtn" id="smDone" data-t="done"></button></div>
 </div></div>
 
@@ -1185,6 +1249,7 @@
 <script src="js/athlete/exam.js"></script>
 <script src="js/athlete/profile-ui.js"></script>
 <script src="js/athlete/cycle.js"></script>
+<script src="js/social.js"></script>
 <script src="js/account.js"></script>
 <script src="js/wire/01-core.js"></script>
 <script src="js/wire/02-food.js"></script>

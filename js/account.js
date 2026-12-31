@@ -50,7 +50,7 @@ const Acc = (() => {
   function draw(){ const el = $('accBody'); if(!el || !Server.on()) return; const a = Server.account(), stays = () => `<p class="hint">${esc(t(OnlineCopy.linked() ? 'accStaysC' : 'accStays'))}</p>`;
     el.innerHTML = !Server.signedIn() ? `<p>${esc(joinSays(Server.offers()))}</p>${gBtn('acc')}${stays()}${policy()}`
       : `<div class="bodybox accwho"><b>${esc(a.name || t('accNoName'))}</b><small>${esc(t('accWith'))}</small></div>`
-        + copyPart() + `<label>${esc(t('provShared'))}</label>${inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>` : offer() + back()}`
+        + copyPart() + Social.settingsPart() + `<label>${esc(t('provShared'))}</label>${inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>` : offer() + back()}`
         + `${stays()}${policy()}<div class="actions"><button type="button" class="btn" data-acc="data">${esc(t('accData'))}</button></div><div class="actions"><button type="button" class="btn" data-acc="out">${esc(t('accOut'))}</button><button type="button" class="btn danger" data-acc="del">${esc(t('accDel'))}</button></div>`; }
 
   // Settings › AI, when Shared AI is the picked provider: no key and no model to fill in
@@ -61,7 +61,7 @@ const Acc = (() => {
       : offer(); }
 
   // everything that may have changed: the rows in Settings, both pages
-  function sync(all){ const on = Server.on(); document.querySelectorAll('[data-server]').forEach(e => e.classList.toggle('hide', !on)); if(!on) return; draw(); if(all || SPROV === 'shared') drawAiProv(SPROV); }   // a key being typed for another provider is left alone
+  function sync(all){ const on = Server.on(); document.querySelectorAll('[data-server]').forEach(e => e.classList.toggle('hide', !on)); if(!on) return; Social.sync(); draw(); if(all || SPROV === 'shared') drawAiProv(SPROV); }   // a key being typed for another provider is left alone
   const update = () => Server.refresh().then(m => { if(m) OnlineCopy.heard(m.copy); sync(); notice(); }).catch(e => { sync(); if(e.code === 'signed_out') toast(e.message, undefined, undefined, 'warning'); });
 
   function consent(){ $('aiOkList').innerHTML = ['shC1', 'shC2', 'shC3', 'shC5', 'shC4'].map(k => `<li>${esc(t(k))}</li>`).join(''); $('aiOkMore').innerHTML = policy(); open('ovAiOk'); }
@@ -99,15 +99,15 @@ const Acc = (() => {
     const was = settings.provider === 'shared' ? Server.account().before : settings.provider; drawAiProv(was || Object.keys(settings.aiKeys || {}).find(k => settings.aiKeys[k]) || 'gemini'); if(!own()) $('ovSAI').querySelector('details.guide').open = true; }); }
 
   // start-up (js/wire/08-settings-boot.js, last)
-  async function boot(){ wire(); Server.heal(); if(Server.on()) Object.assign(S, { needKey: S.needAny, needKeyFirst: S.needAny, aiErrNoKey: S.needAny, aiNeedKey: S.aiNeedAny, aiKeyGo: S.aiSetIt });   // a key is not the only way any more
+  async function boot(){ wire(); Server.heal(); Social.boot(); if(Server.on()) Object.assign(S, { needKey: S.needAny, needKeyFirst: S.needAny, aiErrNoKey: S.needAny, aiNeedKey: S.aiNeedAny, aiKeyGo: S.aiSetIt });   // a key is not the only way any more
     OnlineCopy.hooks({ paint: () => { if($('ovSAcc').classList.contains('open')) draw(); }, gone: () => { sync(); say('cpGone', true); }, done: () => say('cpDone'),
       changed: (names, joined) => { reloadLists(names); if(joined) AchUI.afterImport(); },   // joining may bring a whole history: its achievements in one summary
       quiet: () => !active && !AI.busy() && !typing() && !document.querySelector('.overlay.open:not(#ovSAcc):not(#ovJoin):not(#ovCopyOk):not(#ovAiOk):not(#ovNotice)') });
     sync(); if(!Server.on()) return;
-    try{ const r = await Server.finish(); if(r){ sync(); say('accIn'); const c = mc(), ai = !own() && !Server.young(); if(c) OnlineCopy.heard(c); THEN = true;
+    try{ const r = await Server.finish(); if(r){ sync(); say('accIn'); const c = mc(), ai = !own() && !Server.young(); if(c) OnlineCopy.heard(c); if(r.why === 'hub' && Server.hub.state()){ ui.hubTab = 'feed'; saveUI(); location.hash = '#profile'; setTimeout(Social.start, 350); return; } THEN = true;
       if(copyOffered() && !(ai && r.why === 'ai')) copyAsk(); else if(ai) consent(); else { fillSettings(); open('ovSAcc'); } return; } }
     catch(e){ sync(); toast(e.message, undefined, undefined, 'warning'); return; }
     age(); setTimeout(() => { Server.settle(); if(Server.signedIn()) update().then(() => { age(); askSelf('copyAsk', copyOffered, copyAsk); });
       else Server.config().then(c => { sync(); if(worth(c)) askSelf('joinAsk', () => !Server.signedIn(), join); }, () => {}); }, 4000); }   // well after start-up
-  return { boot, draw, drawShared, sync, update, inUse, age };
+  return { gBtn, policy, boot, draw, drawShared, sync, update, inUse, age };
 })();

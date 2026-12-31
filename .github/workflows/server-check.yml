@@ -2,7 +2,7 @@
 name: server-check
 on:
   pull_request:
-    paths: ['server/**', 'js/platform/**', 'js/account.js', 'js/wire/08-settings-boot.js', 'tools/copy-e2e.js', 'tools/copy-fuzz.js', '.github/workflows/server-*.yml']
+    paths: ['server/**', 'js/platform/**', 'js/account.js', 'js/wire/08-settings-boot.js', 'js/social.js', 'tools/copy-e2e.js', 'tools/copy-fuzz.js', 'tools/social-e2e.js', '.github/workflows/server-*.yml']
 permissions:
   contents: read
 jobs:
@@ -35,3 +35,4 @@ jobs:
       - run: npm ci --prefix server
       - run: npm install --no-save --no-package-lock playwright@1.48.2 && npx playwright install --with-deps chromium
       - run: node tools/copy-e2e.js
+      - run: node tools/social-e2e.js

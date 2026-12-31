@@ -3,6 +3,7 @@
 import { ApiError, json, readJson } from './http.js';
 import { verifyIdToken } from './identity.js';
 import { tell } from './alerts.js';
+import { hubData, hubState } from './social.js';
 import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, readAll } from './settings.js';
 
 const LIFE = 180 * 864e5;   // a device that is used stays signed in; one unused for 180 days is signed out
@@ -80,10 +81,11 @@ export async function requireUser(req, env, ctx, evenBlocked, also) {
 }
 
 /** what the app's Account page shows: who, how much of the AI is left, and the owner's message to everybody */
-export const meAlso = (db, session) => db.prepare(`SELECT micros FROM ai_month WHERE month = ?1 AND user_id = ${whoIs(2)}`).bind(monthOf(), session);
+export const meAlso = (db, session) => db.prepare(`SELECT (SELECT micros FROM ai_month WHERE month = ?1 AND user_id = s.user_id) AS micros, h.name, h.code, h.agreed_at, h.agreed_to
+  FROM sessions s LEFT JOIN hubs h ON h.user_id = s.user_id WHERE s.token_hash = ?2`).bind(monthOf(), session);
 export async function me(user, env) {
-  const set = user.set, lim = limitsOf(user, set), micros = user.also.length ? user.also[0].micros : 0;
-  return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, copy: { open: set.syncOn, since: copySince(user), seq: user.seq },
+  const set = user.set, lim = limitsOf(user, set), found = user.also[0] || { agreed_to: null }, micros = found.micros || 0;
+  return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, copy: { open: set.syncOn, since: copySince(user), seq: user.seq }, hub: hubState(found.agreed_to === null ? null : found, set),
     ai: { ready: !!env.ANTHROPIC_API_KEY && aiIsOn(set), on: lim.on, waiting: !!user.waiting, agreed: user.agreed_to === CONSENT, today: user.ai_used_day === dayNo() ? user.ai_used : 0, day: lim.day, month: lim.month > 0 ? Math.min(1, micros / lim.month) : 1 },
     notice: set.notice || set.noticeEl ? { en: set.notice || set.noticeEl, el: set.noticeEl || set.notice } : null });
 }
@@ -141,6 +143,7 @@ export async function mine(user, env) {
       days: use.map(u => ({ day: day(u.day), model: u.model, helper: u.job, requests: u.requests, failed: u.failed, stoppedByALimit: u.refused, tokensIn: u.tok_in, tokensOut: u.tok_out, dollars: dollars(u.micros) })) },
     devices: devices.map(d => ({ app: d.app, signedIn: time(d.created_at), lastUsed: time(d.used_at), signedInUntil: time(d.expires_at) })), daysYouUsedTheApp: days.map(d => day(d.day)),
     history: events.map(e => ({ at: time(e.at), what: e.text, ...(e.undo ? (u => ({ before: u.was, after: u.now }))(JSON.parse(e.undo)) : {}) })), onlineCopy: { agreed: time(user.copy_at), agreedToText: user.copy_to, records: records[0].n },
+    socialHub: await hubData(db, id),
   }, null, 2));
 }
 
@@ -152,8 +155,8 @@ export async function deleteAccount(user, env) {
 
 // a fingerprint of the sign-in: enough to know somebody who comes back, not who they are
 const printOf = (provider, subject) => hash('gone:' + provider + ':' + subject);
-/** the tables with something about one person */
-export const OWNED = ['records', 'sessions', 'identities', 'active_days', 'ai_usage', 'ai_month', 'events'];
+/** the tables with something about one person. The Social Hub's other tables empty themselves together with "hubs" (migrations/0002_social.sql) */
+export const OWNED = ['hubs', 'records', 'sessions', 'identities', 'active_days', 'ai_usage', 'ai_month', 'events'];
 /** Removes an account. If it was limited or used the AI this month, only that stays, under a fingerprint: deleting must not be a way around a limit. */
 export async function wipe(id, env) {
   const db = env.DB, month = monthOf(), next = new Date(); next.setUTCMonth(next.getUTCMonth() + 1, 1); next.setUTCHours(0, 0, 0, 0);
