@@ -2024,8 +2024,10 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 .clist{gap:22px}
 .cmsg.bot{flex-direction:column;align-items:stretch;gap:6px}
 .cmsg.bot+.cmsg.bot{margin-top:-10px}   /* back-to-back Coach messages stay together */
-.clbl{display:flex;align-items:center;gap:6px;color:var(--t-muted);font-size:12px;font-weight:var(--w-med);letter-spacing:.08em;text-transform:uppercase;line-height:1}
-.clbl .cav{flex:0 0 auto;width:auto;opacity:.9}
+/* his face, the name as a title, a faint AI Assistant under it */
+.clbl{display:flex;align-items:center;gap:var(--s2);line-height:1.2}
+.clbl .cav{flex:0 0 auto;width:auto}
+.cname b,.cname small{display:block} .cname b{color:var(--t-text);font-size:18px;font-weight:var(--w-bold)} .cname small{color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-reg)}
 .cmsg.bot .ctext{flex:none;padding-top:0;font-size:16px;line-height:1.5;white-space:normal}
 .cmsg.bot .ctext.cwork{font-size:var(--fs-label)}
 .ctext p{margin:0} .ctext p+p,.ctext p+ul,.ctext p+ol,.ctext ul+p,.ctext ol+p{margin-top:.65em}

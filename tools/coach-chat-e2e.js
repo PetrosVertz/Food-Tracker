@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Coach chat (owner spec, 1 Dec 2026) in the real app (Playwright, AI answers faked). Run: node tools/coach-chat-e2e.js
-// One Coach ("My Coach"), the date as the title, the calendar of chats (dots, dimmed days, read-only old day, Back to Today), the COACH label
+// One Coach ("My Coach"), the date as the title, the calendar of chats (dots, dimmed days, read-only old day, Back to Today), the name line (his face, Coach, AI Assistant)
 // on the first of back-to-back replies, formatted replies (bullets, bold) that come in word by word, up to 4 coloured keywords (tap → a question
 // bubble + answer in the chat, cached: no second AI call), quick-reply chips, long-press copy, Retry after a failed answer, keyword contrast in Light.
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -59,12 +59,12 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   ok(pin.d >= 0 && pin.d < 40, `your question glides to the top and stays there while the answer is written under it (${pin.d}px from the top)`);
   const r = await page.evaluate(() => { const ms = [...document.querySelectorAll('#coachList .cmsg.bot')].filter(m => m.querySelector('.ctext[data-mk]')), last = ms[ms.length - 1], e = last.querySelector('.ctext');
     const kws = [...e.querySelectorAll('.ckw')];
-    return { lbl: last.querySelector('.clbl') ? last.querySelector('.clbl').textContent : null, lblCase: last.querySelector('.clbl') && getComputedStyle(last.querySelector('.clbl')).textTransform,
+    return { lbl: last.querySelector('.clbl') ? [...last.querySelectorAll('.cname > *')].map(e => [e.textContent, parseFloat(getComputedStyle(e).fontSize), +getComputedStyle(e).fontWeight]) : null, txt: parseFloat(getComputedStyle(last.querySelector('.ctext')).fontSize),
       face: !!(last.querySelector('.clbl .robot')), li: e.querySelectorAll('ul li').length, b: e.querySelectorAll('b').length,
       kws: kws.map(k => [k.textContent, k.className, k.tagName, k.getAttribute('aria-label') || '']), fs: getComputedStyle(e).fontSize, lh: getComputedStyle(e).lineHeight,
       kwStyle: (kw0 => kw0 ? (s => ({ fs: s.fontSize, fw: s.fontWeight, td: s.textDecorationLine, bg: s.backgroundColor, bd: s.borderTopWidth }))(getComputedStyle(kw0)) : null)(kws.find(k => !k.closest('.ctext>p:first-child:not(:only-child)')) || kws[0]),   // owner 9 Dec 2026: a keyword in the bold first line (the takeaway) is bold with it
       me: (s => ({ mw: s.maxWidth, br: s.borderBottomRightRadius, bl: s.borderBottomLeftRadius, sh: s.boxShadow }))(getComputedStyle(document.querySelector('#coachList .cmsg.me .cme'))) }; });
-  ok(r.lbl === 'Coach' && r.lblCase === 'uppercase' && r.face, 'the reply has the faint COACH label with his face');
+  ok(!!r.lbl && r.lbl.length === 2 && r.lbl[0][0] === 'Coach' && r.lbl[0][1] > r.txt && r.lbl[0][2] >= 700 && r.lbl[1][0] === 'AI Assistant' && r.lbl[1][1] < r.txt && r.lbl[1][2] <= 400 && r.face, `the reply has his face, the title Coach (bigger and bolder than the text) and a small AI Assistant under it (${JSON.stringify(r.lbl)})`);
   ok(r.li === 3 && r.b === 1, `bullets and bold are drawn (${r.li} bullets, ${r.b} bold)`);
   ok(r.kws.length === 4 && r.kws[0][0] === 'calorie deficit' && /kw-nut/.test(r.kws[0][1]) && r.kws.every(k => k[2] === 'BUTTON' && /tap/.test(k[3])), `4 coloured keywords at most, first ones only, tappable for screen readers (${r.kws.map(k => k[0]).join(', ')})`);
   ok(r.kwStyle && r.kwStyle.fs === r.fs && r.kwStyle.fw === '500' && r.kwStyle.td === 'none' && r.kwStyle.bd === '0px' && /0\)$|transparent/.test(r.kwStyle.bg), 'keywords: same size as the text, weight 500, colour only');
@@ -82,7 +82,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   const n2 = await page.evaluate(() => [...document.querySelectorAll('#coachList .ctext[data-mk]')].filter(e => /less energy than you burn/.test(e.textContent)).length);
   ok(k1 === 1 && kwCalls === 1 && n2 === 2, `the second tap answers from the cache, no AI call (${kwCalls} keyword call(s), ${n2} answers)`);
   const lbls = await page.evaluate(() => { const ms = [...document.querySelectorAll('#coachList .cmsg')]; let run = 0, bad = 0; ms.forEach(m => { if(m.classList.contains('bot')){ run++; if(run > 1 && m.querySelector('.clbl')) bad++; if(run === 1 && !m.querySelector('.clbl') && !m.classList.contains('cnote')) bad++; } else run = 0; }); return bad; });
-  ok(lbls === 0, 'the COACH label shows only on the first of back-to-back Coach messages');
+  ok(lbls === 0, 'the name line shows only on the first of back-to-back Coach messages');
 
   // ---- long-press to copy ----
   const box = await page.evaluate(() => { const r = [...document.querySelectorAll('#coachList .cmsg.me .cme')].pop().getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });

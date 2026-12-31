@@ -1659,7 +1659,7 @@ Object.assign(S, {   // Coaches 2.0 (owner, 2026-12-01): the soreness slider car
   soreLo: ['Fresh', 'Φρέσκος'], soreHi: ['Wrecked', 'Διαλυμένος'],
 });
 Object.assign(S, {   // Coach chat spec (owner, 1 Dec 2026): one Coach, dated chats, keywords, quick replies, retry, copy
-  coachMy: ['My Coach', 'Ο Coach μου'], coachLbl: ['Coach', 'Coach'],
+  coachMy: ['My Coach', 'Ο Coach μου'], coachLbl: ['Coach', 'Coach'], coachLblSub: ['AI Assistant', 'Βοηθός AI'],
   coachFood: ['Coach · Food', 'Coach · Διατροφή'], coachGym: ['Coach · Gym', 'Coach · Γυμναστήριο'],
   coachDateA: ['Chat of {d}. Open the calendar of chats', 'Συζήτηση της {d}. Άνοιγμα ημερολογίου συζητήσεων'],
   coachBackToday: ['Back to Today', 'Πίσω στο Σήμερα'], coachOldEmpty: ['Nothing was said that day.', 'Δεν ειπώθηκε τίποτα εκείνη τη μέρα.'],
