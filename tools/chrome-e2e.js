@@ -67,7 +67,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await reach(p, 'pgFoods', '#list>*:last-child', 'Food Library list');
     await go(p, '#gym'); await p.click('#ghLib'); await sleep(900); const g0 = await top(p, '#gTabs'); await scrollPg(p, 'pgGym', 400);
     const g1 = await top(p, '#gTabs'), gh = await top(p, '#pgGym>header'); ok(g0.t === g1.t && gh.t === 0, `Gym Workouts section: carousel ${g1.t} (was ${g0.t}), title ${gh.t}`);
-    await go(p, '#profile'); await sleep(500); await scrollPg(p, 'pgProfile', 400); const pc = await p.evaluate(() => { const pg = document.getElementById('pgProfile'); return { st: pg.scrollTop, h: Math.round(pg.querySelector('header').getBoundingClientRect().top) }; });
+    await p.evaluate(() => { ui.hubTab = 'me'; }); await go(p, '#profile'); await sleep(500); await scrollPg(p, 'pgProfile', 400); const pc = await p.evaluate(() => { const pg = document.getElementById('pgProfile'); return { st: pg.scrollTop, h: Math.round(pg.querySelector('header').getBoundingClientRect().top) }; });
     ok(pc.st > 0 && pc.h === 0, `Profile: title fixed (${pc.h}) at scroll ${pc.st}`);
     await go(p, '#settings'); await sleep(500); await scrollPg(p, 'pgSettings', 400); const sc2 = await p.evaluate(() => { const pg = document.getElementById('pgSettings'); return { st: pg.scrollTop, h: Math.round(pg.querySelector('header').getBoundingClientRect().top) }; });
     ok(sc2.h === 0, `Settings: title fixed (${sc2.h}) at scroll ${sc2.st}`);

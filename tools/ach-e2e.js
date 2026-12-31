@@ -49,9 +49,9 @@ const set = (w, r, at) => ({ type: 'N', w: String(w), r: String(r), done: true, 
   ok(again === 0 && before === await p.evaluate(() => JSON.stringify(profile.ach.got)), 'running it again (duplicate save / import / repaint) adds nothing and changes nothing');
   // 2. the Hub
   await p.evaluate(() => { closeAll && closeAll(); }).catch(() => {}); await p.evaluate(() => { ['ovSummary', 'ovAch'].forEach(i => close(i)); location.hash = '#profile'; }); await sleep(700);
-  const hub = await p.evaluate(() => { const a = document.getElementById('pfAch'), s = document.getElementById('pfShare'); return a && s && { same: a.parentElement === s.parentElement, ra: a.getBoundingClientRect().top, rs: s.getBoundingClientRect().top, txt: a.innerText.replace(/\s+/g, ' ') }; });
-  ok(hub && hub.same && Math.abs(hub.ra - hub.rs) < 2 && hub.txt === 'Achievements', 'Social Hub: Achievements (full name, no count) sits beside Share a Workout');
-  await p.click('#pfAch'); await sleep(400);
+  const hub = await p.evaluate(() => { const a = document.getElementById('hbTrophy'), g = document.getElementById('pfGear').getBoundingClientRect(), r = a.getBoundingClientRect(); return { w: r.width, dy: Math.abs(r.top + r.height / 2 - g.top - g.height / 2), left: r.right <= g.left + 1, txt: a.getAttribute('aria-label') }; });
+  ok(hub.w >= 40 && hub.dy < 2 && hub.left && hub.txt === 'Achievements', 'Social Hub: the trophy at the top right, beside Settings, opens Achievements ' + JSON.stringify(hub));
+  await p.click('#hbTrophy'); await sleep(400);
   const col = await p.evaluate(() => { const c = [...document.querySelectorAll('#achListBody .achrow')], hid = c.filter(x => x.classList.contains('hid'));
     return { total: c.length, hid: hid.length, hidText: hid.map(x => x.querySelector('b').innerText.trim()).join(''), hidAria: hid.every(x => x.getAttribute('aria-label') === 'Hidden achievement'), hidTitle: hid.some(x => x.hasAttribute('title') || x.querySelector('[title]')), earned: c.filter(x => x.classList.contains('earned')).length, tot: document.querySelector('.achcount').innerText }; });
   ok(col.total === 44 && col.hid === 13 && col.earned === 1, `collection: 44 rows, 13 hidden, 1 earned (${col.total}/${col.hid}/${col.earned})`);
@@ -89,7 +89,7 @@ const set = (w, r, at) => ({ type: 'N', w: String(w), r: String(r), done: true, 
     return { id: 'r' + k, date: day(n), start: new Date(t0).toISOString(), end: new Date(t0 + 36e5).toISOString(), name: 'W', mins: 60, vol: 4000 + k * 10, prs: k % 6 === 0 ? [{ kind: 'w', exId: 'bench', w: 62, r: 8 }, { kind: 'v', exId: 'squat' }] : [],
       exercises: exs.map(([exId, w, r], j) => ({ exId, sets: [set(w, r, t0 + 1e4 + j * 1e5), set(w, r, t0 + 2e4 + j * 1e5)] })) }; });
   p = await open({ sessions: rich, profile: { ach: { v: 1, got: {}, seen: 0 }, orm: [{ id: 'o1', exId: 'bench', w: 100, date: day(-40) }, { id: 'o2', exId: 'squat', w: 130, date: day(-40) }, { id: 'o3', exId: 'deadlift', w: 150, date: day(-40) }] } });
-  await p.evaluate(() => { location.hash = '#profile'; }); await sleep(900);
+  await p.evaluate(() => { ui.hubTab = 'me'; saveUI(); location.hash = '#profile'; }); await sleep(900);
   const sv = await p.evaluate(() => ({ eligible: STATS.filter(x => !STAT_HUB_HIDE.has(x.id)).length, hidden: [...STAT_HUB_HIDE], grid: document.querySelectorAll('#pfBody .pfstatgrid .pfstat').length,
     all: statAllList().map(x => x.id), big3: (statAllList().find(x => x.id === 'big3') || {}).r, titles: ['bestDay', 'couch'].map(id => t('stt_' + id)) }));
   ok(sv.eligible === 37 && sv.hidden.length === 1 && sv.hidden[0] === 'ratio', `Stats: 37 eligible cards, the body-weight ratio stays hidden (${sv.eligible})`);

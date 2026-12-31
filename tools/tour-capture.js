@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // App tour pictures + outline data (Dec 2026). Run after a screen the tour shows changes: node tools/tour-capture.js
-// Opens the real app (its clock fixed to Sunday 20 Dec 2026) with the shared pretend athlete (tools/fixtures/athlete.js), walks to each of the 17 tour screens in English and Greek,
+// Opens the real app (its clock fixed to Sunday 20 Dec 2026) with the shared pretend athlete (tools/fixtures/athlete.js), walks to each of the 19 tour screens in English and Greek,
 // saves a picture of each (img/tour/<lang>/NN.jpg) and measures every part the tour outlines from the page itself (its box and corner
 // roundness, 3 px outside the part), so the outlines always sit on the real parts. Writes js/data/tour.js (TOUR_SHOTS). The words live in
 // strings.js (tr_<key>T title, tr_<key> text, trS_<screen> name); the order of screens and parts lives here.
@@ -25,8 +25,10 @@ const SCREENS = [
   { n: 'log', nav: TODAY, via: '#ovAdv .pbk', stops: [['logged', { sel: '#dLog', r: 16 }], ['logfood', { sel: '#fab', shape: 'p' }, 'trN_logf']] },
   { n: 'logf', nav: [...TODAY, '#fab'], via: '#fab', stops: [['search', { sel: '.logfX', shape: 'p', leftOf: '#lScanIn' }], ['scan', { sel: '#lScanIn', shape: 'c' }], ['browse', { sel: '#lResults', cut: [150, 'above:.logfX'], pad: 4, r: 20 }]] },
   { n: 'db', nav: ['#rail button[data-tab=food]'], stops: [['foods', '#fhFoods'], ['supps', '#fhSupps'], ['profile', '#fhProf']] },
-  { n: 'hub', nav: HUB, via: '#rail button >> nth=3', stops: [['share', '#pfShare'], ['ach', '#pfAch'], ['myrank', '.pfcard']] },
-  { n: 'hub', nav: [...HUB, 'scroll'], via: 'scroll', stops: [['lb', '#lbCar'], ['join', '#lbList'], ['stats', { union: ['statsHead', '.pfstatgrid'], pad: 6, r: 22, cut: [0, 758] }], ['pin', 'statsBtn']] },
+  { n: 'hub', nav: HUB, via: '#rail button >> nth=3', stops: [['feed', '.hbnone'], ['ach', { sel: '#hbTrophy', shape: 'c' }]] },
+  { n: 'hub', nav: [...HUB, '[data-hbtab=boards]'], via: '[data-hbtab=boards]', stops: [['lb', '#lbCar'], ['join', '#lbList']] },
+  { n: 'hub', nav: [...HUB, '[data-hbtab=me]'], via: '[data-hbtab=me]', stops: [['share', '#pfShare'], ['myrank', '.pfpr']] },
+  { n: 'hub', nav: [...HUB, '[data-hbtab=me]', 'scroll'], via: 'scroll', stops: [['stats', { union: ['statsHead', '.pfstatgrid'], pad: 6, r: 22, cut: [0, 758] }], ['pin', 'statsBtn']] },
   { n: 'set', nav: [...HUB, '#pfGear'], via: '#pfGear', stops: [['backup', '#sBackupNow'], ['body', { text: 'stBody' }], ['foodp', { text: 'stFoodPrefs' }]] }];
 
 function serve(){ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };

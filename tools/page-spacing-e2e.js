@@ -25,7 +25,7 @@ const PAGES = ['#gym-prog', '#gym-rec', '#gym-week', '#gym-lib', '#foods', '#sup
   page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(h => { Object.defineProperty(navigator, 'standalone', { get: () => true }); Object.defineProperty(screen, 'height', { get: () => h }); }, H);
   await page.goto(`http://localhost:${port}/`);
-  await page.evaluate(l => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));
+  await page.evaluate(l => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, hubTab: 'me', lang: 'en', lastBackup: new Date().toISOString() }));
     localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.gym.sessions', JSON.stringify(l)); }, L);
   await page.goto(`http://localhost:${port}/?r=1`); await page.waitForTimeout(700);
   await page.setViewportSize({ width: W, height: H });   // the real screen; the app still sizes itself from the short reported height + screen.height
