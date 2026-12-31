@@ -112,10 +112,10 @@ const skip = async (p, ms = 650) => { await p.click('[data-sunav="skip"]'); awai
     await p.waitForTimeout(1500); must(await p.textContent('.tr-title') === 'Saved Workouts', 'tour: after the press the Start Workout screen shows');
     await p.click('.tr-zr', { position: { x: 200, y: 60 } }); await p.waitForTimeout(500); must(await p.textContent('.tr-chip') === 'Live Workout', 'tour: tapping the right side jumps to the next screen');
     await p.click('.tr-zl', { position: { x: 20, y: 60 } }); await p.waitForTimeout(500); must(await p.textContent('.tr-chip') === 'Start Workout', 'tour: tapping the left side goes back one screen');
-    await p.evaluate(() => { for(let i = 0; i < 13; i++) document.querySelector('.tr-zr').click(); }); await p.waitForTimeout(1300);
+    await p.evaluate(() => { for(let i = 0; i < 15; i++) document.querySelector('.tr-zr').click(); }); await p.waitForTimeout(1300);
     must(await p.textContent('.tr-chip') === 'Social Hub', 'tour: right taps reach the Social Hub');
     let scr = false; for(let i = 0; i < 12 && !scr; i++){ await p.click('.tr-next'); for(let j = 0; j < 6 && !scr; j++){ await p.waitForTimeout(60); scr = await p.evaluate(() => !!document.querySelector('.tr-shots img.tr-scroll,.tr-shots img.tr-nomove')); } }
-    await p.waitForTimeout(1400); must(scr && await p.textContent('.tr-title') === 'Leaderboards', 'tour: the lower Social Hub comes in as a page scroll, not a swipe');
+    await p.waitForTimeout(1400); must(scr && await p.textContent('.tr-title') === 'Stats', 'tour: the lower Social Hub comes in as a page scroll, not a swipe');
     await p.evaluate(() => { for(let i = 0; i < 9; i++) document.querySelector('.tr-zr').click(); }); await p.waitForTimeout(400);
     await p.evaluate(() => { document.querySelector('.tr-zr').click(); }); await p.waitForTimeout(600);
     must(await p.isVisible('.su-done'), 'tour: past the last screen it ends on Opening Gym Buddy');
