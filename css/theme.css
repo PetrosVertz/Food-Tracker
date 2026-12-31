@@ -2983,6 +2983,9 @@ body:has(#ovTour.open) .toast{visibility:hidden!important}
 html.bgfx{--tileA:48%}
 html.bgfx section.page :is(.bt,.macrocard,.spbox,.card,.pfcard,.pfstat,.daycard,.remind,.sbmpick,.rxins,.rxslp,.rxwk,.rxbody2,.apro,.thklist li:not(.thkfixli),.prow,.ssearch,.catfold){background-color:color-mix(in srgb,var(--t-card) var(--tileA),transparent)}
 html.bgfx section.page :is(.macrocard,.card,.daycard,.remind,.catfold):not(.sugg){background-color:color-mix(in srgb,var(--t-card) var(--tileA),transparent)!important}   /* their base rule is !important */
+/* small coloured text on a see-through tile: a little deeper (light) or paler (dark), so it still reads at 4.5:1 over the strongest spot of every texture; bars and rings keep their colour */
+html.bgfx section.page{--mtp:#6ab2f2;--mtc:var(--t-c);--mtf:#f29280} html.bgfx[data-theme="light"] section.page{--mtp:#255a91;--mtc:#755200;--mtf:#923f2e;--t-gold-ink:#735300}
+html.bgfx section.page :is(.m.p b,.mxl.mx-p,:is(.lm,.esub,.ls) .p){color:var(--mtp)} html.bgfx section.page :is(.m.c b,.mxl.mx-c,:is(.lm,.esub,.ls) .c){color:var(--mtc)} html.bgfx section.page :is(.m.f b,.mxl.mx-f,:is(.lm,.esub,.ls) .f){color:var(--mtf)}
 html.bgfx section.page .sbmcard{background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--t-accent) 7%,transparent),transparent 60%),color-mix(in srgb,var(--t-card) var(--tileA),transparent)}
 
 /* My Food Log top (owner 31 Dec 2026): the date with its arrows sits in the title row, beside the flame */
