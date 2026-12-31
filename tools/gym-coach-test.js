@@ -326,6 +326,10 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const c = boot({ sessions: S }), p = c.GymIntel.progression('bench', '6-10');
   check(p.act === 'comeback' && p.w < 70 && p.w >= 52.5 && p.strength === 'tentative', 'long break (31 days, usually every 3, nothing else trained): rebuild below the old weight (the app comeback steps)');
   check(c.GymIntel.evidence('bench').onBreak && c.GymIntel.evidence('bench').level !== 'solid', 'long break: evidence downgraded');
+  const c4 = boot({ sessions: [...S, ses(3, [['squat', [[100, 8]]]]), ses(1, [['squat', [[100, 8]]]])] }), p4 = c4.GymIntel.progression('bench', '6-10');
+  check(p4.act === 'comeback' && p4.p === 90, 'the same break in one exercise while other lifts went on: 90 %');
+  c4.comeback = { at: new Date().toISOString(), base: .8, gap: 31, own: 1 }; const p5 = c4.GymIntel.progression('bench', '6-10');
+  check(p5.act !== 'comeback' && p5.w >= 70, 'they chose their normal weights (comeback.own): no lighter suggestion after this break');
   const S3 = [60, 46, 32, 18].map(d => ses(d, [['bench', [[70, 8], [70, 8]]]]));   // trains bench every 2 weeks: 18 days is normal for them
   const p3 = boot({ sessions: S3 }).GymIntel.progression('bench', '6-10');
   check(p3.act !== 'comeback', 'no rigid threshold: someone who benches every two weeks is not "on a break" after 18 days');

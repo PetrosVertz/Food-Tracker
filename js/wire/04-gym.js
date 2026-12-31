@@ -179,6 +179,10 @@ $('sesBody').addEventListener('click', e => {
   if(e.target.closest('[data-xrm]')){ active.exercises.splice(xi, 1); if(REST && REST.xi === xi) REST = null; saveG('act'); renderSession(); return; }
 });
 
+// the comeback note (top of the live workout and of Gym Buddy) → its window: Use My Normal / Keep It Lighter
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cbopen],[data-cbown],[data-cbkeep]'); if(!el) return; Phone.haptic(); if(el.dataset.cbopen !== undefined) return openComeback();
+  close('ovCb'); if(el.dataset.cbkeep !== undefined){ if(active){ active.cbSeen = 1; saveG('act'); renderSession(); } return; }
+  const u = cbOwn(); if(u) toast(t('cbOwnDone'), t('undo'), u, 'strength'); });
 $('sesSupps').addEventListener('click', e => {
   const b = e.target.closest('[data-ssup]'); if(!b) return; const k = todayKey(); suppLog[k] = suppLog[k] || {};
   if(suppLog[k][b.dataset.ssup]) delete suppLog[k][b.dataset.ssup]; else suppLog[k][b.dataset.ssup] = true; Store.save('suppLog', suppLog); renderSession(); renderSupps();
@@ -269,6 +273,7 @@ async function finishWorkout(auto){
   const skips = [...new Set(active.exercises.filter(x => x.skipped && !x.sets.some(s => s.done)).map(x => x.exId))];   // 0.7.11 #3
   const ses = { ...active, end: end.toISOString(), mins, kcal, vol, ...(skips.length ? { skips } : {}), exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length).map(x => { if(!('attNo' in x)) return x; const c = { ...x }; delete c.attNo; return c; }) };   // attNo: live only   // dx / dm / dmo: draft-only markers, never saved with the workout
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
+  delete ses.cbSeen; ses.exercises.forEach(x => { delete x.cbn; });
   delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.restT; delete ses.pg; delete ses.pgTop; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
   if(typeof WorkoutLog !== 'undefined') WorkoutLog.finish(active, ses, auto); delete ses.tl;   // the recording: a small summary (ses.rec) with the workout, the full timeline in the large store
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };
@@ -278,7 +283,7 @@ async function finishWorkout(auto){
   const rk = RankFx.afterWorkout(ses, rkBefore);   // ranks that changed in this workout (rank-fx.js)
   // Refinements #8: the rank ups are saved with the workout, so reopening it shows them in Workout Done without replaying the screens
   const ups = RankFx.upList(ses, rk), downs = rk.filter(c => c.kind === 'down'); if(ups.length){ ses.rankUps = ups; saveG('ses'); }
-  if(comeback && comebackFactor() >= 1){ comeback = null; saveG('cb'); }
+  if(comeback && comebackFactor() >= 1 && (!comeback.own || Date.now() - new Date(comeback.at) > 21 * 864e5)){ comeback = null; saveG('cb'); }
   active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null;
   if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent)
   $('restBar').classList.add('hide');
