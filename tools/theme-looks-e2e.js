@@ -24,7 +24,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     await page.goto(URL0 + '#today', { waitUntil: 'load' }); await page.waitForTimeout(700);
     return { page, ctx }; };
   // the pre-paint list in index.html must name exactly the fixed looks of THEMES, with the same Dark / Light
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), m = html.match(/fx = (\{[^}]*\})\[th\.preset\]/);
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), m = html.match(/fx = (\{[^}]*\})\[ps\]/);
   const pre = m ? Function('return ' + m[1])() : {};
   const { page: p0, ctx: c0 } = await open({ mode: 'dark', preset: 'lime' });
   const looks = await p0.evaluate(() => THEMES.filter(x => x[7]).map(x => ({ id: x[0], look: x[7], key: x[8], bg: x[9] })));
@@ -35,7 +35,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     return { cls: b && b.className, n: s.length, op: cs ? +cs.opacity : 1, dur: s.length ? Math.min(...s.map(e => parseFloat(getComputedStyle(e).animationDuration))) : 0,
       look: document.documentElement.getAttribute('data-look'), bodyBg: getComputedStyle(document.body).backgroundColor }; });
   ok(g.cls === 'bgicons' && g.n >= 12 && g.op <= .15, `normal theme: ${g.n} faint icons (opacity ${g.op})`);
-  ok(g.dur >= 60, `icons drift slowly (shortest cycle ${g.dur}s)`);
+  ok(g.dur >= 25 && g.dur <= 60, `icons float up in 25-60 s (shortest cycle ${g.dur}s)`);
   ok(!g.look && g.bodyBg === 'rgba(0, 0, 0, 0)', 'no data-look; the page lets the layer show');
   await p0.evaluate(() => { document.querySelector('section.page:not(.hide)').classList.add('pgnew'); });
   ok(await p0.evaluate(() => getComputedStyle(document.querySelector('.pgnew')).backgroundColor === 'rgba(0, 0, 0, 0)'), 'a page sliding in stays see-through over the layer');
@@ -64,7 +64,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
         meta: document.querySelector('meta[name="theme-color"]').content, name: document.getElementById('sThemeVal') ? (drawTheme(), document.getElementById('sThemeVal').textContent) : '',
         hdr: (() => { const h = document.querySelector('section.page:not(.hide)>header'); return h ? { bg: getComputedStyle(h).backgroundColor, b: h.getBoundingClientRect().bottom } : null; })() }; });
     ok(r.dt === l.look && r.dl === l.id, `${l.id}: fixed ${l.look}`);
-    ok(r.cls === 'bglook' && r.kids.join() === 'bgh h1,bgh h2,bgh h3,bgtex', `${l.id}: haze + texture, no icons`);
+    ok(r.cls === 'bglook' && r.kids.join() === 'bgh h1,bgh h2,bgh h3,bgtex,bgwave', `${l.id}: haze + texture + wave, no icons`);
     ok(r.min >= 4.5, `${l.id}: text, secondary text and accent ≥ 4.5:1 (lowest ${r.min.toFixed(2)})`);
     ok(r.meta === l.bg, `${l.id}: phone status bar tint ${r.meta}`);
     // the title band: same colour just outside and just inside the page margin (no box edge)
@@ -77,7 +77,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
   }
   // hub homes: the title veil covers no more than the old solid band (8 px under the title row), so the first tiles stay visible; pages with tab pills:
   // the page spacing rule (docs/architecture/page-spacing.md, frosted glass 17 Dec): the glass reaches 10 px past the pills, then a 10 px soft edge = 20 px
-  for(const [id, hash] of [['kyoto', 'gym'], ['kyoto', 'food'], ['persimmon', 'gym'], ['mint', 'food'], ['kyoto', 'foods']]){ const { page, ctx } = await open({ mode: 'dark', preset: id });
+  for(const [id, hash] of [['kyoto', 'gym'], ['kyoto', 'food'], ['moon', 'gym'], ['mint', 'food'], ['kyoto', 'foods']]){ const { page, ctx } = await open({ mode: 'dark', preset: id });
     await page.evaluate(x => { location.hash = x; }, hash); await page.waitForTimeout(800);
     const v = await page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), h = pg.querySelector(':scope>header'), car = pg.querySelector(':scope>.pcar:not(.hide)');
       const hb = h.getBoundingClientRect().bottom, pre = getComputedStyle(h, '::before'), veilB = hb - parseFloat(pre.bottom);
@@ -87,16 +87,17 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(v.veilB <= v.hb + 8.5 && (v.car == null || Math.abs(v.pv - (v.car + 20)) <= 1.5), `${id} ${hash}: title veil ends ${Math.round(v.veilB - v.hb)} px under the title${v.car != null ? `, pills veil ${Math.round(v.pv - v.car)} px under the pills` : ''}`);
     await ctx.close(); }
   // pages with the sticky tab pills: no band edge under them either
-  for(const id of ['kyoto', 'persimmon']){ const { page, ctx } = await open({ mode: 'dark', preset: id });
+  for(const id of ['kyoto', 'moon']){ const { page, ctx } = await open({ mode: 'dark', preset: id });
     await page.evaluate(() => { location.hash = 'foods'; }); await page.waitForTimeout(800);
     const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 260 } });
     const jump = await page.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
       const x = cv.getContext('2d'); x.drawImage(im, 0, 0); let worst = 0, prev = null; for(let y = 4; y < 256; y += 2){ const c = [...x.getImageData(3, y, 1, 1).data].slice(0, 3); if(prev) worst = Math.max(worst, ...c.map((v, i) => Math.abs(v - prev[i]))); prev = c; } return worst; }, shot.toString('base64'));
     ok(jump <= 8, `${id}: Foods title + tab pills blend into the background (largest step ${jump})`); await ctx.close(); }
   // reload keeps the look before any script runs
-  { const { page, ctx } = await open({ mode: 'dark', preset: 'persimmon' });
+  { const { page, ctx } = await open({ mode: 'dark', preset: 'persimmon' });   // taken out on 31 Dec 2026: shows its closest look, the saved value is left alone
+    ok(await page.evaluate(() => themeNow().p[0] === 'dunes' && ui.theme.preset === 'persimmon' && THEMES.every(x => !THEME_GONE[x[0]]) && Object.values(THEME_GONE).every(v => THEMES.some(x => x[0] === v && x[7]))), 'a removed look shows its closest look, saved value untouched');
     await ctx.addInitScript(() => { document.addEventListener('readystatechange', () => { if(document.readyState === 'interactive') window.__pre = document.documentElement.getAttribute('data-look') + '/' + document.documentElement.getAttribute('data-theme'); }); });
-    await page.reload({ waitUntil: 'load' }); ok(await page.evaluate(() => window.__pre) === 'persimmon/light', 'reload: Persimmon Haze applied before first paint'); await ctx.close(); }
+    await page.reload({ waitUntil: 'load' }); ok(await page.evaluate(() => window.__pre) === 'dunes/light', 'reload: a removed look (Persimmon Haze) shows Sand Dunes before first paint'); await ctx.close(); }
   { const { page, ctx } = await open({ mode: 'dark', preset: 'mint' }, { reduce: true });
     ok(await page.evaluate(() => [...document.querySelectorAll('#bgfx > *')].every(e => getComputedStyle(e).animationName === 'none')), 'Reduce Motion: the icons stay still'); await ctx.close(); }
   { const { page, ctx } = await open({ mode: 'dark', preset: 'nope' });
@@ -104,6 +105,34 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
   { const { page, ctx } = await open({ mode: 'dark', preset: 'aurora' }, { lang: 'el' });
     const n = await page.evaluate(() => { drawTheme(); return [[...document.querySelectorAll('#thLooks button')].map(b => b.textContent), S.thAurora[1], document.getElementById('sThemeVal').textContent]; });
     ok(n[0].includes(n[1]) && n[2] === n[1], `Greek names (${n[1]})`); await ctx.close(); }
+  // moving textures (owner 31 Dec 2026): running on every look, transform only, loops without a jump (whole tiles), never fully gone, still under Reduce Motion
+  for(const l of looks){ const { page, ctx } = await open({ preset: l.id });
+    // the pattern is really painted: a drawing in it loads
+    ok(await page.evaluate(() => { const u = [...getComputedStyle(document.querySelector('#bgfx .bgtex b')).backgroundImage.matchAll(/url\("(.*?)"\)/g)].map(m => m[1]), any = getComputedStyle(document.querySelector('#bgfx .bgtex b')).backgroundImage !== 'none';
+      return any && Promise.all(u.map(s => new Promise(f => { const i = new Image(); i.onload = () => f(i.width > 0); i.onerror = () => f(false); i.src = s; }))).then(x => x.every(Boolean)); }), `${l.id}: the texture's drawing loads (nothing broken or empty)`);
+    const r = await page.evaluate(() => { const an = document.getAnimations().filter(a => a.effect.target && a.effect.target.closest && a.effect.target.closest('#bgfx')), cs = getComputedStyle(document.documentElement), n = k => parseFloat(cs.getPropertyValue(k)) || 0;
+      const b = document.querySelector('#bgfx .bgtex b'), m = getComputedStyle(document.querySelector('#bgfx .bgtex')).maskImage, [w, h] = getComputedStyle(b).backgroundSize.split(' ').map(parseFloat);
+      return { n: an.filter(a => a.playState === 'running').length, props: [...new Set(an.flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k))))].filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).join(),
+        jump: n('--lk-dx') % w || n('--lk-dy') % h, op: +getComputedStyle(b).opacity, gone: /rgba\(0, 0, 0, 0\)|transparent/.test(m) }; });
+    ok(r.n >= 1 && r.props === 'transform' && !r.jump && r.op >= .06 && !r.gone, `${l.id}: the texture moves (${r.n} running, ${r.props}), no jump, always there (opacity ${r.op})`); await ctx.close(); }
+  { const { page, ctx } = await open({ preset: 'lowtide' }, { reduce: true });
+    ok(await page.evaluate(() => [...document.querySelectorAll('#bgfx, #bgfx *')].every(e => getComputedStyle(e).animationName === 'none')), 'Reduce Motion: the textures stay still'); await ctx.close(); }
+  // the small coloured protein / carbs / fat text on those tiles: its deeper (light) / paler (dark) colour is in use on every look and reads at 4.5:1 on the tile over the page colour
+  for(const th of [{ mode: 'dark', preset: 'lime' }, { mode: 'light', preset: 'lime' }, ...looks.map(l => ({ preset: l.id }))]){ const { page, ctx } = await open(th);
+    const r = await page.evaluate(() => { const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), px = (...cs) => { cs.forEach(c => { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); }); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, pg = document.getElementById('pgToday'), box = document.createElement('div');
+      box.innerHTML = ['p', 'c', 'f'].map(k => `<span class="m ${k}"><b>1</b></span><span class="lm"><b class="${k}">1</b></span><span class="eatrow"><span class="esub"><b class="${k}">1</b></span></span>`).join(''); /* totals, logged foods, meal rows */ pg.append(box);
+      const bg = lum(px('#fff', getComputedStyle(document.documentElement).getPropertyValue('--t-bg').trim(), getComputedStyle(pg.querySelector('.macrocard')).backgroundColor)), v = [...box.querySelectorAll('b')].map(b => { const x = lum(px(getComputedStyle(b).color)); return (Math.max(x, bg) + .05) / (Math.min(x, bg) + .05); }); box.remove(); return Math.min(...v); });
+    ok(r >= 5, `${th.mode || th.preset}: protein, carbs and fat text on a see-through tile ${r.toFixed(1)}:1 (5 leaves room for the texture)`); await ctx.close(); }
+  // see-through page tiles (owner 31 Dec 2026): over the layer 48 %, Background Icons Off = solid; My Food Log: the date is in the title row, clear of the flame
+  for(const [icons, want] of [['on', .48], ['off', 1]]){ const { page, ctx } = await open({ mode: 'dark', preset: 'lime', icons }, { lang: 'el' });
+    const r = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#pgToday .macrocard')).backgroundColor, m = c.match(/\/ ([\d.]+)\)/), R = q => document.querySelector(q).getBoundingClientRect(), h = R('#pgToday>header'), d = R('#pgToday .daynav'), f = R('#pgToday .stkbub'), l = document.getElementById('dLabel');
+      return { a: m ? +m[1] : 1, inRow: d.top >= h.top && d.bottom <= h.bottom, clear: f.right <= d.left, fits: l.scrollWidth <= l.clientWidth, name: document.querySelector('#pgToday h1').textContent }; });
+    ok(Math.abs(r.a - want) < .02, `Background Icons ${icons}: page tiles ${Math.round(r.a * 100)} % solid`);
+    ok(r.inRow && r.clear && r.fits && r.name, 'My Food Log: the date with arrows is in the title row, clear of the flame; the page name stays for screen readers'); 
+    await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => { const l = document.getElementById('dLabel'); return document.querySelector('#pgToday .stkbub').getBoundingClientRect().right <= document.querySelector('#pgToday .daynav').getBoundingClientRect().left && l.scrollWidth <= l.clientWidth; }), 'My Food Log on a 320 px phone: the date still fits beside the flame');
+    ok(await page.evaluate(() => { const v = Streak.view; Streak.view = () => Object.assign(v(), { total: 365 }); drawStkBubs(); const l = document.getElementById('dLabel'), r = document.querySelector('#pgToday .stkbub').getBoundingClientRect().right <= document.querySelector('#pgToday .daynav').getBoundingClientRect().left && l.scrollWidth <= l.clientWidth; Streak.view = v; return r; }), 'the same with a streak of 365'); await ctx.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
