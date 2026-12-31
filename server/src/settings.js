@@ -13,6 +13,7 @@ export const DEFAULTS = {
   saverAt: 80,                   // from this % of the month's budget on, everybody gets the fast one (0 = never)
   notice: '', noticeEl: '',      // a message shown once to everybody in the app: English, Greek
   syncOn: true,                  // the online copy of food and workouts (src/sync.js); each person says yes to it for themselves
+  hubOn: true,                   // the Social Hub: friends, posts, comments (src/social.js); each person says yes to it for themselves
   syncDay: 30000,                // ...and how many changes a day everybody together may copy: each costs the database 2 of its 100,000 free writes, so 40,000 stay for sign-in and the AI
 };
 export const aiIsOn = set => set.aiOn && Date.now() >= set.pausedUntil;

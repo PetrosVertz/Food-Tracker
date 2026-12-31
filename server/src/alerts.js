@@ -12,6 +12,7 @@ const SAY = {
   near: ['Most of the AI Budget Is Used', '80% of this month is gone.', 'ai', 24],
   month: ["This Month's AI Budget Is Used Up", 'Nobody gets AI answers until the 1st, or until you raise it.', 'ai', 12],
   day: ["Today's AI Budget Is Used Up", 'AI answers come back with the new day, or when you raise it.', 'ai', 12],
+  report: ['Somebody Reported Something', 'A post or a comment in the Social Hub. Activity says which.', 'activity/person', 1],
   key: ['The Shared AI Has Stopped', 'Claude does not accept the key, or its credit is used up.', 'activity/ai', 12],
   used: ['The Server Stops for Today', "Today's free amount is used up. It goes on by itself with the new day.", 'server', 12],
   error: ['The Server Has a Problem', 'The list says what went wrong.', 'activity/error', 6],
