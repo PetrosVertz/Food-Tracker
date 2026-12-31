@@ -37,7 +37,7 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tireX', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'sugReps', 'restNow', 'restReps', 'setDrafts', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tireX', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'CB_PTS', 'cbBase', 'suggestFor', 'sugReps', 'restNow', 'restReps', 'setDrafts', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'exMine', 'exRest', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
@@ -326,6 +326,10 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const c = boot({ sessions: S }), p = c.GymIntel.progression('bench', '6-10');
   check(p.act === 'comeback' && p.w < 70 && p.w >= 52.5 && p.strength === 'tentative', 'long break (31 days, usually every 3, nothing else trained): rebuild below the old weight (the app comeback steps)');
   check(c.GymIntel.evidence('bench').onBreak && c.GymIntel.evidence('bench').level !== 'solid', 'long break: evidence downgraded');
+  const c4 = boot({ sessions: [...S, ses(3, [['squat', [[100, 8]]]]), ses(1, [['squat', [[100, 8]]]])] }), p4 = c4.GymIntel.progression('bench', '6-10');
+  check(p4.act === 'comeback' && p4.p === 90, 'the same break in one exercise while other lifts went on: 90 %');
+  c4.comeback = { at: new Date().toISOString(), base: .8, gap: 31, own: 1 }; const p5 = c4.GymIntel.progression('bench', '6-10');
+  check(p5.act !== 'comeback' && p5.w >= 70, 'they chose their normal weights (comeback.own): no lighter suggestion after this break');
   const S3 = [60, 46, 32, 18].map(d => ses(d, [['bench', [[70, 8], [70, 8]]]]));   // trains bench every 2 weeks: 18 days is normal for them
   const p3 = boot({ sessions: S3 }).GymIntel.progression('bench', '6-10');
   check(p3.act !== 'comeback', 'no rigid threshold: someone who benches every two weeks is not "on a break" after 18 days');
