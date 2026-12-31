@@ -132,12 +132,14 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(r.inRow && r.clear && r.fits && r.name, 'My Food Log: the date with arrows is in the title row, centred; the page name stays for screen readers'); 
     await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(200);
     ok(await page.evaluate(() => { const l = document.getElementById('dLabel'); const d = document.querySelector('#pgToday .daynav').getBoundingClientRect(); return Math.abs(d.left + d.right - innerWidth) < 3 && l.scrollWidth <= l.clientWidth; }), 'My Food Log on a 320 px phone: the date still fits, centred');
-    // the date is written in full: every day of a year must fit, English and Greek, on every phone width
-    for(const w of [320, 360, 390, 430]){ await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(100);
-      const bad = await page.evaluate(() => { const l = document.getElementById('dLabel'), keep = l.textContent, out = [];
-        for(const loc of ['en-GB', 'el-GR']){ document.documentElement.lang = loc.slice(0, 2); for(let i = 0; i < 365; i++){ l.textContent = new Date(2026, 0, 1 + i, 12).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }); if(l.scrollWidth > l.clientWidth) out.push(l.textContent); } }
-        l.textContent = keep; document.documentElement.lang = 'el'; return out; });
-      ok(!bad.length, `My Food Log at ${w} px: every full date of the year fits` + (bad.length ? `, not ${bad.length}: ${bad[0]}` : '')); }
+    // the date is written in full: the 8 widest dates of the year in each language must fit on every phone width, also with a wider font than this machine's (the app uses the phone's own font)
+    if(icons === 'on') for(const w of [320, 360, 390, 430]){ await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(100);
+      const bad = await page.evaluate(() => { const l = document.getElementById('dLabel'), keep = l.textContent, out = [], cv = document.createElement('canvas').getContext('2d'); cv.font = '700 20px ' + getComputedStyle(l).fontFamily;
+        for(const loc of ['en-GB', 'el-GR']){ document.documentElement.lang = loc.slice(0, 2);
+          const all = [...Array(365)].map((_, i) => new Date(2026, 0, 1 + i, 12).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })).sort((a, b) => cv.measureText(b).width - cv.measureText(a).width).slice(0, 8);
+          for(const wide of ['', '.12em']) for(const d of all){ l.style.letterSpacing = wide; l.textContent = d; fitDay(); if(l.scrollWidth > l.clientWidth || parseFloat(getComputedStyle(l).fontSize) < 12) out.push(d + (wide && ' (wide font)')); } }
+        l.style.letterSpacing = ''; l.textContent = keep; document.documentElement.lang = 'el'; fitDay(); return out; });
+      ok(!bad.length, `My Food Log at ${w} px: the widest full dates fit, English and Greek, also in a wider font` + (bad.length ? `, not ${bad.length}: ${bad[0]}` : '')); }
     await ctx.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
