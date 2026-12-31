@@ -175,6 +175,15 @@ html.pwa .rail{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(24px,calc(env
 .pback{display:inline-flex;align-items:center;gap:2px;background:none!important;border:0!important;box-shadow:none!important;padding:var(--s2) 0;margin:0 0 var(--s3) -6px;
   color:var(--t-text)!important;font-size:var(--fs-body);font-weight:var(--w-med);cursor:pointer}
 @media (prefers-reduced-motion: reduce){ .mpill>.knob,.seg>.knob,.rail>.knob{transition:none!important} }
+/* moving the tabs (ui.js railSort()): the icons shake like iPhone apps, the others step aside with the circle's own glide */
+.rail{touch-action:none}
+.rail.edit>button{transition:transform .34s cubic-bezier(.45,0,.2,1),color .34s}
+.rail.edit>button.lift{z-index:3;transition:none}
+.rail.edit>button .ri{animation:railshake .26s ease-in-out infinite alternate}
+.rail.edit>button:nth-of-type(even) .ri{animation-duration:.3s;animation-direction:alternate-reverse}
+.rail.edit>button.lift .ri{animation:none}
+@keyframes railshake{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@media (prefers-reduced-motion: reduce){ .rail.edit>button .ri{animation:none;outline:1.5px dashed currentColor;outline-offset:5px;border-radius:50%} .rail.edit>button{transition:none} }
 .iconbtn.plainic{width:44px;height:44px;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:none!important;border:0!important;box-shadow:none!important;color:var(--t-text);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .daynav .backarrow{margin:0;color:var(--t-muted)!important}
 
@@ -362,7 +371,6 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 #dBlocks .rmhint{display:block;font-size:var(--fs-label);color:var(--t-muted)}
 #dBlocks .gymdaybtns{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;gap:6px}
 #dBlocks .gymdaybtns .skipbtn{margin:0}
-#dBlocks .gymdayic{flex:0 0 auto;display:inline-flex;color:var(--t-accent-ink,var(--t-accent))}
 #dBlocks .rmrec{position:relative;z-index:2}
 .remtime{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;cursor:pointer;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none}
 /* Refinements: Week Planner times are text; the phone's own time wheel (.remtime) lies invisible on top */
@@ -1503,15 +1511,13 @@ section.page.bentopg>header.longtitle .left h1{font-size:22px!important}
 section.page>header .hdate{position:absolute!important;left:0;right:0;top:calc(var(--hpad) + 42px);margin:0;text-align:center;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);pointer-events:none;white-space:nowrap}
 .scanpill{display:inline-flex;align-items:center;gap:6px;height:36px;width:60px;padding:0;justify-content:center;flex:0 0 60px;border-radius:var(--r-pill);background:var(--t-card)!important;border:1px solid var(--t-glass-edge)!important;color:var(--t-text);font-family:var(--font);font-size:var(--fs-body);font-weight:var(--w-bold);cursor:pointer;align-self:center}
 .scanpill svg{color:var(--t-accent-ink,var(--t-accent))}
-/* My Food Log: the title keeps clear of the streak and the Scan pill (shrinks in Greek) */
-#pgToday>header .left h1,#pgFoods>header .left h1{padding:0 72px!important}
+/* Database: the title keeps clear of the streak (shrinks in Greek). My Food Log shows the date instead of a title (end of this file) */
+#pgFoods>header .left h1{padding:0 72px!important}
 /* the long Greek titles fit beside the streak without sliding */
 #pgFoods.bentopg>header .left h1:lang(el){font-size:22px!important}
-#pgToday>header .left h1:lang(el){font-size:20px!important}
-@media (max-width:385px){#pgToday>header .left h1:lang(el){font-size:18px!important}}
-@media (max-width:340px){#pgFoods.bentopg>header .left h1:lang(el),#pgToday>header .left h1,#pgFoods>header .left h1{font-size:18px!important}#pgToday>header .left h1{padding:0 4px 0 64px!important}}   /* smallest phones: nothing on the right of My Food Log, so its long Greek title takes that room */
+@media (max-width:340px){#pgFoods.bentopg>header .left h1:lang(el),#pgFoods>header .left h1{font-size:18px!important}}
 section.page>header .hbtns{align-items:center}
-/* the streak, top left of My Food Log, Database and Gym Buddy: a plain icon + number, no pill (owner 17 + 22 Dec); a tap opens the streak window */
+/* the streak, top left of Database and Gym Buddy: a plain icon + number, no pill (owner 17 + 22 Dec); a tap opens the streak window */
 .stkbub{position:relative;z-index:1;display:inline-flex;align-items:center;gap:3px;height:44px;min-width:44px;padding:0;flex:0 0 auto;background:none;border:0;color:var(--t-text);cursor:pointer}
 .stkbub .stkbi{display:flex;color:var(--t-accent-ink,var(--t-accent))}
 .stkbub b{font-weight:800;font-style:italic}   /* its size: .flnum in css/workout.css */
@@ -1534,10 +1540,9 @@ body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 110
 #pgToday .macrocard{padding:var(--s3) var(--s4)!important;margin-top:2px}   /* 12 px under the Gym Day pill, with the gap above it */
 #pgToday .mrow.hero{margin-top:var(--s2)}
 #pgToday .advwrap{margin-top:var(--s2);padding-top:var(--s1)}
-/* the gym-day card: one slim pill (44 px) as wide as its content, centred (owner 22 Dec): icon + Gym Day / Rest Day, then Skip and Workout */
-#dBlocks .remind.gdline{width:fit-content;max-width:100%;height:44px;min-height:0;padding:0 5px 0 var(--s3)!important;margin:var(--s2) auto 0;align-items:center;gap:10px;border-radius:999px;animation:none}
+/* the gym-day card: one slim pill (44 px) as wide as its content, centred (owner 22 Dec; no icon, 31 Dec): Gym Day / Rest Day, then Skip and Workout */
+#dBlocks .remind.gdline{width:fit-content;max-width:100%;height:44px;min-height:0;padding:0 5px 0 var(--s4)!important;margin:var(--s2) auto 0;align-items:center;gap:10px;border-radius:999px;animation:none}
 #dBlocks .gdline .gdlab{flex:0 1 auto;min-width:0;text-align:left;font-size:17px;font-weight:var(--w-bold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dBlocks .gdline.rest .gymdayic{color:var(--t-muted)}
 #dBlocks .gdline .gymdaybtns>*{height:32px;margin:0;padding:0 14px;border:0;border-radius:999px;font-size:14px;line-height:1;font-weight:var(--w-bold);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .18s ease-out}
 #dBlocks .gdline .gymstartbtn{background:var(--t-accent);color:var(--t-on)}
 #dBlocks .gdline .skipbtn{background:var(--t-danger);color:var(--t-done-ink)}
@@ -1545,8 +1550,9 @@ body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 110
 #dBlocks .gdline .gddone{background:var(--t-gold);color:#0f1113}   /* everything done = gold */
 #dBlocks .gdline .holdbtn.holding{transform:scale(.96)}
 #dBlocks .gdline .hfill{background:color-mix(in srgb,currentColor 28%,transparent)}
-/* words that do not fit (gdFit() in js/gym.js): first the icon goes and the type gets smaller, then smaller again */
+/* words that do not fit (gdFit() in js/gym.js): first the type gets smaller, then smaller again */
 #dBlocks .remind.gdline.tight{gap:var(--s2)}
+#dBlocks .gymdayic{flex:0 0 auto;display:inline-flex}   /* Away Mode's plane only */
 #dBlocks .gdline.tight .gymdayic{display:none}
 #dBlocks .gdline.tight .gdlab{font-size:15px}
 #dBlocks .gdline.tight .gymdaybtns>*{font-size:13px;padding:0 10px}
@@ -2998,11 +3004,10 @@ html.bgfx section.page{--mtp:#6ab2f2;--mtc:var(--t-c);--mtf:#f29280} html.bgfx[d
 html.bgfx section.page :is(.m.p b,.mxl.mx-p,:is(.lm,.esub,.ls) .p){color:var(--mtp)} html.bgfx section.page :is(.m.c b,.mxl.mx-c,:is(.lm,.esub,.ls) .c){color:var(--mtc)} html.bgfx section.page :is(.m.f b,.mxl.mx-f,:is(.lm,.esub,.ls) .f){color:var(--mtf)}
 html.bgfx section.page .sbmcard{background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--t-accent) 7%,transparent),transparent 60%),color-mix(in srgb,var(--t-card) var(--tileA),transparent)}
 
-/* My Food Log top (owner 31 Dec 2026): the date with its arrows sits in the title row, beside the flame */
+/* My Food Log top (owner 31 Dec 2026): the date with its arrows sits in the title row, centred on every phone (no streak on this page) */
+#pgToday>header .left{min-height:44px}
 .vh{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
-#pgToday>header .daynav{position:absolute;left:50%;bottom:4px;width:min(228px,100% - 160px);height:44px;margin:0;gap:0;transform:translateX(-50%)}
+#pgToday>header .daynav{position:absolute;left:50%;bottom:4px;width:min(228px,100%);height:44px;margin:0;gap:0;transform:translateX(-50%)}
 #pgToday>#dBlocks{margin-top:10px}   /* clear of the title row's soft glass edge (20 px) */
 #pgToday>header .daynav .dlabel{white-space:nowrap;padding:0}
-@media (max-width:370px){#pgToday>header .daynav{left:auto;right:0;width:196px;transform:none}}   /* narrow phones: beside the flame, not centred, so the date never gets squeezed */
-#pgToday>header:has(.stkbub.long) .daynav{left:auto;right:0;width:196px;transform:none}   /* a streak of 100 or more: the date makes room for the third digit */
 @media (max-width:340px){#pgGym>header .left h1{font-size:23px!important}}
