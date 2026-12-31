@@ -868,6 +868,13 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(Store.deviceNames().includes('copy') && !J(Store.snapshot()).includes('copy:'), 'online copy: its own notes stay on this phone, never in a backup');
 }
 
+// ---------- the Social Hub's notes (js/social.js) ----------
+{
+  const { Store } = boot({ 'ft.schema': '2', 'ft.gym.tpl': J([{ id: 't1', name: 'Leg Day', type: 'legs', exercises: [], from: { id: 'u2', name: 'Maria', post: 'p1' } }]) });
+  check(Store.deviceNames().includes('hub') && Store.save('hub', { people: [{ name: 'Maria' }] }) && !J(Store.snapshot()).includes('Maria"}]') && !Store.copy.names().includes('hub'), 'Social Hub: friends and notes stay on this phone, never in a backup or the online copy');
+  check(Store.load('tpls')[0].from.name === 'Maria' && J(Store.copy.rows('tpls')).includes('"from"'), 'Social Hub: a saved workout remembers which friend it came from');
+}
+
 setTimeout(() => {
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);

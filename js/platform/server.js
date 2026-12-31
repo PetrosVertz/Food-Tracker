@@ -1,4 +1,4 @@
-// The Food Track server (server/README.md): Google sign-in, the shared AI, the online copy of food and workouts (js/platform/online-copy.js) and the owner's message.
+// The Food Track server (server/README.md): Google sign-in, the shared AI, the online copy of food and workouts (js/platform/online-copy.js), the Social Hub (js/social.js) and the owner's message.
 // Food Track · Gym Buddy — plain browser script (no build step). Off while SERVER_URL (js/data/config.js) is empty: no request, and nothing about it on screen.
 // What this phone remembers is Store name 'account' (this phone only, never in a backup): { id, provider, name, token, expiresAt,
 //   aiOk: when the person agreed to the shared AI (the server keeps it too), untold: the server does not know yet that they stopped, owed: { id, token } the same after signing out (settle), before: the AI provider used until then, me: the last answer of /v1/me, seen: the last message read,
@@ -8,6 +8,7 @@
 const Server = (() => {
   const AI_TEXT = 1;   // the version of what the person agrees to (strings.js shC1 …) = CONSENT in server/src/accounts.js: +1 on both when its meaning changes
   const COPY_TEXT = 1;   // the same for the online copy (cpC1 …) = COPY there
+  const HUB_TEXT = 1;   // the same for the Social Hub (hbC1 …) = HUB in server/src/social.js
   const on = () => typeof SERVER_URL === 'string' && !!SERVER_URL, base = () => SERVER_URL.replace(/\/+$/, '');
   const acc = () => Store.load('account', null) || {}, put = p => Store.save('account', { ...acc(), ...p });
   const young = () => typeof profile !== 'undefined' && +profile.age > 0 && +profile.age < 18;   // the shared AI is for adults (Anthropic's rules for apps, and the law on health data)
@@ -76,6 +77,7 @@ const Server = (() => {
   /** everything the server keeps about this person, as a file to save: about the account, and every record of the online copy */
   async function mine(){ const d = await call('GET', '/v1/me/data'), savedInTheApp = []; let since = 0, r;
     do { r = await call('GET', '/v1/me/records?since=' + since); savedInTheApp.push(...r.changes); since = r.next; } while(r.more);
+    for(const p of (d.socialHub && d.socialHub.posts) || []) if(p.photo) try{ p.photo = 'data:image/jpeg;base64,' + (await hubGet('photo', { id: p.id })).img; }catch(e){ if(e.code !== 'hub_gone') throw e; }
     return new Blob([JSON.stringify({ ...d, savedInTheApp }, null, 2)], { type: 'application/json' }); }
 
   // ---------- the online copy (js/platform/online-copy.js) ----------
@@ -84,6 +86,18 @@ const Server = (() => {
     push: changes => call('POST', '/v1/sync/push', { schema: Store.SCHEMA, changes }),
     async agree(yes){ const tok = acc().token; turn++; const r = await call('POST', '/v1/me/copy', yes ? { yes, adult: true, text: COPY_TEXT } : { yes }); turn++; if(tok !== acc().token) throw fail('signed_out');
       const me = acc().me; if(me && me.copy) put({ me: { ...me, copy: { ...me.copy, since: r.since } } }); return r; },
+  };
+
+  // ---------- the Social Hub (js/social.js). Every answer belongs to the sign-in it was asked with ----------
+  const hubDo = (what, body) => call('POST', '/v1/hub/' + what, body), hubGet = (what, q) => call('GET', '/v1/hub/' + what + (q ? '?' + new URLSearchParams(q) : ''));
+  const hubNote = p => { const me = acc().me; if(me) put({ me: { ...me, hub: { open: true, ...me.hub, ...p } } }); };
+  const hub = {
+    state: () => { const m = acc().me; return (signedIn() && m && m.hub) || null; },   // { open, joined, was, name, code, since }; null: signed out, or a server without the hub
+    async join(name){ const tok = acc().token; turn++; const r = await hubDo('join', { name, adult: true, text: HUB_TEXT }); turn++; if(tok !== acc().token) throw fail('signed_out'); hubNote({ joined: true, was: true, ...r }); return r; },
+    async leave(){ turn++; await hubDo('leave', {}); turn++; hubNote({ joined: false, was: false, name: undefined, code: undefined }); },
+    async rename(name){ turn++; const r = await hubDo('name', { name }); turn++; hubNote(r); return r; },
+    out: () => hubNote({ joined: false }),   // the server says this person is not in it (any more)
+    do: hubDo, get: hubGet,
   };
 
   // ---------- the shared AI (ai-provider.js SharedProvider) ----------
@@ -105,5 +119,5 @@ const Server = (() => {
 
   /** what the server offers, once it is known */
   const offers = () => conf;
-  return { on, signedIn, sharedOk, young, under16, config, offers, copy, agreed, account: acc, google, finish, signIn, refresh, settle, signOut, erase, mine, useShared, stopShared, heal, asking, aiProblem, ai: { base: () => base() + '/ai', key: () => acc().token || '', head }, seen: x => put({ seen: x }) };
+  return { on, signedIn, sharedOk, young, under16, config, offers, copy, hub, agreed, account: acc, google, finish, signIn, refresh, settle, signOut, erase, mine, useShared, stopShared, heal, asking, aiProblem, ai: { base: () => base() + '/ai', key: () => acc().token || '', head }, seen: x => put({ seen: x }) };
 })();

@@ -1,6 +1,6 @@
 // Social Hub tab (was Profile; 0.7.7): your circle, Share a Workout, streak, highest rank, leaderboards, stats. Settings opens from the gear (index.html).
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
-// Everything here is this phone's own data. Friends, live status and friend boards need accounts (0.8+): only their spaces are drawn.
+// Everything here is this phone's own data. Friends, posts and live status come from js/social.js once the app has a server.
 
 // The lifts that have a leaderboard (Add a 1RM offers these; the trophy button shows on them)
 const BOARD_LIFTS = [{ id: 'bench' }, { id: 'squat' }, { id: 'deadlift' }];   // 0.7.10: the three main lifts; other exercises keep their rank on their own
@@ -300,26 +300,26 @@ function delOrm(id){ profile.orm = ormList().filter(o => o.id !== id); if(!profi
 // Petros: the lifts are the shared rotating pill carousel (pillCarousel in ui.js, like Gym and Food Library): Bench Press, Squat, Deadlift
 // (ui.pfLift remembers the choice; choosing one redraws only the list, so the pills glide undisturbed). Rows: place, picture, name, weight (your kg / lb setting;
 // stored in kg). Places 1-3 are gold, silver and bronze (--lb-gold/-silver/-bronze, theme.css); a shared weight shares the place, the first to lift it first.
-// Friends need accounts and sync, which do not exist yet (0.8+): LB_FRIENDS is where their rows plug in; today it is empty.
+// Friends' rows come from the Social Hub (js/social.js board()); LB_FRIENDS is empty without it.
 const LB_LIFTS = ['bench', 'squat', 'deadlift'];
 const LB_SHOW_ME = true;   // Petros has not confirmed showing you in the list: false leaves your row out (the "join" line still shows when you have no single)
 const lbLift = () => LB_LIFTS.includes(ui.pfLift) ? ui.pfLift : LB_LIFTS[0];
 let LB_FRIENDS = [];   // friends' best singles, once accounts and sync exist: [{ name, photo, initial, kg, date }] (empty until then)
-const lbFriends = () => LB_FRIENDS;
+const lbFriends = exId => typeof Social !== 'undefined' && Social.joined() ? Social.board(exId) : LB_FRIENDS;
 const lbW = kg => bwU() === 'lb' ? `${Math.round(kg * LB)} lb` : `${fmt(Math.round(kg * 2) / 2)} kg`;
 function lbRows(exId){
   const mine = boardBest(exId), me = mine && LB_SHOW_ME ? [{ me: true, name: (profile.name || Account.current().name || t('pfYou')).trim(), photo: pfPhoto(), initial: pfInitial(), kg: mine.kg, date: mine.date, src: mine.src }] : [];
-  const L = lbFriends().filter(f => f && f.kg > 0).concat(me).sort((a, b) => b.kg - a.kg || String(a.date).localeCompare(String(b.date)));
+  const L = lbFriends(exId).filter(f => f && f.kg > 0).concat(me).sort((a, b) => b.kg - a.kg || String(a.date).localeCompare(String(b.date)));
   L.forEach((r, i) => { r.place = i && L[i - 1].kg === r.kg ? L[i - 1].place : i + 1; }); return { rows: L, mine };
 }
 function lbListHtml(){
-  const ex = lbLift(), { rows, mine } = lbRows(ex), friends = lbFriends().length;
+  const ex = lbLift(), { rows, mine } = lbRows(ex), friends = lbFriends(ex).length, pod = typeof Social !== 'undefined' ? Social.podium(rows) : '', say = typeof Social !== 'undefined' && !friends ? Social.boardSay() : '';
   const av = r => `<span class="lbav">${r.photo ? `<img class="avimg" src="${r.photo}" alt="">` : r.initial ? esc(r.initial) : svgIcon('user', 18, 2)}</span>`;
   const list = rows.map(r => `<button type="button" class="lbrow${r.me ? ' me' : ''}${r.place <= 3 ? ' lb' + r.place : ''}" data-lbrow>
       <b class="lbn">${r.place}</b>${av(r)}<span class="lbname"><span>${esc(r.name)}</span><small class="lbdate">${esc(fmtDate(r.date + 'T12:00:00'))}${r.src === 'manual' ? ` · ${esc(t('ormManual'))}` : ''}</small></span><b class="lbw">${lbW(r.kg)}</b></button>`).join('');
-  const empty = !rows.length ? `<p class="pfempty lbempty"><b>${esc(t('lbNoneYet'))}</b>${esc(t(friends ? 'lbNoneSub' : 'lbNoFriends'))}</p>` : '';
+  const empty = !rows.length ? `<p class="pfempty lbempty"><b>${esc(t('lbNoneYet'))}</b>${esc(t(friends || (typeof Social !== 'undefined' && Social.on()) ? 'lbNoneSub' : 'lbNoFriends'))}</p>` : '';
   const join = !mine ? `<p class="pfline lbjoin">${esc(t('lbJoin'))}</p>${gOn('lbAtt') ? '' : `<p class="pfline lbjoin">${esc(t('lbJoinHow'))}</p>`}` : '';
-  return `${list}${empty}${join}<button class="btn pform" type="button" data-orm>${svgIcon('plus', 18, 2.2)}<span>${esc(t('ormAdd'))}</span></button>`;
+  return `${pod}${list}${empty}${say ? `<p class="pfline lbjoin">${esc(say)}</p>` : ''}${join}<button class="btn pform" type="button" data-orm>${svgIcon('plus', 18, 2.2)}<span>${esc(t('ormAdd'))}</span></button>`;
 }
 function lbHtml(){
   return `<h3 class="pfh">${colorIcon('podium', 22)}<span>${esc(t('pfBoards'))}</span></h3><p class="pfsub">${esc(t('pfBoardsSub'))}</p><div class="lbcar" id="lbCar" aria-label="${esc(t('pfBoards'))}"></div>
@@ -339,6 +339,8 @@ function renderProfile(){
   const box = $('pfBody'); if(!box) return;
   const achOn = typeof AchUI !== 'undefined' && AchUI.view() === 'ach'; if($('pgProfile')) $('pgProfile').classList.toggle('achview', achOn);
   if(achOn){ box.innerHTML = AchUI.collectionHtml(); return; }   // Achievements: the collection, inside the Hub (only its list scrolls)
+  // with the server's Social Hub the page has tabs (js/social.js); the ranks, boards and stats below are the same pieces
+  if(typeof Social !== 'undefined' && Social.page(box, { boards: lbHtml, ranks: () => rankCard(profileData()), stats: statsHtml })) return;
   const d = profileData();
   const ring = d.live ? 'live' : d.trainedToday ? 'today' : '';
   // Refinements #8: the workout streak is a small frosted pill with a flame on the bottom right of your picture (its box is gone)
@@ -348,6 +350,13 @@ function renderProfile(){
       <div class="pfme ${ring}" role="listitem"><span class="pfavw"><button class="pfav" type="button" data-pfphoto aria-label="${esc(t('stProfile'))}">${d.photo ? `<img class="avimg" src="${d.photo}" alt="">` : d.initial ? esc(d.initial) : svgIcon('user', 34, 1.8)}</button>${streak}</span><small>${esc(t('pfYou'))}</small></div>
       <div class="pffr" role="listitem"><span class="pfav">${svgIcon('users', 22, 1.8)}</span><small>${esc(t('pfFriendsSoon'))}</small></div>
     </div>`;
+  box.innerHTML = circles
+    + `<div class="pfacts"><button class="btn pfshare" type="button" id="pfShare">${svgIcon('share', 18, 2.2)}<span>${esc(t('pfShare'))}</span></button>`
+    + `<button class="btn pfshare pfach" type="button" id="pfAch" aria-label="${esc(t('achBtn'))}">${colorIcon('medal', 22)}<span>${esc(t('achBtn'))}</span></button></div>`
+    + rankCard(d) + lbHtml() + statsHtml();
+  lbCarMount();
+}
+function rankCard(d){
   // Refinements #8 change 15: Highest Ranked Exercises, the whole width: your three best ranks, big plates with the rank name under each;
   // a tap on a plate pops a small bubble with the exercise (wire/04: data-rkbub). Fewer than three: quiet empty slots and one line on how to earn one.
   const picks = rankPicks(d.ranks), custom = Array.isArray(profile.rankPick) && profile.rankPick.length > 0;
@@ -355,14 +364,10 @@ function renderProfile(){
     .concat(Array.from({ length: Math.max(0, 3 - picks.length) }, () => `<span class="pfrkslot empty" aria-hidden="true"><i class="rkhole"></i></span>`)).join('');
   const rk = `<div class="pfrkrow">${slots}</div>${picks.length < 3 ? `<span class="pfline pfrkhint">${esc(t(d.tierNeed ? 'tierNeedBody' : picks.length ? 'pfRankMore' : 'pfNoRank'))}</span>` : ''}`;
   const rkBtns = `<span class="pfrkb"><button class="pflink" type="button" data-rkcustom>${esc(t('rkCustomize'))}</button>${custom ? `<button class="pflink" type="button" data-rkreset>${esc(t('rkReset'))}</button>` : ''}</span>`;
-  box.innerHTML = circles
-    + `<div class="pfacts"><button class="btn pfshare" type="button" id="pfShare">${svgIcon('share', 18, 2.2)}<span>${esc(t('pfShare'))}</span></button>`
-    + `<button class="btn pfshare pfach" type="button" id="pfAch" aria-label="${esc(t('achBtn'))}">${colorIcon('medal', 22)}<span>${esc(t('achBtn'))}</span></button></div>`
-    + `<div class="pfcard pfpr pfrkfull${picks.length ? ' tr-' + picks[0].tier : ''}"><small class="pflab">${colorIcon('medal', 20)}${esc(t('pfHighRank'))}</small>${rk}${d.ranks.length ? rkBtns : ''}</div>`
-    + lbHtml()
-    + `<h3 class="pfh">${colorIcon('progress', 22)}<span>${esc(t('pfStats'))}</span><button class="iconbtn pfshuf" type="button" data-statshuf aria-label="${esc(t('stShuffle'))}">${pfIcon(ICO_SHUF, 20)}</button></h3>`
+  return `<div class="pfcard pfpr pfrkfull${picks.length ? ' tr-' + picks[0].tier : ''}"><small class="pflab">${colorIcon('medal', 20)}${esc(t('pfHighRank'))}</small>${rk}${d.ranks.length ? rkBtns : ''}</div>`;
+}
+const statsHtml = () => `<h3 class="pfh">${colorIcon('progress', 22)}<span>${esc(t('pfStats'))}</span><button class="iconbtn pfshuf" type="button" data-statshuf aria-label="${esc(t('stShuffle'))}">${pfIcon(ICO_SHUF, 20)}</button></h3>`
     + `<p class="pfsub">${esc(t(statPins().length >= STAT_PIN_MAX ? 'stPinsFull' : 'stPinsSub', { n: statPins().length, m: STAT_PIN_MAX }))}</p>`
     + `<div class="pfstatgrid">${statCards()}</div>`
     + `<button class="btn pform" type="button" data-statall>${colorIcon('progress', 22)}<span>${esc(t('stViewAll'))}</span></button>`;
-  lbCarMount();
-}
+
