@@ -195,13 +195,14 @@ const GymIntel = (() => {
     const ev = evidence(exId, all), L = h[h.length - 1], range = `${lo}-${hi}`, strength = { solid: 'firm', some: 'suggest' }[ev.level] || 'tentative';
     const fact = x => `${x.date}: ${x.sets.map(z => `${+z.w}x${z.r}${z.rir != null ? ` (${z.rir} in reserve)` : ''}${z.f ? ' (to failure)' : ''}`).join(', ')}`;
     const base = { lo, hi, last: L, from: L, ev, strength };
-    // the app's own comeback rule (a long break for every lift) comes first: it is already on screen elsewhere
-    const f = typeof comebackFactor === 'function' ? comebackFactor() : 1;
+    // the app's own comeback rule (a long break for every lift, each lift building back on its own) comes first
+    const f = typeof comebackFactor === 'function' ? comebackFactor(exId) : 1;
     if(f < 1){ const pre = comeback && comeback.ref && comeback.ref[exId] ? comeback.ref[exId] : L.top.w;
-      return { ...base, act: 'comeback', cb: true, p: Math.round(f * 100), w: round(pre * f, exId), r: range, strength: 'tentative', why: [`back after a break; last before it ${fact(L)}`] }; }
-    if(ev.onBreak){ const lastAny = (typeof sessions !== 'undefined' ? sessions : []).map(s => s && s.start).filter(Boolean).sort().pop(), still = lastAny && ago(lastAny) < ev.breakAt;
+      return { ...base, act: 'comeback', cb: true, p: Math.round(f * 100), w: round(pre * (assist(exId) ? 2 - f : f), exId), r: range, strength: 'tentative', why: [`back after a break; last before it ${fact(L)}`] }; }
+    if(ev.onBreak && !(typeof comeback !== 'undefined' && comeback && comeback.own)){   // own: they chose their normal weights after this break
+      const lastAny = (typeof sessions !== 'undefined' ? sessions : []).map(s => s && s.start).filter(Boolean).sort().pop(), still = lastAny && ago(lastAny) < ev.breakAt;
       const k = still ? (ev.since >= 42 ? .85 : .9) : typeof cbBase === 'function' ? cbBase(ev.since) : .9;   // still training other lifts: strength fades less
-      return { ...base, act: 'comeback', cb: true, p: Math.round(k * 100), w: bw(exId) ? L.top.w : round(L.top.w * k, exId), r: range, strength: 'tentative',
+      return { ...base, act: 'comeback', cb: true, p: Math.round(k * 100), w: bw(exId) ? L.top.w : round(L.top.w * (assist(exId) ? 2 - k : k), exId), r: range, strength: 'tentative',
         why: [`${ev.since} days since the last session of this exercise (usual gap far shorter)`, `last: ${fact(L)}`] }; }
     // Light Week (Engines 1.0 fix 4, the user's own switch): about a tenth under the usual weight for the bottom of the range, never more than last time
     if(lightNow()){ const b = usual(h).slice(-3).reduce((m, x) => x.top.w > m.top.w ? x : m, L), W = b.top.w;

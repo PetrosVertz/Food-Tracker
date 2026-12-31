@@ -46,7 +46,9 @@ const Streak = (() => {
   // off(d): an away day (Away Mode, js/away.js; owner 22 Dec 2026). An away week = a missed plan where every missing workout could have fallen on an
   // away day (workouts done + away days ≥ the plan; while they are away now, the days left this week count as away too). It uses ONE Shield at most
   // and never resets the streak, even with no Shield left. Judged from the away days each time, so a trip noted later repairs its week too.
-  function compute(days, rec, today, off){
+  // gone: the days on which 21 days in a row with nothing recorded at all were reached (UsageProfile.goneDays; owner 31 Dec 2026: "if you hit the 3-week
+  // mark, the streak should reset to 0"). It resets even in Away Mode; somebody away who still logs food never reaches it. Workouts after it start a new streak.
+  function compute(days, rec, today, off, gone){
     const isOff = d => !!off && off(d), awayNow = isOff(today), offIn = (w, c) => { let n = 0; for(let i = 0; i < 7; i++){ const d = add(w, i); if(!has(d) && (d <= today ? isOff(d) : awayNow)) n++; } return n; };
     const has = d => days.has(d), W0 = monday(today), sh = rec.sh && typeof rec.sh === 'object' ? rec.sh : {};
     const led = sh.ev && typeof sh.ev === 'object' ? sh.ev : {}, seal = DK.test(sh.seal || '') ? sh.seal : '';
@@ -57,7 +59,8 @@ const Streak = (() => {
     const note = (w, k, at, why) => conflicts.push({ w, k, at, why });
 
     for(let w = rec.epoch, n = 0; w <= W0 && n < 1200; w = add(w, 7), n++){
-      const cur = w === W0, sun = add(w, 6), lastI = cur ? dow(today) : 6, t = Math.min(PLAN_MAX, targetOf(rec, w)), before = total;
+      const cur = w === W0, sun = add(w, 6), lastI = cur ? dow(today) : 6, t = Math.min(PLAN_MAX, targetOf(rec, w)), gd = (gone || []).find(d => d >= w && d <= sun && d <= today) || null, goneLost = gd ? total : 0;
+      if(gd){ total = 0; run = 0; } const before = total;
       const L = led[w] && typeof led[w] === 'object' ? led[w] : {}, sealed = !cur && !!seal && w <= seal;
       const resets = rs.filter(r => r >= w && r <= sun);
       let c = 0; for(let i = 0; i <= lastI; i++) if(has(add(w, i))) c++;
@@ -77,7 +80,7 @@ const Streak = (() => {
       if(L.e && (!cur || L.e <= today)){ earned = L.e; if(inv < SHIELD_MAX) inv++; else note(w, 'e', L.e, 'full'); log.push({ w, kind: 'e', at: L.e }); }
       let byPlan = false; if(earned){ let m = 0; for(let i = 0; i <= lastI; i++){ const d = add(w, i); if(d <= earned && has(d)) m++; } byPlan = m < OPT; }   // which of the two ways (for the message)
       const live = before + gain + bonus; best = Math.max(best, live);
-      if(cur){ total = live; weeks.push({ w, t, c, o: 'open', before, after: live, gain, bonus, full, earned, byPlan, run }); break; }
+      if(cur){ total = live; weeks.push({ w, t, c, o: 'open', before, after: live, gain, bonus, full, earned, byPlan, run, ...(gd ? { gone: gd, goneLost } : {}) }); break; }
       // the week closes (Sunday is over)
       let o, used = 0;
       const aw = !!off && c < t && c + offIn(w) >= t;
@@ -89,7 +92,7 @@ const Streak = (() => {
       else { const cost = c > 0 ? 1 : 2;
         if(inv >= cost){ inv -= cost; used = cost; o = 'saved'; total = before; log.push({ w, kind: 'u', at: cost }); }
         else { o = 'fail'; total = 0; } }
-      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, byPlan, used, ...(aw ? { away: true } : {}) });
+      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, byPlan, used, ...(aw ? { away: true } : {}), ...(gd ? { gone: gd, goneLost } : {}) });
       run = earned || full ? 0 : aw ? run : o !== 'ok' || run + 1 >= KEEP ? 0 : run + 1;   // an away week is no evidence: it neither breaks nor counts towards "3 weeks in a row"
     }
 
@@ -189,7 +192,8 @@ const Streak = (() => {
     // all-rest reset: said once, only when it actually took a streak away (a new user with an empty planner hears nothing)
     if(v.week.reset){ if(v.week.lost > 0) out.push({ key: 'off:' + v.week.reset, kind: 'off' }); }
     else if(L && L.o === 'off' && L.reset && L.lost > 0) out.push({ key: 'off:' + L.reset, kind: 'off' });
-    if(L && L.o === 'saved') out.push({ key: 'used:' + L.w, kind: L.away ? 'savedAway' : 'saved', n: L.used });
+    v.weeks.slice(-6).filter(x => x.gone && x.goneLost > 0).forEach(x => out.push({ key: 'gone:' + x.gone, kind: 'gone', n: x.goneLost, best: v.best }));   // back after a long silence: said once, also when it happened weeks ago
+    if(L && L.o === 'saved' && !L.gone) out.push({ key: 'used:' + L.w, kind: L.away ? 'savedAway' : 'saved', n: L.used });
     if(L && L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) out.push({ key: 'lost:' + L.w, kind: 'lost' });
     if(v.week.earned) out.push({ key: 'earn:' + wk, kind: 'earned', by: v.week.byPlan ? 'plan' : 'days' });
     else if(L && L.earned) out.push({ key: 'earn:' + L.w, kind: 'earned', by: L.byPlan ? 'plan' : 'days' });
@@ -255,7 +259,8 @@ const Streak = (() => {
     rec.sh = { n0, seal: '', ev: {} }; rec.rules = 3; rec.mig3 = { at: today, base, n0 };
     return rec;
   }
-  let memo = null;
+  let memo = null; const GONE_FROM = '2026-12-31';   // the day the 3-week rule was made: older silences keep the streak they had
+  const goneOf = rec => { try{ return typeof UsageProfile !== 'undefined' ? UsageProfile.goneDays([GONE_FROM, rec && DK.test(rec.epoch || '') ? rec.epoch : GONE_FROM].sort()[1]) : []; }catch(e){ return []; } };
   // read + repair the saved record: seed it the first time, note planner changes (an all-rest switch = a reset, kept for good), lock this week's target
   function record(today, dayset){
     let rec = Store.load('streak', null), dirty = false;
@@ -293,9 +298,9 @@ const Streak = (() => {
   function view(){
     const today = g('todayKey') ? g('todayKey')() : new Date().toLocaleDateString('en-CA');
     const dayset = qualDays(g('sessions')), key = [...dayset].sort().join(',') + '|' + gymDays(g('gymPlan'), g('tpls')) + '|' + JSON.stringify(AW() ? AW().list() : 0);
-    const fp = () => today + '|' + key + '|' + JSON.stringify(Store.load('streak', null));
+    const gone = goneOf(Store.load('streak', null)), fp = () => today + '|' + key + '|' + gone.join() + '|' + JSON.stringify(Store.load('streak', null));
     if(memo && memo.fp === fp()) return memo.v;
-    const { rec, dirty } = record(today, dayset), v = compute(dayset, rec, today, AW() && AW().list().length ? AW().isOff : null);
+    const { rec, dirty } = record(today, dayset), v = compute(dayset, rec, today, AW() && AW().list().length ? AW().isOff : null, gone);
     const d2 = commit(rec, v);
     if(dirty || d2 || v.best > (+rec.best || 0)){ rec.best = Math.max(+rec.best || 0, v.best); Store.save('streak', rec); }
     v.since = rec.since; v.mig3 = rec.mig3 || null;
@@ -448,8 +453,8 @@ function streakNotify(){
   const all = Streak.pending(); if(!ui.stk || !ui.stk.intro0){ ui.stk = Object.assign({}, ui.stk, { intro0: 1 }); saveUI();
     if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
   if(!all.length) return; const say = all[0]; Streak.markSeen(all.map(x => x.key));
-  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', savedAway: say.n ? 'stkSavedAwT' : 'stkSavedAwT0', lost: 'stkLost', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: say.by === 'plan' ? 'stkEarnP' : 'stkEarnT', off: 'stkOffT' }[say.kind];
-  toast(t(msg), t('stkMore'), () => openStreak(), 'streak');
+  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', savedAway: say.n ? 'stkSavedAwT' : 'stkSavedAwT0', lost: 'stkLost', gone: 'stkGone', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: say.by === 'plan' ? 'stkEarnP' : 'stkEarnT', off: 'stkOffT' }[say.kind];
+  toast(t(msg, { n: say.best }), t('stkMore'), () => openStreak(), 'streak');
 }
 if(typeof document !== 'undefined' && document.addEventListener){
   setTimeout(() => { try{ streakNotify(); }catch(e){ console.warn('streak', e); } }, 2600);   // after start-up (a workout left open is asked about first)

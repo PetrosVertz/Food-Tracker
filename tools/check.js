@@ -695,6 +695,9 @@ catch (e) { fail('recorded effort in RECOVERY+: tools/strain-test.js\n' + String
 // Workout Rhythm + time forecast (js/athlete/flow.js): pretend lifters with known habits (tools/flow-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/flow-test.js')], { stdio: 'pipe' }).toString(); ok('workout rhythm: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/flow-test.js)'); }
 catch (e) { fail('workout rhythm: tools/flow-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Usage Profile (js/athlete/usage.js): pretend people, how soon an absence is noticed, how rarely a normal week is mistaken; the 3-week rules (tools/usage-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/usage-test.js')], { stdio: 'pipe' }).toString(); ok('usage profile: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/usage-test.js)'); }
+catch (e) { fail('usage profile: tools/usage-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Away Mode (js/away.js): when the Gym Coach asks, what away days leave alone, how it ends (tools/away-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/away-test.js')], { stdio: 'pipe' }).toString(); ok('away mode: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/away-test.js)'); }
 catch (e) { fail('away mode: tools/away-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }

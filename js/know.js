@@ -24,29 +24,34 @@ const Know = (() => {
     for(let i = 1, R = typeof Away !== 'undefined' ? Away.reach(n) : n; i <= R; i++){ const d = addDays(today, -i); if(since && d <= since) break; if(!away(d)) out.push(d); }   // Away Mode: days away are no habits
     return out; }
 
+  // recorded while away = a quarter of a day at home (owner, 31 Dec 2026); an empty away day stays out
+  const wOf = d => typeof Away !== 'undefined' && Away.weight ? Away.weight(d) : 1, wavg = a => { const W = a.reduce((s, x) => s + x[1], 0); return W ? a.reduce((s, x) => s + x[0] * x[1], 0) / W : 0; };
+  function awayIn(n, since){ const today = todayKey(), out = []; for(let i = 1, R = typeof Away !== 'undefined' ? Away.reach(n) : 0; i <= R; i++){ const d = addDays(today, -i); if(since && d <= since) break; if(away(d)) out.push(d); } return out; }
+
   // ---- food ----
   function food(since){
     // Coaches 3.0 B1: half-logged days (the user said so, or well under target and not confirmed) are left out of the averages
-    const logged = window_(FOOD_DAYS, since).filter(d => (dayLog[d] || []).length), ok = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true;
+    const logged = window_(FOOD_DAYS, since).filter(d => (dayLog[d] || []).length), ok = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true,
+      awd = awayIn(FOOD_DAYS, since).filter(d => (dayLog[d] || []).length && typeof AthleteState !== 'undefined' && AthleteState.dayWeight && AthleteState.dayWeight(d) > 0);
     const ds = logged.filter(d => ok(d)), half = logged.length - ds.length;
     if(ds.length < 3) return null;
     const kc = [], pr = [], tk = [], tp = [], gym = [], rest = [], times = [], firsts = [], lasts = [], occ = [], favs = {}, names = {}, brands = {};
     let hitP = 0; const trained = new Set(sessions.map(s => s.date));
-    ds.forEach(d => {
+    [...ds, ...awd].forEach(d => { const w = wOf(d), hm_ = w === 1;
       const l = dayLog[d], tot = dayTotals(d), tg = targetFor(d);
-      kc.push(tot.kcal); pr.push(tot.p);
-      if(tg){ tk.push(tg.k); tp.push(tg.p); if(tot.p >= tg.p * .9) hitP++; }
-      (dayInfo(d).type === 'gym' || trained.has(d) ? gym : rest).push(tot.kcal);
+      kc.push([tot.kcal, w]); pr.push([tot.p, w]);
+      if(tg){ tk.push([tg.k, w]); tp.push([tg.p, w]); if(hm_ && tot.p >= tg.p * .9) hitP++; }
+      if(hm_) (dayInfo(d).type === 'gym' || trained.has(d) ? gym : rest).push(tot.kcal);
       // eating occasions: entries less than 45 min apart are one meal
       const ms = l.map(e => toMin(e.time)).filter(m => m !== null).sort((a, b) => a - b), starts = [];
       ms.forEach(m => { if(!starts.length || m - starts[starts.length - 1].last > 45) starts.push({ at: m, last: m }); else starts[starts.length - 1].last = m; });
-      if(starts.length){ firsts.push(starts[0].at); lasts.push(starts[starts.length - 1].at); occ.push(starts.length); starts.forEach(s => times.push(s.at)); }
+      if(hm_ && starts.length){ firsts.push(starts[0].at); lasts.push(starts[starts.length - 1].at); occ.push(starts.length); starts.forEach(s => times.push(s.at)); }
       const seen = new Set();
       l.forEach(e => { const k = e.kind + ':' + e.refId; if(seen.has(k)) return; seen.add(k);
         const f = e.kind === 'food' && foods.find(x => x.id === e.refId), m = e.kind === 'meal' && meals.find(x => x.id === e.refId);
         const n = bareName(f ? foodName(f) : m ? m.name : e.name); if(!n) return;
-        favs[n] = (favs[n] || 0) + 1; names[norm(n)] = 1;
-        if(f && f.brand && !f.noBrand) brands[f.brand] = (brands[f.brand] || 0) + 1; });
+        favs[n] = (favs[n] || 0) + w; names[norm(n)] = 1;
+        if(f && f.brand && !f.noBrand) brands[f.brand] = (brands[f.brand] || 0) + w; });
     });
     // usual meal times: hours where a meal starts on at least a third of the days (neighbouring hours merged)
     const byH = {}; times.forEach(m => { const h = Math.floor(m / 60); byH[h] = (byH[h] || 0) + 1; });
@@ -57,7 +62,7 @@ const Know = (() => {
     window_(FOOD_DAYS, since).forEach(d => ((plans[d] && plans[d].meals) || []).forEach(m => { if(m.logged) return;
       (m.items || []).forEach(it => { const n = String(it.name || '').trim(); if(n && !names[norm(n)]) skip[n] = (skip[n] || 0) + 1; }); }));
     window_(FOOD_DAYS, since).forEach(d => ((plans[d] && plans[d].skip) || []).forEach(n => { if(n && !names[norm(n)]) skip[n] = (skip[n] || 0) + 1; }));   // Patch 26: cards deleted the next day leave their names here
-    const k = Math.round(avg(kc)), p = Math.round(avg(pr)), K = Math.round(avg(tk)), P = Math.round(avg(tp));
+    const k = Math.round(wavg(kc)), p = Math.round(wavg(pr)), K = Math.round(wavg(tk)), P = Math.round(wavg(tp));
     const lines = [
       `Food (last ${ds.length} complete logged days${half ? `; ${half} half-logged left out` : ''}): usually ~${k} kcal${K ? ` (target ~${K}, ${pct(k, K)}%)` : ''}, protein ~${p} g${P ? ` (target ~${P}, ${pct(p, P)}%; reached on ${hitP} of ${ds.length} days)` : ''}.`
         + (gym.length >= 2 && rest.length >= 2 ? ` Gym days ~${Math.round(avg(gym))} kcal, rest days ~${Math.round(avg(rest))} kcal.` : ''),
@@ -74,6 +79,7 @@ const Know = (() => {
     const ds = new Set(window_(GYM_DAYS, since)), list = sessions.filter(s => ds.has(s.date)).sort((a, b) => a.start.localeCompare(b.start));
     if(list.length < 2) return null;
     const span = -daysUntil(list[0].date) - awayN(list[0].date, todayKey()), weeks = Math.max(1, span / 7), dates = [...new Set(list.map(s => s.date))];
+    const awq = awayIn(GYM_DAYS, since).filter(d => d >= list[0].date && sessions.some(s => s.date === d)).reduce((a, d) => a + wOf(d), 0);
     const wd = {}; dates.forEach(d => { const w = new Date(d + 'T12:00:00').getDay(); wd[w] = (wd[w] || 0) + 1; });
     const days_ = Object.keys(wd).map(Number).filter(w => wd[w] >= weeks * .5).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(w => WD[w]);
     const starts = list.map(s => { const d = new Date(s.start); return d.getHours() * 60 + d.getMinutes(); }), mins = list.map(s => +s.mins).filter(m => m > 0);
@@ -100,7 +106,7 @@ const Know = (() => {
       if(z.rir != null){ nRir++; if(z.rir <= 1) nHard++; } if(+z.ng > 0) nNeg++; if(+z.hr > 0) nHalf++; })));
     const cardio = list.filter(s => s.exercises.some(x => isCardio(x.exId))).length;
     const lines = [
-      `Training (last ${Math.round(weeks) === 1 ? 'week' : Math.round(weeks) + ' weeks'}): ${list.length} workouts, ~${(dates.length / weeks).toFixed(1)} days a week${days_.length ? `, usually ${days_.join(' ')}` : ''}, starts ~${hm(med(starts))}${mins.length ? `, ~${med(mins)} min` : ''}.`,
+      `Training (last ${Math.round(weeks) === 1 ? 'week' : Math.round(weeks) + ' weeks'}): ${list.length} workouts, ~${((dates.length + awq) / (weeks + awq / 7)).toFixed(1)} days a week${days_.length ? `, usually ${days_.join(' ')}` : ''}, starts ~${hm(med(starts))}${mins.length ? `, ~${med(mins)} min` : ''}.`,
       top(split, 4).length ? `Split: ${top(split, 4).map(([k, n]) => `${k} ${n}x`).join(', ')}${cardio ? `; cardio in ${cardio} workouts` : ''}.` : '',
       Object.keys(grp).length ? `Hard sets per week: ${top(grp, 10).map(([g, v]) => `${g} ${Math.round(v / weeks)}`).join(', ')}.` : '',
       st ? `Usually ${st.reps || '?'} reps, ${st.fail}% of sets to failure, ~${st.rest} s rest.` : '',
