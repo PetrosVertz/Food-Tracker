@@ -1276,7 +1276,6 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 
 /* ======================= V3 · Gym Day / Rest Day pill =======================
    Same size and border as before. The label is the main text colour; the separator and the time are the quieter muted colour (still ≥ 4.5:1 in Light). */
-=======
 /* ---------- Refinements #8 change 14: the Social Hub leaderboard (one rep max, friends) ----------
    gold, silver and bronze for places 1-3: three named roles, not accents (the plates' own inks: readable on the card in Dark and in Light) */
 :root{--lb-gold:var(--tier-gold-ink,#f2c14e);--lb-silver:var(--tier-silver-ink,#c4ccd6);--lb-bronze:var(--tier-bronze-ink,#d9a070)}

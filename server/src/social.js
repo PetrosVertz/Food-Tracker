@@ -2,7 +2,7 @@
 // Only for somebody who said yes to it and picked a username (join). A person is found only with username AND code together; everything else is
 // seen by friends only. The app's side is js/social.js. What a phone sends is taken apart and built again here (clean…), never passed on as it came.
 import { ApiError, json, readJson } from './http.js';
-import { getSettings, note } from './settings.js';
+import { note } from './settings.js';
 import { brake } from './brakes.js';
 import { tell } from './alerts.js';
 
@@ -38,18 +38,18 @@ const newCode = () => { let c = ''; while (c.length < 5) for (const b of crypto.
 const hubOf = (db, id) => db.prepare('SELECT user_id, name, code, agreed_at, agreed_to, seen, face_at, live, live_at FROM hubs WHERE user_id = ?').bind(id).first();
 /** the person's own hub, or a no that the app has words for */
 async function mustJoin(user, env) {
-  const [set, me] = await Promise.all([getSettings(env.DB), hubOf(env.DB, user.id)]);
-  if (!set.hubOn) throw new ApiError(403, 'hub_off');
+  const me = await hubOf(env.DB, user.id);
+  if (!user.set.hubOn) throw new ApiError(403, 'hub_off');
   if (!me || me.agreed_to !== HUB) throw new ApiError(403, 'hub_join');
   return me;
 }
 const mine = h => ({ name: h.name, code: h.code, since: h.agreed_at });
 /** for GET /v1/me: may somebody join, and has this person */
-export const hubState = async (user, env, set) => { const h = await hubOf(env.DB, user.id); return { open: set.hubOn, joined: !!h && h.agreed_to === HUB, was: !!h, ...(h ? mine(h) : {}) }; };
+export const hubState = (h, set) => ({ open: set.hubOn, joined: !!h && h.agreed_to === HUB, was: !!h, ...(h ? mine(h) : {}) });   // h: the row of hubs, read together with the person (accounts.js meAlso)
 
 export async function join(req, user, env) {
   const { body } = await readJson(req, 2048), db = env.DB;
-  if (!(await getSettings(db)).hubOn) throw new ApiError(403, 'hub_off');
+  if (!user.set.hubOn) throw new ApiError(403, 'hub_off');
   if (body.adult !== true) throw bad(); if (body.text !== HUB) throw new ApiError(409, 'update_app');
   const name = asName(body.name), had = await hubOf(db, user.id), now = Date.now();
   if (had && had.agreed_to === HUB) return json(mine(had));   // a second phone, or the same one again
