@@ -120,7 +120,7 @@ let QA = null;
    // recovery reminders live only in Today now
 
 // ---------- launcher, tab swipes ----------
-const TABS3 = ['today', 'gym', 'food'];   // left → right on the bottom bar; Profile always comes last (Petros: no Kitchen tab, Inventory + Groceries are in Food Library)
+const TABS = ['today', 'gym', 'food', 'profile'];   // left → right on the bottom bar, as shown now (js/ui.js tabOrder(); the user can move them, ui.tabs). No Kitchen tab: Inventory + Groceries are in Food Library
 
 // ---------- first-time setup ----------
 let SUP = { step: 0 };

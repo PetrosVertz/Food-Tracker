@@ -265,7 +265,7 @@ if(!ui.ghSetsMo){ if(ui.ghSets === 'week') ui.ghSets = 'month'; ui.ghSetsMo = 1;
 drawSpiderRange();
 
 // 0.6.9.3: Customize › Use the app for (also asked at first launch)
-$('sUse').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.gymFirst = b.dataset.v === 'gym'; saveUI(); applyTabOrder(); toast(t(ui.gymFirst ? 'useGymOn' : 'useBothOn'), undefined, undefined, 'info'); });
+$('sUse').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.gymFirst = b.dataset.v === 'gym'; delete ui.tabs; saveUI(); applyTabOrder(); toast(t(ui.gymFirst ? 'useGymOn' : 'useBothOn'), undefined, undefined, 'info'); });
 // Settings › Tabs › Inventory (Petros): off = the Inventory and Groceries pills and tiles in Food Library are greyed out (Recipes always stay)
 $('sKitchen').addEventListener('change', e => { ui.noKitchen = !e.target.checked; if(!ui.noKitchen) delete ui.noKitchen; saveUI(); applyTabOrder(); markRail(tabOf(location.hash.slice(1))); renderAll(); });   // Refinements #4: stock and fridge bits appear or vanish at once
 applyTabOrder();
