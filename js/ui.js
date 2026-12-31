@@ -154,7 +154,7 @@ const hIn = v => { if(UN().h !== 'ft') return +v; const m = String(v).match(/(\d
 
 // ---------- Settings › Theme (canvas ThemeMenu.dc.html): Dark / Light / Automatic + nine accent presets on one neutral grey base ----------
 // [id, name, dark accent, dark text-on-accent, light accent, light text-on-accent, light accent-as-text (≥ 4.5:1 on the Light page)]. A device setting (ui.theme), not synced.
-// Special Looks (Petros, 8 Dec 2026): ten more entries carry [7] = their one fixed look ('dark' / 'light', Dark / Light / Automatic don't apply) and [8] = the strings key
+// Special Looks (Petros, 8 Dec 2026): six more entries carry [7] = their one fixed look ('dark' / 'light', Dark / Light / Automatic don't apply) and [8] = the strings key
 // of their name. They also change the page, card and line colours (theme.css :root[data-look]) and draw their own slow gradient haze behind the pages (#bgfx).
 const THEMES = [
   ['lime', 'Lime', '#c8f53a', '#0f1113', '#8cbb0d', '#0f1113', '#476300'], ['ocean', 'Ocean', '#40d9e6', '#061316', '#087f8c', '#ffffff', '#095f69'],
@@ -166,35 +166,34 @@ const THEMES = [
   ['kyoto', 'Kyoto Dusk', '#ff9a52', '#1a0d06', '#ea6a2a', '#1a0d06', '#a3400d', 'dark', 'thKyoto', '#0a1029'],
   ['moon', 'Moon Haze', '#cfd8e8', '#10141b', '#3b4a63', '#ffffff', '#34425a', 'light', 'thMoon', '#d8dce4'],
   ['plum', 'Plum Ember', '#5fd0d6', '#061a1c', '#0f7f88', '#ffffff', '#0b5f66', 'dark', 'thPlum', '#1a0a16'],
-  ['horizon', 'Red Horizon', '#ff7f9e', '#2a0a14', '#cf3c64', '#ffffff', '#a3254a', 'dark', 'thHorizon', '#0b0809'],
-  ['shrine', 'Shrine Gate', '#ff6b45', '#1a0806', '#d0401c', '#ffffff', '#a3300f', 'dark', 'thShrine', '#110d1b'],
   ['lowtide', 'Low Tide', '#7fd6dc', '#06191b', '#0e6f7a', '#ffffff', '#0b5b64', 'light', 'thLowTide', '#dce9e7'],
-  ['kelp', 'Kelp Forest', '#d9cf7c', '#151505', '#8a7f1a', '#ffffff', '#6a6110', 'dark', 'thKelp', '#0a1812'],
   ['aurora', 'Aurora Field', '#7ee59a', '#05180c', '#1e9a4c', '#ffffff', '#127a3a', 'dark', 'thAurora', '#06110d'],
-  ['lantern', 'Lantern Dusk', '#f5c66e', '#1a1306', '#b8861c', '#1a1306', '#7b5700', 'dark', 'thLantern', '#141626'],
-  ['persimmon', 'Persimmon Haze', '#ff8a5c', '#1a0d06', '#c4471f', '#ffffff', '#862c0c', 'light', 'thPersimmon', '#ece4df'] ];
-const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'horizon', 'shrine', 'lantern', 'persimmon'];   // "Ready" muscles use green in these so they don't look like "Sore"
+  ['lantern', 'Lantern Dusk', '#f5c66e', '#1a1306', '#b8861c', '#1a1306', '#7b5700', 'dark', 'thLantern', '#141626'] ];
+const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'lantern'];   // "Ready" muscles use green in these so they don't look like "Sore"
+// owner 31 Dec 2026: four looks left the app (Red Horizon, Shrine Gate, Kelp Forest, Persimmon Haze). A phone or backup that still has one saved shows the closest look
+// that stayed; the saved value itself is left alone. index.html carries the same map for the first paint.
+const THEME_GONE = { horizon: 'plum', shrine: 'plum', kelp: 'aurora', persimmon: 'moon' };
 const themeName = p => p[8] ? t(p[8]) : p[1];
-function themeNow(){ const th = (typeof ui === 'object' && ui && ui.theme) || {}, mode = ['dark', 'light', 'auto'].includes(th.mode) ? th.mode : 'auto', p = THEMES.find(x => x[0] === th.preset) || THEMES[0];
+function themeNow(){ const th = (typeof ui === 'object' && ui && ui.theme) || {}, mode = ['dark', 'light', 'auto'].includes(th.mode) ? th.mode : 'auto', p = THEMES.find(x => x[0] === (THEME_GONE[th.preset] || th.preset)) || THEMES[0];
   return { mode, p, fixed: !!p[7], icons: !p[7] && th.icons !== 'off', look: p[7] || (mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode) }; }
 // 0.7.9.2: the icon on the selected-tab marker uses whichever of the theme's text-on-accent, white or near-black reads best (≥ 4.5:1) on the accent
 const lumHex = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(parseInt(c.slice(1, 3), 16)) + .7152 * f(parseInt(c.slice(3, 5), 16)) + .0722 * f(parseInt(c.slice(5, 7), 16)); };
 const contrastHex = (a, b) => { const x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 function bestOn(acc){ return contrastHex(acc, '#000000') >= contrastHex(acc, '#ffffff') ? '#000000' : '#ffffff'; }   // letters on a coloured button: pure black or pure white, whichever reads better
 // Background behind the pages (#bgfx, one fixed layer under everything, pointer-events none, transform-only motion, paused with the app in the background and
-// with Reduce Motion): the normal themes get faint line icons scattered on a jittered grid that drift a few px over a minute or more (Settings › Theme ›
-// Background Icons, on unless turned off); a Special Look gets its own soft gradient haze + fine grain instead, never the icons.
+// with Reduce Motion): the normal themes get faint line icons that float up in about 40 s (owner 31 Dec 2026: 3.5 times faster than before; Settings › Theme ›
+// Background Icons, on unless turned off); a Special Look gets its own still colour haze and its texture, which drifts while a stronger wave of it rolls through (.bgtex, .bgwave), never the icons.
 const BGFX_IC = ['band', 'barbell', 'bench', 'bodyweight', 'boxing-glove', 'bread', 'cable', 'caps', 'dairy', 'drink', 'dumbbell', 'fish', 'fruit', 'gym-bag', 'heart-rate', 'kettlebell', 'machine', 'mat', 'meal', 'meat', 'nuts', 'oil', 'plate', 'pull-up-rings', 'rice', 'rope', 'scale', 'shaker', 'shoe', 'stopwatch', 'sweets', 'timer', 'treadmill', 'trophy', 'veg'];
 function bgfxIcons(){ let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [], N = 30;   // Icon kit v2.0: the 35 grey icons at random spots, each drifting up and turning once, forever
   const ks = BGFX_IC.slice(); for(let i = ks.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
-  for(let i = 0; i < N; i++){ const k = ks[i % ks.length], sz = Math.round(30 + rnd() * 22), up = Math.round(110 + rnd() * 70), ro = Math.round(140 + rnd() * 120), ys = Math.round(rnd() * 100);
+  for(let i = 0; i < N; i++){ const k = ks[i % ks.length], sz = Math.round(30 + rnd() * 22), up = Math.round(32 + rnd() * 20), ro = Math.round(40 + rnd() * 34), ys = Math.round(rnd() * 100);
     out.push(`<span style="left:${(rnd() * 94).toFixed(1)}%;--ys:${ys}vh;animation-duration:${up}s;animation-delay:-${Math.round(rnd() * up)}s"><img src="img/bg/gray/${k}.svg" width="${sz}" height="${sz}" alt="" decoding="async" style="animation-duration:${ro}s;animation-delay:-${Math.round(rnd() * ro)}s;animation-direction:${rnd() < .5 ? 'normal' : 'reverse'}"></span>`); }
   return out.join(''); }
 function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = document.documentElement;
   r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); sesBgfx(null); return; }
   if(!el){ el = document.createElement('div'); el.id = 'bgfx'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   if(el.dataset.k === kind) return; el.dataset.k = kind; el.className = kind === 'icons' ? 'bgicons' : 'bglook';
-  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; sesBgfx(el); }
+  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"><b></b></i><i class="bgwave"><b></b></i>'; sesBgfx(el); }
 // owner 21 Dec 2026, glass exercise cards: the live workout window is solid (so pulling it down shows the page under it), so it carries its own still copy of the
 // background (.sesbg, first child of the window, under everything in it); the exercise cards and timer card are see-through glass over it (css/workout.css). Held still: no drift
 // behind the cards while you train, nothing redrawn every frame.
