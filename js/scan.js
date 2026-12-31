@@ -153,7 +153,7 @@ const Scan = (() => {
       if(!FOOD()) return card({ ic: 'scan', small: t('scFoodCode'), b: p.code, p: t('scFoodCodeS') }, [[t('lookUp'), () => { scanCtx = null; run_(p.code); }]], p);
       return run_(p.code);
     }
-    if(own(p) && (p.k !== 'friend' || Social.on())){ if(basket()){ again(p); return say(t('scFinish'), true); } if(!wkScanned(p.text)) again(p); return; }
+    if(own(p) && (p.k !== 'friend' || Social.online())){ if(basket()){ again(p); return say(t('scFinish'), true); } if(!wkScanned(p.text)) again(p); return; }
     show(p);
   }
   function run_(code){ off(); card(null); outline(null); lookup(code); }
@@ -165,7 +165,7 @@ const Scan = (() => {
     if(p.k === 'link') return card({ ic: 'link', small: t('scLink'), b: p.host, p: t('scLinkS') }, [[t('scOpen'), () => { Phone.openUrl(p.url); again(p); }]], p);
     if(p.k === 'wifi') return card({ ic: 'info', small: t('scWifi'), b: p.name || '—', p: p.pass ? t('scWifiS') : t('scWifiOpen') }, p.pass ? [[t('scCopyPass'), copy(p.pass)]] : [], p);
     if(p.k === 'contact') return card({ ic: 'user', small: t('scContact'), b: p.name || p.tel || p.mail, p: [p.tel, p.mail].filter(x => x && x !== (p.name || p.tel)).join(' · ') }, [[t('scCopy'), copy([p.name, p.tel, p.mail].filter(Boolean).join('\n'))]], p);
-    if(p.k === 'friend') return card({ ic: 'users', small: t('scFriend'), b: t('scFriendB'), p: '' }, [], p);
+    if(p.k === 'friend') return card({ ic: 'users', small: t('scFriend'), b: t('hbSoloF'), p: '' }, [], p);
     if(p.k === 'secret') return card({ ic: 'lock', small: t('scSecret'), b: t('scSecretB'), p: '' }, [], p);
     card({ ic: 'info', small: t('scText'), b: p.text.slice(0, 160), p: '' }, [[t('scCopy'), copy(p.text)]], p);
   }

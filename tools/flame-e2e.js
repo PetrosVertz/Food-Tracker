@@ -100,12 +100,10 @@ const shots = process.env.SHOTS || '/tmp';
     const fps = await p.evaluate(() => new Promise(res => { const ts = []; const go = t => { ts.push(t); if(t - ts[0] < 3000) requestAnimationFrame(go); else { const d = ts.slice(1).map((x, i) => x - ts[i]); res({ fps: +(d.length / ((ts.at(-1) - ts[0]) / 1000)).toFixed(1), slow: d.filter(x => x > 25).length }); } }; requestAnimationFrame(go); }));
     console.log(`info  streak window at 4x slower CPU: ${fps.fps} frames/s, ${fps.slow} slow frames`);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    // 6. profile picture pill
+    // 6. the Social Hub's flame, top left like on the other pages
     await p.evaluate(() => close('ovStreak')); await fake(p, 400); await p.evaluate(() => { location.hash = '#profile'; }); await p.waitForTimeout(800);
-    const pill = await p.evaluate(() => { const b = document.querySelector('.pfstpill'); if(!b) return null; const n = b.querySelector('b'), f = b.querySelector('.flame');
-      return { num: n.textContent, cls: n.className, mini: f.classList.contains('fl-mini'), neon: !!f.querySelector('.fl-ne'), fg: getComputedStyle(n).color, fi: getComputedStyle(f).getPropertyValue('--fi').trim() }; });
-    must(pill && pill.num === '400' && /flnum/.test(pill.cls) && pill.mini && pill.neon, 'profile picture pill: small flame with the neon fire, number in the flame\'s colour ' + JSON.stringify(pill));
-    const pb = await p.$('.pfavw'); if(pb) await pb.screenshot({ path: path.join(shots, 'flame-profile-400.png') });
+    const pill = await p.evaluate(() => { const b = document.querySelector('#pgProfile .stkbub'); return b && b.offsetWidth ? { txt: b.textContent.trim(), flame: !!b.querySelector('.flame'), left: b.getBoundingClientRect().left } : null; });
+    must(pill && pill.txt === '400' && pill.flame && pill.left < 40, 'Social Hub: the flame with its number, top left ' + JSON.stringify(pill));
     must(!p.errs.length, 'no page errors ' + p.errs.join(' | '));
     await p.context().close();
     // 7. Reduce Motion: a still flame (no moving layers), same colours

@@ -74,6 +74,8 @@
 .hblast{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;justify-content:center;margin-top:2px;padding:4px 0 0;background:none;border:0;color:var(--t-text);font-family:inherit;font-size:var(--fs-body);line-height:1.35;text-align:left;cursor:pointer}
 .hblast small{font-size:var(--fs-label);color:var(--t-muted)}.hblast span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hbmoreb{width:100%;margin:0 0 8px}.hbwait{text-align:center;padding:40px 0}
+.hbnone .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.hbsolo{margin:0 0 12px;text-align:center;font-size:var(--fs-label);line-height:1.35;color:var(--t-muted)}
 .hbnone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 20px;text-align:center;color:var(--t-muted)}.hbnone b{color:var(--t-text);font-size:var(--fs-title)}.hbnone p{margin:0 0 8px;font-size:var(--fs-body);line-height:1.4;max-width:300px}.hbnone .btn{min-width:200px}
 
 /* see-through like the tiles of the other pages (css/theme.css, --tileA) */
