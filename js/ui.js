@@ -1378,10 +1378,11 @@ function railSort(){
       if(c.knob && c.sel === c.from) fly(c.knob, c.kx, c.ky);
       c.land = () => land(c, ok); fly(c.it, 0, 0).finished.then(c.land, () => {}); } };
   const pick = e => { if(d){ if(!d.land) return null; d.land(); } return e.target.closest('#rail>[data-tab]'); };
-  dragger(bar, { ...o, hold: RAIL_HOLD, slop: 10, item: e => on ? null : pick(e) });
+  dragger(bar, { ...o, hold: RAIL_HOLD, slop: 24, item: e => on ? null : pick(e) });
   dragger(bar, { ...o, slop: 5, item: e => on ? pick(e) : null });
   document.addEventListener('pointerdown', e => { eat = false; if(!on || bar.contains(e.target)) return; eat = true; e.stopPropagation(); leave(); }, true);
-  document.addEventListener('click', e => { const mine = bar.contains(e.target); if(on && mine && performance.now() - dropAt < 120){ e.stopPropagation(); e.preventDefault(); return; }   // letting go of a tab is not a tap
+  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#hapL')) return;   // the iPhone's vibration is a click on a hidden switch (Phone.haptic): not a tap
+    const mine = bar.contains(e.target); if(on && mine && performance.now() - dropAt < 120){ e.stopPropagation(); e.preventDefault(); return; }   // letting go of a tab is not a tap
     if(eat || on){ eat = false; e.stopPropagation(); e.preventDefault(); leave(); } }, true);
   addEventListener('keydown', e => { if(on && e.key === 'Escape') leave(); }); addEventListener('hashchange', leave);
   document.addEventListener('visibilitychange', () => { if(document.hidden) leave(); });
