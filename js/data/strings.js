@@ -1852,11 +1852,12 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
 });
 Object.assign(S, {   // Settings › Theme: two Special Looks with their own fixed background (Kyoto Dusk, Moon Haze) + faint drifting icons behind the normal themes
   thLooks: ['Special Looks', 'Ειδικές Εμφανίσεις'], thKyoto: ['Kyoto Dusk', 'Σούρουπο Στο Κιότο'], thMoon: ['Moon Haze', 'Φεγγαρίσια Ομίχλη'], thPlum: ['Plum Ember', 'Δαμασκηνί Θράκα'],
-  thHorizon: ['Red Horizon', 'Κόκκινος Ορίζοντας'], thShrine: ['Shrine Gate', 'Πύλη Του Ναού'], thLowTide: ['Low Tide', 'Άμπωτη'], thKelp: ['Kelp Forest', 'Δάσος Φυκιών'],
-  thAurora: ['Aurora Field', 'Λιβάδι Του Σέλαος'], thLantern: ['Lantern Dusk', 'Σούρουπο Με Φανάρια'], thPersimmon: ['Persimmon Haze', 'Ομίχλη Λωτού'],
+  thLowTide: ['Low Tide', 'Άμπωτη'],
+  thAurora: ['Aurora Field', 'Λιβάδι Του Σέλαος'], thLantern: ['Lantern Dusk', 'Σούρουπο Με Φανάρια'],
+  thCarbon: ['Carbon Fibre', 'Ανθρακόνημα'], thTopo: ['Summit Lines', 'Γραμμές Κορυφής'], thSpace: ['Deep Space', 'Βαθύ Διάστημα'], thDunes: ['Sand Dunes', 'Αμμόλοφοι'],
   thFixedNote: ['{n} has its own fixed look. Tap Dark, Light or Automatic to go back to your colour.', 'Η εμφάνιση «{n}» είναι σταθερή. Πάτα Σκούρο, Ανοιχτό ή Αυτόματο για να γυρίσεις στο χρώμα σου.'],
   thIcons: ['Background Icons', 'Εικονίδια Φόντου'], thIconsOff: ['Off', 'Ανενεργά'], thIconsOn: ['On', 'Ενεργά'],
-  thIconsNote: ['Faint icons drift slowly behind the pages.', 'Αχνά εικονίδια κινούνται αργά πίσω από τις σελίδες.'],
+  thIconsNote: ['Faint icons float up behind the pages.', 'Αχνά εικονίδια ανεβαίνουν πίσω από τις σελίδες.'],
 });
 
 // Exercise card tools wheel (owner, Dec 2026): one button top right holds L | R, Form, Swap, Machine Position, Attachment, LB Attempt and Settings (js/gym.js › wheel*)
