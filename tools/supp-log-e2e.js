@@ -110,10 +110,11 @@ const tapC = async (p, sel) => { await p.$eval(sel, e => e.scrollIntoView({ bloc
     must(await p.evaluate(() => takesOf(addDays(todayKey(), -1), 's1').length === 0), 'Undo there takes it back from yesterday');
     a = await p.evaluate(() => { const m = addDays(todayKey(), 1); dayLog[m] = [{ ...dayLog[curDay][0], id: 'm9' }]; curDay = m; renderToday(); const n = document.querySelectorAll('#suppShow .spbox').length; delete dayLog[m]; curDay = todayKey(); renderToday(); return n; });
     must(a === 0, 'a day still to come has no box');
-    // Light mode: the box and card text read
+    // Light mode: the box and card text read (the box is see-through over the background icons since 31 Dec 2026: its colour is worked out over the page colour)
     const pl = await open(browser, port, { hash: '#today', light: true });
-    const c = await pl.evaluate(() => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-      const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, bg = getComputedStyle(document.querySelector('#suppShow .spbox')).backgroundColor;
+    const c = await pl.evaluate(() => { const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), over = (...cs) => { cs.forEach(c => { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); }); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3).join(); }, page = getComputedStyle(document.documentElement).getPropertyValue('--t-bg').trim();
+      const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, bg = over('#fff', page, getComputedStyle(document.querySelector('#suppShow .spbox')).backgroundColor);
       return ['.sbrg b', '.sbht b', '.sbn b', '.sbd'].map(q => [q, +cr(getComputedStyle(document.querySelector('#suppShow ' + q)).color, bg).toFixed(1)]); });
     must(c.every(x => x[1] >= 4.5), 'Light mode: every text in the box reads at 4.5:1 or more ' + c.map(x => x.join(' ')).join(', '));
     must(!p.errs.length && !pl.errs.length, 'no page errors ' + p.errs.concat(pl.errs).join(' | '));

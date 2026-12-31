@@ -23,6 +23,7 @@ const base = () => `http://localhost:${srv.address().port}`, sleep = ms => new P
     return { edit: $('rail').classList.contains('edit'), order: [...document.querySelectorAll('#rail [data-tab]')].map(b => b.dataset.tab).join(), seen: [...document.querySelectorAll('#rail [data-tab]')].sort((a, b) => c(a) - c(b)).map(b => b.dataset.tab).join(),
       saved: (JSON.parse(localStorage.getItem('ft.ui.v1')).tabs || []).join(), hash: location.hash, knob: Math.abs(c(document.querySelector('#rail .knob')) - c(on)), shake: getComputedStyle(document.querySelector('#rail button:not(.lift) .ri')).animationName,
       left: [...document.querySelectorAll('#rail>*')].filter(e => e.matches('button') && e.style.transform).length, sunk: document.body.classList.contains('pillsunk'), win: !!document.querySelector('.overlay.open') }; });
+  const held = async p => { await p.waitForFunction(() => $('rail').classList.contains('edit'), null, { timeout: 8000 }).catch(() => {}); await sleep(150); };   // waits for the hold itself: a slow machine only takes longer
   const slide = async (p, a, b, n = 12) => { for(let i = 1; i <= n; i++){ await touch(p, 'touchMove', a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); await sleep(16); } };
 
   let p = await open(), s = await st(p); ok(s.order === 'gym,today,food,profile' && !s.saved && s.hash === '#gym', 'before: ' + s.order);
@@ -32,7 +33,7 @@ const base = () => `http://localhost:${srv.address().port}`, sleep = ms => new P
   a = await at(p, 'gym'); await touch(p, 'touchStart', a.x, a.y); await slide(p, a, { x: a.x + 80, y: a.y }); await sleep(2200); s = await st(p); ok(!s.edit, 'sliding along the bar without holding does nothing'); await touch(p, 'touchEnd'); await sleep(400);
   await p.evaluate(() => { location.hash = '#gym'; }); await sleep(700);
   // hold Gym (the open tab), carry it over to the third place
-  a = await at(p, 'gym'); let b = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await sleep(2250); s = await st(p); ok(s.edit && s.shake === 'railshake', 'holding makes the tabs shake');
+  a = await at(p, 'gym'); let b = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await held(p); s = await st(p); ok(s.edit && s.shake === 'railshake', 'holding makes the tabs shake');
   await slide(p, a, { x: b.x, y: b.y - 14 }); await sleep(420); let n = await at(p, 'gym'); s = await st(p);
   ok(Math.abs(n.x - b.x) < 1.5 && Math.abs(n.y - b.y + 14) < 1.5, `the held tab is right under the finger (${(n.x - b.x).toFixed(1)}, ${(n.y - b.y + 14).toFixed(1)} px off)`);
   ok(s.seen === 'today,food,gym,profile' && s.knob < 1.5, `the others stepped aside, the selected circle moved with its tab: ${s.seen}`);
@@ -59,10 +60,10 @@ const base = () => `http://localhost:${srv.address().port}`, sleep = ms => new P
   await p.evaluate(() => { document.querySelector('#sUse [data-v="both"]').click(); }); await sleep(400); s = await st(p); ok(s.order === 'today,gym,food,profile' && !s.saved, 'Settings › Tabs puts the usual order back');
   // the shrunk bar grows back and the tab stays under the finger
   await p.evaluate(() => { location.hash = '#today'; }); await sleep(800); await p.evaluate(() => { $('dScroll').scrollTop = 300; }); await sleep(700); s = await st(p); ok(s.sunk, 'setup: the bar is shrunk');
-  a = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await sleep(2700); s = await st(p); n = await at(p, 'food'); ok(s.edit && !s.sunk && Math.abs(n.x - a.x) < 2 && Math.abs(n.y - a.y) < 2, `held on the shrunk bar: it grows back, the tab stays under the finger (${(n.x - a.x).toFixed(1)}, ${(n.y - a.y).toFixed(1)} px)`);
+  a = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await held(p); await sleep(700); s = await st(p); n = await at(p, 'food'); ok(s.edit && !s.sunk && Math.abs(n.x - a.x) < 2 && Math.abs(n.y - a.y) < 2, `held on the shrunk bar: it grows back, the tab stays under the finger (${(n.x - a.x).toFixed(1)}, ${(n.y - a.y).toFixed(1)} px)`);
   await touch(p, 'touchEnd'); await sleep(600); await p.evaluate(() => { location.hash = '#gym'; }); await sleep(500); s = await st(p); ok(!s.edit && s.order === 'today,gym,food,profile', 'changing page ends it; not moved = nothing saved'); await p.context().close();
   p = await open({ tabs: ['food', 'kitchen', 'food', null] }); s = await st(p); ok(s.order === 'food,gym,today,profile' && s.hash === '#food', 'a broken saved order is repaired: ' + s.order); await p.context().close();
-  p = await open({ lang: 'el', theme: { mode: 'light' } }, { calm: true }); a = await at(p, 'gym'); await touch(p, 'touchStart', a.x, a.y); await sleep(2250); s = await st(p); ok(s.edit && s.shake === 'none', 'Reduce Motion: no shaking, dashed rings instead');
+  p = await open({ lang: 'el', theme: { mode: 'light' } }, { calm: true }); a = await at(p, 'gym'); await touch(p, 'touchStart', a.x, a.y); await held(p); s = await st(p); ok(s.edit && s.shake === 'none', 'Reduce Motion: no shaking, dashed rings instead');
   if(SHOTS) await p.screenshot({ path: path.join(SHOTS, 'calm-light-el.png') });
   b = await at(p, 'today'); await slide(p, a, b); await touch(p, 'touchEnd'); await sleep(400); s = await st(p); ok(s.order === 'today,gym,food,profile', 'and tabs still move'); await p.context().close();
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
