@@ -916,8 +916,8 @@ body[data-strip="paper"]::before{background:#fff!important}
 .overlay.open>.sheet.settled,#ovCoach.open .sheet.coachwin.settled{animation:none!important}
 /* ==== end shell ==== */
 /* 0.7.4.0.5 Light mode: alert boxes as theme colours (soft tint + dark text in Light) */
-:root{--t-alert-bg:#2a1a08;--t-alert-edge:#6b3f12;--t-alert-ink:#ffcf9e;--t-alert-red-bg:#2a0e0e;--t-alert-red-edge:#6b1f1f;--t-alert-red-ink:#ffb3b3;--t-alert-ok-bg:#12261a;--t-alert-ok-edge:#2a5a3a;--t-alert-ok-ink:#bff0d0}
-:root[data-theme="light"]{--t-alert-bg:#fbefd9;--t-alert-edge:#e8c891;--t-alert-ink:#6b4200;--t-alert-red-bg:#fbe4e2;--t-alert-red-edge:#ebb0aa;--t-alert-red-ink:#8f1d17;--t-alert-ok-bg:#e1f3e8;--t-alert-ok-edge:#a6d6b8;--t-alert-ok-ink:#0f5a31}
+:root{--t-alert-bg:#2a1a08;--t-alert-edge:#6b3f12;--t-alert-ink:#ffcf9e;--t-alert-red-bg:#2a0e0e;--t-alert-red-edge:#6b1f1f;--t-alert-red-ink:#ffb3b3;--t-alert-ok-bg:#12261a;--t-alert-ok-edge:#2a5a3a;--t-alert-ok-ink:#bff0d0;--t-away-bg:#0e2436;--t-away-edge:#28567a;--t-away-ink:#a9d8ff}
+:root[data-theme="light"]{--t-alert-bg:#fbefd9;--t-alert-edge:#e8c891;--t-alert-ink:#6b4200;--t-alert-red-bg:#fbe4e2;--t-alert-red-edge:#ebb0aa;--t-alert-red-ink:#8f1d17;--t-alert-ok-bg:#e1f3e8;--t-alert-ok-edge:#a6d6b8;--t-alert-ok-ink:#0f5a31;--t-away-bg:#e0effc;--t-away-edge:#a3c9ea;--t-away-ink:#0d4a7e}
 
 /* ============================================================================================
    ONE TOP BAR (shell-2). Title, back arrow and header buttons sit on a SOLID var(--t-bg), with a clean edge (no fade, no blur: nothing soft at the top).
@@ -2809,7 +2809,7 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
    (section.page::before, z 3: under the title z 5 and the pills z 4), the old solid bands are gone. The pills and the back button are see-through glass on
    top of it. Hub homes (.bentopg, they never scroll) keep their old look. While a window is open the veil is hidden (rule above), as before.
    Rule + values: docs/architecture/page-spacing.md, test: tools/page-spacing-e2e.js. */
-:root{--glassTint:color-mix(in srgb,var(--t-bg) 22%,transparent);--glassBlur:blur(10px) saturate(180%);--glassFill:rgba(255,255,255,.075);--glassPillBlur:blur(18px) saturate(180%);--glassEdge:10px;--glassFade:10px;
+:root{--glassTint:color-mix(in srgb,var(--t-bg) 22%,transparent);--glassBlur:blur(10px) saturate(180%);--glassFill:rgba(255,255,255,.075);--glassPillBlur:blur(18px) saturate(180%);--glassEdge:2px;--glassFade:10px;   /* 2 + 10 = --clrTop: the soft edge ends where the first card starts, so a card at rest is never blurred (owner 31 Dec 2026) */
   --veilH:calc(var(--hpad) + 52px + var(--glassEdge))}
 :root[data-theme="light"]{--glassFill:rgba(255,255,255,.5)}
 section.page:not(.bentopg):has(>.pcar:not(.hide)){--veilH:calc(var(--chromeTop) + var(--pcarh) + var(--glassEdge))}

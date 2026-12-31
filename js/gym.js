@@ -1529,7 +1529,7 @@ const CARDIO_FIRST = ['treadmill', 'bike', 'rower', 'elliptical', 'stairs', 'wal
 function renderTodayRec(){
   const el = $('dRec'); if(el) el.innerHTML = '';
   const isToday = daysUntil(curDay) === 0, di = dayInfo(curDay), live = !!active && active.date === curDay, skipped = !!(days[curDay] && days[curDay].skipped);
-  let lab, btns = '', gym = false;
+  let lab, btns = '', gym = false, aw = false;
   if(di.type === 'gym'){ gym = true; lab = t('gdGym');
     if(isToday && live) btns = `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>`;
     else if(!live && sessions.some(s => s && s.date === curDay)) btns = `<span class="gddone">${svgIcon('check', 14, 3)}${t('gdDone')}</span>`;   // trained that day: a gold Done, nothing left to skip or start
@@ -1537,9 +1537,9 @@ function renderTodayRec(){
   else if(skipped){ lab = t('gymSkipped'); btns = `<button class="undobtn" type="button" data-unskip>${t('undo')}</button>`; }
   else{ lab = t('gdRest');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
-  if(Away.isOff(curDay) && !live && !sessions.some(s => s.date === curDay)){ gym = false; lab = t('awShort');   // Away Mode: the line says so, one tap to see or end it
+  if(Away.isOff(curDay) && !live && !sessions.some(s => s.date === curDay)){ gym = false; aw = true; lab = t('awShort');   // Away Mode: the line says so, one tap to see or end it
     btns = `<button class="undobtn" type="button" data-away>${t('awDetails')}</button>` + (isToday && !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''); }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic${aw ? ' aw' : ''}">${aw ? svgIcon('plane', 24, 2) : colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
   const sk = $('dBlocks').querySelector('[data-skipday]'), go = $('dBlocks').querySelector('[data-gymstart]');   // owner 22 Dec: both are press and hold, so a stray tap never skips or starts
   if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
   if(go) holdButton(go, 500, 'holdStart', () => gymStartToday());

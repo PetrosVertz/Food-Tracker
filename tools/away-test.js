@@ -33,6 +33,12 @@ check(!app(3, { setup: c => { c.supps = []; c.dayLog = {}; c.sessions = c.sessio
 check(app(4, { setup: c => { c.supps = []; c.dayLog = {}; } }).Away.suspect(), 'gym is the only thing they use: two planned workouts missed in a row is enough');
 check(!app(3, { setup: c => { c.sessions.push({ id: 't', date: TODAY, start: TODAY + 'T09:00:00', exercises: [] }); } }).Away.suspect(), 'already trained today: nothing');
 check(!app(40).Away.suspect(), 'weeks of silence: that is the new normal, not asked');
+// owner, 31 Dec 2026: "the coaches never asked me if I am away these past 10 days"
+const thin = (g, f, sp) => c => { c.sessions = c.sessions.filter((x, i) => g === 5 ? !(i % 2) : i % 10 < g); const cut = (o, n) => Object.keys(o).forEach((d, i) => { if(n === 5 ? i % 2 : i % 10 >= n) delete o[d]; }); cut(c.dayLog, f); cut(c.suppLog, sp); c.weights = {}; };
+for(const n of [5, 10, 14, 18, 20]){ check((app(n, { setup: thin(7, 7, 7) }).Away.suspect() || {}).from === back(n), `${n} silent days after a routine kept 7 times in 10: it asks, from the first one`);
+  const x = app(n, { setup: thin(5, 5, 5) }).Away.suspect(); check(x && x.days >= n, `${n} silent days, a routine kept only half the time: it asks too`); }
+{ const c = c => { c.supps = []; c.suppLog = {}; c.dayLog = {}; c.weights = {}; c.gymPlan = {}; c.sessions = c.sessions.filter(x => [1, 5].includes(wd(x.date))); }; check(!app(3, { setup: c }).Away.suspect(), 'only two workouts a week and nothing else: a usual gap is not asked about'); }
+{ const X = app(10, { setup: thin(5, 5, 5) }); X.Away.answer('break'); X.AthleteCheckins.dismiss('away:' + X.Away.suspect().from, true); const q = X.AthleteCheckins.next('gym'); check(!q || !/^away:/.test(q.key), 'Just A Break after silence: not asked again'); }
 A = app(3); const r0 = A.Away.answer('break'); check(r0 && A.AthleteCheckins.next('gym') && !/^away/.test(A.AthleteCheckins.next('gym').key) || !A.AthleteCheckins.next('gym'), 'Just A Break: not asked again for the same days'); check(!A.Away.now(), '… and nothing is paused');
 
 // ---------- what a trip leaves alone ----------
@@ -55,7 +61,10 @@ check(!A.Away.start('travel', add(TODAY, 1)) && !A.Away.start('travel', back(2),
 A.Away.start('travel', back(9), back(7)); A.Away.start('travel', back(8), back(5)); check(A.Away.list().length === 1 && A.Away.list()[0].from === back(9) && A.Away.list()[0].to === back(5), 'overlapping trips become one');
 A.Away.start('travel', back(1)); A.Away.stop(); check(!A.Away.now() && A.Away.list().length === 2 && A.Away.list()[1].to === back(1), "I'm Back: ends yesterday");
 A = app(5, { setup: c => { const d = back(2); c.suppLog[d] = { takes: { cr: ['09:00'] } }; c.dayLog[d] = [{ id: 'z', kcal: 2500, p: 150, time: '20:00' }]; c.sessions.push({ id: 'z', date: d, start: d + 'T18:00:00', exercises: [] }); } });
-A.Away.start('travel', back(5)); const e = A.Away.settle(); check(e && e.day === back(2) && A.Away.list()[0].to === back(3) && !A.Away.now(), 'the first full normal day ends it, from that day'); e.undo(); check(A.Away.now() && !A.Away.settle(), 'Undo keeps it on and it does not end again for the same day');
-A = app(5, { setup: c => { const d = back(2); c.sessions.push({ id: 'h', date: d, start: d + 'T18:00:00', exercises: [] }); } }); A.Away.start('travel', back(5)); check(!A.Away.settle() && A.Away.now(), 'a hotel workout alone does not end it');
+A.Away.start('travel', back(5)); check(!A.Away.home() && A.Away.now(), 'a normal day from BEFORE it was turned on never counts (owner, 31 Dec 2026: it turned itself off at every opening)');
+A.c.profile.away[0].ok = back(5); let e = A.Away.home(); check(e && e.last === back(3) && A.Away.now(), 'a full normal day after it: the coach asks, Away Mode stays on by itself');
+ci = A.AthleteCheckins.next('gym'); check(ci && ci.away.rev && ci.away.last === back(3), '… with a card in his chat');
+const un = A.Away.answer('stop', { last: e.last }).undo; check(!A.Away.now() && A.Away.list()[0].to === back(3), "I'm Back ends it before that normal day"); un(); check(A.Away.now(), 'Undo brings it back'); A.Away.still(); check(!A.Away.home() && A.Away.now(), 'Still Away: not asked again for that day');
+A = app(5, { setup: c => { const d = back(2); c.sessions.push({ id: 'h', date: d, start: d + 'T18:00:00', exercises: [] }); } }); A.Away.start('travel', back(5)); A.c.profile.away[0].ok = back(5); check(!A.Away.home() && A.Away.now(), 'a hotel workout alone: not asked');
 A = app(16); A.Away.start('travel', back(16)); check(!A.Away.review(), 'just confirmed: not asked'); A.c.profile.away[0].ok = back(14); ci = A.AthleteCheckins.next('gym'); check(ci && ci.away.rev, 'after 14 days the coach asks if they are still away'); A.Away.still(); check(!A.Away.review() && A.Away.now(), 'Still Away: quiet for 14 more days');
 console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

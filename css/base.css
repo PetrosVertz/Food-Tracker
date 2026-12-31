@@ -242,6 +242,7 @@ textarea.big{min-height:180px;font-size:16px;line-height:1.45}
 #gBanner:not(:empty),.bentopg>.awslot.hub:not(:empty){margin-top:10px}   /* clear of the header's fading band, like .bento */
 .awslot:empty,.bentopg>.awslot.sec,section.page:not(.bentopg)>.awslot.hub{display:none} .awslot>.alert{margin-bottom:12px}  #pgToday.pinned>.awslot:not(:empty){margin-top:var(--clrTop)} #pgToday>.awslot>.alert{margin-bottom:0}   /* Away Mode note on every page (js/away.js paint) */
 .alpill{position:relative;flex:0 0 auto;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--t-alert-ink);color:var(--t-alert-bg);font-family:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer} .alpill::after{content:'';position:absolute;inset:-6px} .alpill:active{transform:scale(.96)}
+.alert.awban{--t-alert-bg:var(--t-away-bg);--t-alert-edge:var(--t-away-edge);--t-alert-ink:var(--t-away-ink)} .awban>svg{flex:0 0 auto} #dBlocks .gymdayic.aw,#dBlocks .gymdayic.aw svg{color:var(--t-away-ink)}   /* Away Mode = sky blue with a plane (owner 31 Dec 2026) */
 .alert.red{background:var(--t-alert-red-bg);border-color:var(--t-alert-red-edge);color:var(--t-alert-red-ink)}
 .alert.green{background:var(--t-alert-ok-bg);border-color:var(--t-alert-ok-edge);color:var(--t-alert-ok-ink)}
 .usebtn{flex:0 0 auto;align-self:center;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:var(--s2) var(--s3);font-size:13px;font-weight:600;cursor:pointer}

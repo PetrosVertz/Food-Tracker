@@ -1,12 +1,12 @@
 // Away Mode (owner, 22 Dec 2026): the user is travelling or sick, so their usual routine is out of their hands. Those days must not change what
 // the app thinks of them. Food Track · Gym Buddy — plain browser script, before streak.js. The ONE owner of "was this an away day?".
-//   Saved: profile.away = [{ from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' | null (still away), why: 'travel' | 'sick', ok?: day last confirmed, keep?: day
+//   Saved: profile.away = [{ from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' | null (still away), why: 'travel' | 'sick', ok?: day last confirmed, keep?: (old records)
 //          it was told to carry on }], newest last, at most 40 (synced and in backups with the profile). Damaged entries are ignored on read.
 //   isOff(d)      day d is an away day (up to today) · count(a, b) away days from a to b · reach(n) how many days back hold n days at home
 //   suspect()     the Gym Coach's question: 2+ days in a row up to yesterday with the usual routine broken (planned workouts, supplements, food
-//                 log; only the ones this person normally keeps up) → { from, days, quiet } or null
+//                 log; only the ones this person normally keeps up), or nothing recorded at all for longer than is usual for them → { from, days, quiet } or null
 //   review()      away for 14+ days since the last confirmation → ask whether they still are
-//   settle()      the first full normal day ends it (with Undo)
+//   home()        a full normal day after it was turned on (or last confirmed) → ask whether they are back. Nothing ends it by itself (owner, 31 Dec 2026)
 // Left out on away days: training average and usual days, supplement misses, food averages, maintenance, the coaches' nudges.
 // NOT changed: anything logged stays in the history; RECOVERY+, body weight and the comeback weights use the real time off (the body did rest).
 // Streak rule for an away week: js/streak.js › compute().
@@ -75,17 +75,32 @@ const Away = (() => {
       if(!o.g.length && !o.b.length) continue;
       if(o.b.length && o.b.length >= o.g.length){ bad.push(o.b); from = d; } else return { bad, from }; }
     return { bad: [], from: null }; }   // three weeks without an answer: that is the new normal, never ask about it
-  function suspect(){ const td = today(), X = ctx(); if(now() || X.trained.has(td)) return null;
-    let use = habits(add(td, -7), X), r = run(use, X); if(!r.from) return null;
+  // the usual routine broken → { from, quiet } | null. The habits are first read before a week ago AND before the whole look-back: after 10+ days
+  // away the empty days would otherwise hide the very habits that were broken (owner, 31 Dec 2026: "the coaches never asked me")
+  function broken(X){ const td = today();
+    let use = [...new Set([...habits(add(td, -7), X), ...habits(add(td, -SCAN), X)])], r = run(use, X); if(!r.from) return null;
     use = habits(r.from, X); r = run(use, X); if(!r.from || r.bad.length < 2) return null;   // judged again with the days before it all began
     const quiet = [...new Set(r.bad.flat())]; if(quiet.length < 2 && !(use.length === 1 && use[0] === 'gym')) return null;
-    return { key: 'away:' + r.from, from: r.from, days: diff(r.from, td), quiet }; }
+    return { from: r.from, quiet }; }
+  // nothing recorded at all (no workout, food, supplement or weigh-in) for 3+ days and 2+ days longer than their longest usual gap, by someone
+  // who used the app on 8+ of the 28 days at home before; needs no strict habit. Three weeks of silence = the new normal, as in run()
+  function used(d, X){ return X.trained.has(d) || (typeof dayLog !== 'undefined' && dayLog && (dayLog[d] || []).length > 0) || (typeof weights !== 'undefined' && !!weights && weights[d] != null)
+    || (typeof suppLog !== 'undefined' && !!suppLog && Object.values((suppLog[d] || {}).takes || {}).some(l => l && l.length)); }
+  function silent(X){ const td = today(); let n = 0; while(n < SCAN && !isOff(add(td, -n - 1)) && !used(add(td, -n - 1), X)) n++;
+    if(n < 3 || n >= SCAN) return null; const from = add(td, -n); let k = 0, hits = 0, gap = 0, open = 0;
+    for(let d = add(from, -1), i = 0; k < 28 && i < 90; d = add(d, -1), i++){ if(isOff(d)) continue; k++; if(used(d, X)){ hits++; gap = Math.max(gap, open); open = 0; } else open++; }
+    return hits >= 8 && n >= gap + 2 ? { from, quiet: ['all'] } : null; }
+  function suspect(){ const td = today(), X = ctx(); if(now() || X.trained.has(td)) return null;
+    const r = broken(X) || silent(X); if(!r) return null;
+    // the two readings can start a day or two apart: an answer already given for the same time away keeps its key, so it is never asked twice
+    const old = Object.keys(((P() || {}).checkins || {}).off || {}).find(k => k.startsWith('away:') && !isOff(k.slice(5)) && Math.abs(diff(k.slice(5), r.from)) <= 3);
+    return { key: old || 'away:' + r.from, from: r.from, days: diff(r.from, td), quiet: r.quiet }; }
   function review(){ const e = now(); if(!e) return null; const at = e.ok && e.ok > e.from ? e.ok : e.from, td = today(); return diff(at, td) >= REVIEW ? { key: 'awayrev:' + td, from: e.from, days: diff(e.from, td) } : null; }
-  // the first full normal day after the start: trained (when training is a habit) with nothing broken, and two things kept when there are two
-  function settle(){ const e = now(); if(!e) return null; const X = ctx(), use = habits(e.from, X), td = today(); if(!use.length) return null;
-    const after = e.keep && e.keep > e.from ? e.keep : e.from;
+  // the first full normal day after it was turned on or last confirmed (days before that were known when they said "away"): trained (when training is a habit) with nothing broken, and two things kept when there are two
+  function home(){ const e = now(); if(!e) return null; const X = ctx(), use = habits(e.from, X), td = today(); if(!use.length) return null;
+    const after = [e.from, e.keep || '', e.ok || ''].sort().pop();
     for(let d = add(after, 1); d < td; d = add(d, 1)){ const o = readDay(d, use, X); if(o.b.length || o.g.length < Math.min(2, use.length) || (use.includes('gym') && !o.g.includes('gym'))) continue;
-      const u = stop(add(d, -1)); return u ? { day: d, undo: () => { u(); patch({ keep: d }); } } : null; }
+      return { key: 'awayhome:' + d, from: e.from, days: diff(e.from, td), last: add(d, -1) }; }   // last = the last day away
     return null; }
 
   // ---------- for the coaches ----------
@@ -109,23 +124,23 @@ const Away = (() => {
         + `<p class="hint">${esc(T_('awSub'))}</p>` + pastH;
       ft.innerHTML = (a ? `<button type="button" class="btn" data-aw="break">${esc(T_('awBreak'))}</button>` : '') + `<button type="button" class="btn primary" data-aw="start">${esc(T_('awStart'))}</button>`; } }
   function openWin(ask){ W = { why: 'travel', ask: ask === undefined ? suspect() : ask }; draw(); $('toast').classList.remove('show'); open('ovAway'); }
-  // the slim yellow note at the top of every page while Away Mode is on (owner 27–28 Dec 2026); Disable = I'm Back, with Undo.
+  // the slim sky-blue note with a plane (owner 31 Dec 2026) at the top of every page while Away Mode is on (owner 27–28 Dec 2026); Disable = I'm Back, with Undo.
   // Gym Buddy home: in #gBanner (renderGym); every other page: its .awslot, filled by paint() (renderAll and route)
-  function banner(){ const e = now(); return e ? `<div class="alert slim awban"><span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
+  function banner(){ const e = now(); return e ? `<div class="alert slim awban">${svgIcon('plane', 24, 2)}<span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
   function paint(){ const h = banner(); document.querySelectorAll('.awslot').forEach(el => setHTML(el, h)); }
   const noted = k => { try{ if(typeof AthleteCheckins !== 'undefined' && k) AthleteCheckins.dismiss(k, true); }catch(e){} };
   // the answers, shared by the window and the Gym Coach's card → { text, undo } | null
   function answer(k, o){ o = o || {};
     if(k === 'break'){ const a = o.ask || suspect(); if(a) noted(a.key); return { text: T_('awBreakDone') }; }
-    const u = k === 'start' ? start(o.why, o.from, o.to) : k === 'stop' ? stop() : k === 'still' ? still() : null; if(!u) return null;
+    const u = k === 'start' ? start(o.why, o.from, o.to) : k === 'stop' ? stop(o.last) : k === 'still' ? still() : null; if(!u) return null;
     return { text: T_(k === 'start' ? (now() ? 'awStartDone' : 'awPastDone') : k === 'stop' ? 'awStopDone' : 'awStillDone'), undo: u }; }
   // in the app only (no phone notification: the app has no server that could send one while it is closed). Once a day, up to 3 days for the same time
   // away; the "!" on the Gym Coach and his card in the chat stay as well. → true when it spoke, so the streak message waits for the next opening
   function notify(){ if(typeof ui === 'undefined' || !ui.setupDone || document.visibilityState === 'hidden' || document.querySelector('.overlay.open') || (typeof active !== 'undefined' && active)) return false;
-    const s = settle(); if(s){ toast(T_('awSettled'), T_('undo'), s.undo, 'calendar'); return true; }
-    const a = suspect() || review(); if(!a) return false; const td = today(), off = ((P() || {}).checkins || {}).off || {}; if(off[a.key]) return false;
-    const m = ui.awayT && typeof ui.awayT === 'object' ? ui.awayT : {}, key = a.key.startsWith('awayrev') ? 'rev:' + a.from : a.key, n = m.k === key ? +m.n || 0 : 0; if(m.d === td || n >= 3) return false;
+    const h = home(), a = h || suspect() || review(); if(!a) return false; const td = today(), off = ((P() || {}).checkins || {}).off || {}; if(off[a.key]) return false;
+    const m = ui.awayT && typeof ui.awayT === 'object' ? ui.awayT : {}, key = h ? 'home:' + a.from : a.key.startsWith('awayrev') ? 'rev:' + a.from : a.key, n = m.k === key ? +m.n || 0 : 0; if(m.d === td || n >= 3) return false;
     ui.awayT = { k: key, d: td, n: n + 1 }; saveUI();
+    if(h){ toast(T_('awHomeQ'), T_('awBack'), () => { const r = answer('stop', { last: h.last }); if(r) say(r.text, r.undo); }, 'coach'); return true; }
     toast(T_(now() ? 'awNoteRev' : 'awNote', { n: a.days }), T_(now() ? 'awNoteRevB' : 'awNoteB'), () => openWin(now() ? null : a), 'coach'); return true; }
 
   if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-away],[data-awoff],#ovAway [data-aw],#ovAway [data-awwhy],#ovAway [data-awrm]'); if(!el) return;
@@ -138,5 +153,5 @@ const Away = (() => {
     if(!r) return toast(T_('awBad'), undefined, undefined, 'date');
     close('ovAway'); say(r.text, r.undo); });
 
-  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, settle, aiLine, answer, openWin, banner, paint, notify, day: D };
+  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, home, aiLine, answer, openWin, banner, paint, notify, day: D };
 })();
