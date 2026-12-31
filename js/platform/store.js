@@ -205,6 +205,8 @@ const Store = (() => {
     rows: n => records(C[n][1], read(C[n][0])).map(([k, v]) => [String(k), v, copy.when(n, String(k))]).filter(([k, v]) => v !== undefined && travels(k) && right(C[n][1], k, v)),
     /** the records of a list that is not saved here: [[key, value]] */
     split: (n, v) => records(C[n][1], v).map(([k, x]) => [String(k), x]).filter(([k, x]) => x !== undefined && travels(k) && right(C[n][1], k, x)),
+    /** do the records of this list have an id of their own? (the others are kept by day or by name, so two phones can mean two things with one key) */
+    ids: n => ['list', 'days'].includes(C[n][1]),
     /** when a record was changed or deleted here (ms), 0 = not known; and whether it was deleted here */
     when: (n, k) => { const m = M(); return (m.upd[n] || {})[k] || (m.tomb[n] || {})[k] || 0; },
     gone: (n, k) => !!(M().tomb[n] || {})[k],

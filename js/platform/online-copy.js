@@ -9,7 +9,9 @@
 //   so nothing depends on a clock or on a mark that got lost. 'copy:profile' = the profile as the server has it, to join two changed ones field by field.
 // Rules when the same record changed on two phones: the newer change wins (the server decides the same way); a delete is a change.
 // Joining a phone that has data to a copy that has data: the side with the longer history leads, the other one fills in what is missing (the rules of
-//   Settings › Import, js/platform/backup.js), and what was on the phone is put aside first (Store.big cold 'copy:before').
+//   Settings › Import, js/platform/backup.js), and what was on the phone is put aside first (Store.big cold 'copy:before'). Something with an id of its
+//   own that was deleted in the copy later than it was changed here is deleted here too.
+// The copy was made afresh, or went back in time (the button server-undo): every record is compared again and the newer change wins, deletes too.
 
 const OnlineCopy = (() => {
   const ROWS = 150, BYTES = 150000, MOST = 400000;   // one push; a single record bigger than MOST stays here (the server takes 512 KB)
@@ -40,7 +42,7 @@ const OnlineCopy = (() => {
     for(const [n, list] of Object.entries(byName)){ if(!Store.copy.names().includes(n)) continue; const here = new Map(Store.copy.rows(n).map(r => [r[0], r]));
       list.forEach((c, k) => { const mine = here.get(k), lf = mine ? fp(JSON.stringify(mine[1])) : '', rf = c.deleted ? '' : fp(JSON.stringify(c.value)), at = Store.copy.when(n, k) || now;
         have.push([n, k, rf]); if(lf === rf) return;
-        const ours = lf !== ((H[n] || {})[k] || '') && (mine || Store.copy.gone(n, k));   // changed here since this phone last talked to the server. A record that is just missing here is not a change: it comes back
+        const ours = mine ? lf !== ((H[n] || {})[k] || '') : Store.copy.gone(n, k);   // changed or deleted here since this phone last talked to the server. A record that is just missing here is not a change: it comes back
         const add = (v, when) => (take[n] = take[n] || []).push([k, v, when]);
         if(ours && n === 'profile' && mine && !c.deleted){ const both = fields(mine[1], c.value, Store.big.get('copy:profile'), at > c.at); if(fp(JSON.stringify(both)) !== lf) add(both, Math.max(at, c.at + 1)); return; }
         if(ours && at > c.at) return;
@@ -64,7 +66,9 @@ const OnlineCopy = (() => {
   const much = f => f.sessions.length + Object.keys(f.dayLog).length + Object.keys(f.weights).length;
   function join(got, kept){
     H = {}; const there = {}; got.forEach(c => { if(!c.deleted) (there[c.name] = there[c.name] || []).push([c.key, c.value, c.at]); });
-    if(!Object.keys(there).length) return false;   // an empty copy: everything here goes up
+    const last = new Map(got.map(c => [c.name + ' ' + c.key, c.at])), dead = {}; got.forEach(c => { if(c.deleted && Store.copy.names().includes(c.name) && Store.copy.ids(c.name) && c.at > Store.copy.when(c.name, c.key)) (dead[c.name] = dead[c.name] || []).push([c.key, undefined, c.at]); });
+    if(!Object.keys(there).length && !got.length) return false;   // an empty copy: everything here goes up
+    if(Object.keys(dead).length){ if(!Store.copy.take(dead)) throw Object.assign(new Error(''), { code: 'phone_full' }); ui_.changed(Object.keys(dead), true); }
     const phone = JSON.parse(JSON.stringify(Store.snapshot())), mine = pick(flat(phone)), theirs = pick(Store.copy.build(there)), mineLeads = !kept || much(mine) > much(theirs);
     const own = { active: phone.gym.active, athleteMem: phone.athleteMem, muscleFlags: phone.muscleFlags };   // what never travels stays as it is
     const p = mineLeads ? Backup.plan({ ...mine, ...own }, file(theirs)) : Backup.plan({ ...theirs, ...own }, file(mine)); if(!p.ok) throw Object.assign(new Error(''), { code: 'server' });
@@ -72,7 +76,9 @@ const OnlineCopy = (() => {
     const take = {}, now = Date.now();
     Store.copy.names().forEach(n => { const here = new Map(Store.copy.rows(n).map(([k, v]) => [k, JSON.stringify(v)])), acc = new Map((there[n] || []).map(([k, v, at]) => [k, [JSON.stringify(v), at]]));
       acc.forEach(([j], k) => set(n, k, fp(j)));
-      Store.copy.split(n, p.next[n]).forEach(([k, v]) => { const j = JSON.stringify(v), a = acc.get(k); if(j !== here.get(k)) (take[n] = take[n] || []).push([k, v, a && a[0] === j ? a[1] : now]); }); });
+      Store.copy.split(n, p.next[n]).forEach(([k, v]) => { const j = JSON.stringify(v), a = acc.get(k), same = !!a && a[0] === j, at = last.get(n + ' ' + k) || 0;
+        // what leads here must win there too: its change time has to be later than the one the server knows, or the server keeps its own
+        if(j !== here.get(k) || (!same && at >= Store.copy.when(n, k))) (take[n] = take[n] || []).push([k, v, same ? a[1] : Math.max(now, at + 1)]); }); });
     if(Object.keys(take).length){ if(!Store.copy.take(take)) throw Object.assign(new Error(''), { code: 'phone_full' }); ui_.changed(Object.keys(take), true); }
     return true;
   }
@@ -148,7 +154,7 @@ const OnlineCopy = (() => {
   /** what the server said about the copy (/v1/me), at every start */
   function heard(c){ if(!c || !linked()) return; const s = st();
     if(!c.since){ drop(); ui_.gone(); return; }   // taken back on another phone, or a new text to agree to
-    if(c.since !== s.since || (!busy && !readAt && c.seq < (s.next || 0))){ turn++; H = {}; keep(); Store.save('copy', { user: s.user, since: c.since, next: 0, first: true, ...(s.before ? { before: s.before } : {}) }); }   // deleted and made again, or the server went back in time: join afresh
+    if(c.since !== s.since || (!busy && !readAt && c.seq < (s.next || 0))){ turn++; H = {}; keep(); Store.big.del('copy:profile'); put({ since: c.since, next: 0, err: undefined, full: undefined }); }   // made afresh, or the server went back in time: compare everything, the newer change wins
     run('start'); }
   const state = () => { const s = st(); return !linked() ? null : { at: s.at || 0, err: s.err || null, busy, wait, first: !!s.first, prog, open: open(), before: s.before || 0 }; };
   /** what was on this phone before it was joined, as a backup file (Settings › Import takes it) */
