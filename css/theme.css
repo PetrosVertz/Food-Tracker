@@ -177,6 +177,8 @@ html.pwa .rail{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(24px,calc(env
 @media (prefers-reduced-motion: reduce){ .mpill>.knob,.seg>.knob,.rail>.knob{transition:none!important} }
 /* moving the tabs (ui.js railSort()): the icons shake like iPhone apps, the others step aside with the circle's own glide */
 .rail{touch-action:none}
+.rail>button .ri{transition:transform .2s ease-out}
+.rail>button.press .ri{transform:scale(1.4);transition:transform 1.6s cubic-bezier(.3,0,.5,1) .3s}   /* held: grows until they shake */
 .rail.edit>button{transition:transform .34s cubic-bezier(.45,0,.2,1),color .34s}
 .rail.edit>button.lift{z-index:3;transition:none}
 .rail.edit>button .ri{animation:railshake .26s ease-in-out infinite alternate}
