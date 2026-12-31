@@ -358,7 +358,7 @@ function stkBadge(frac, fill, o = {}){
     + `<path d="${STK_SH}" fill="none" stroke="#fff" stroke-opacity="${frac ? .35 : 0}" stroke-width="1.6" transform="translate(12 13.5) scale(.8) translate(-12 -13.5)"/></g>`
     + `<path class="stkedge" d="${STK_SH}" fill="none" style="stroke:${o.edge || 'currentColor'}" stroke-opacity="${o.eo != null ? o.eo : frac ? 1 : .5}" stroke-width="${o.ew || 1.5}" stroke-linejoin="round"/></svg>`;
 }
-// 0.8: the streak bubble in the top left of My Food Log, Food Library and Gym Buddy: the flame (the crystal while protected) and the number
+// 0.8: the streak bubble in the top left of Database (Food Library) and Gym Buddy (not My Food Log, owner 31 Dec 2026): the flame (the crystal while protected) and the number
 function drawStkBubs(){ const bs = document.querySelectorAll('.stkbub'); if(!bs.length) return; let v; try{ v = Streak.view(); }catch(e){ return; }
   const html = `<span class="stkbi">${v.frozen ? STK_ICE(28) : flameIcon(v.total, 28)}</span><b class="flnum ${v.frozen ? 'stkfrz' : flameCls(v.total)}">${v.total}</b>`, lab = streakLabel(v);
   bs.forEach(b => { if(b.__stk !== html){ const up = b.__n != null && v.total > b.__n && !v.frozen; b.innerHTML = html; b.__stk = html; if(up) b.querySelector('.stkbi').classList.add('up'); } b.__n = v.total; b.setAttribute('aria-label', lab); }); }   // compare with what was drawn (the browser rewrites SVG markup), so the moving flame never restarts for nothing; one workout more = the flame flares up once (.up)

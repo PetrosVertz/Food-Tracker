@@ -59,7 +59,7 @@ const quick = (p, sel) => p.evaluate(sel => { const b = document.querySelector(s
   await p.evaluate(() => { $('ovExPick').classList.remove('open'); $('ovSession').classList.remove('open'); renderTodayRec(); }); await sleep(500); s = await look(p); ok(s.btns.map(b => b.t).join() === 'Resume', 'running: only Resume');
   await p.locator('[data-gymresume]').click(); await p.waitForFunction(() => $('ovSession').classList.contains('open')); ok(await p.evaluate(() => $('ovSession').classList.contains('open')), 'Resume is a tap'); await p.context().close();
   p = await open(browser, { day: 'rest' }); s = await look(p); ok(s.lab === 'Rest Day' && s.btns.map(b => b.t).join() === 'Workout', 'rest day: only Workout');
-  await p.locator('#pgToday>header .stkbub').click(); await sleep(400); ok(await p.evaluate(() => $('ovStreak').classList.contains('open')), 'the streak, top left, opens its window'); await p.context().close();
+  ok(await p.evaluate(() => !document.querySelector('#pgToday .stkbub') && !document.querySelector('#dBlocks .gdline>:not(.gdlab):not(.gymdaybtns)') && document.querySelectorAll('#pgFoods .stkbub,#pgGym .stkbub').length === 2), 'no streak and no Gym Day / Rest Day icon on My Food Log; the streak stays on Database and Gym Buddy'); await p.context().close();
   p = await open(browser, { day: 'done' }); s = await look(p); ok(s.btns.map(b => b.t).join() === 'Done', 'trained today: a gold Done, no Skip or Workout'); await p.context().close();
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await browser.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

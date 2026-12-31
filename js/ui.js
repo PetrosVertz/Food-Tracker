@@ -229,11 +229,18 @@ function drawTheme(){
 // Settings › Tabs › Inventory off (ui.noKitchen, the same saved switch as before): the two pills and hub tiles stay, greyed out, and
 // nothing opens them; the app and the AI see an empty fridge, as before. Recipes always live in Food Library.
 const kitchenOn = () => !ui.noKitchen;
+// The user's own order (ui.tabs, set by holding the bar: railSort() below) wins over the Settings choice. A broken or old list is repaired
+// when read: unknown names are left out, missing tabs go to the end.
+function tabOrder(){
+  const def = ui.gymFirst ? ['gym', 'today', 'food', 'profile'] : ['today', 'gym', 'food', 'profile'], own = Array.isArray(ui.tabs) ? ui.tabs : [];
+  return [...new Set([...own.filter(k => def.includes(k)), ...def])]; }
+function drawTabs(){
+  TABS.splice(0, TABS.length, ...tabOrder());
+  const bar = $('rail'); if(bar) TABS.forEach(k => { const b = bar.querySelector(`[data-tab="${k}"]`); if(b) bar.append(b); });
+  if($('sUse')) setSeg('#sUse', ui.tabs ? '' : ui.gymFirst ? 'gym' : 'both');   // an order of your own: neither choice is lit
+}
 function applyTabOrder(){
-  const order = ui.gymFirst ? ['gym', 'today', 'food'] : ['today', 'gym', 'food'];
-  TABS3.splice(0, TABS3.length, ...order);
-  const bar = $('rail'); if(bar){ const last = bar.querySelector('[data-tab="profile"]'); order.forEach(k => { const b = bar.querySelector(`[data-tab="${k}"]`); if(b) bar.insertBefore(b, last); }); }
-  if($('sUse')) setSeg('#sUse', ui.gymFirst ? 'gym' : 'both');
+  drawTabs();
   if($('sKitchen')){ $('sKitchen').checked = kitchenOn();   // the switch for My Fridge + Shopping: not shown while both are hidden (config.js LIB_HIDDEN)
     const off = !libShown('fridge') && !libShown('groc'), row = $('sKitchen').closest('label'); if(row){ row.classList.toggle('hide', off); const h = row.nextElementSibling; if(h && h.dataset.t === 'kitchenSwSub') h.classList.toggle('hide', off); } }
   if(typeof FOOD_CAR === 'object' && FOOD_CAR.refresh) FOOD_CAR.refresh();
@@ -241,7 +248,7 @@ function applyTabOrder(){
   if(typeof pillsAll === 'function') pillsAll();
 }
 const fabBtn = (icon, label) => `<span class="fabic">${svgIcon(icon, 18, 2.4)}</span>${esc(label)}`;   // main button: line icon before the text
-const homeHash = () => '#' + TAB_ROOT[TABS3[0]];
+const homeHash = () => '#' + TAB_ROOT[TABS[0]];
 function setTheme(ch){ ui.theme = { ...(ui.theme || {}), ...ch }; saveUI(); applyTheme(); drawTheme(); if(location.hash.slice(1) === 'gym-rec' && typeof renderRecovery === 'function') renderRecovery(); }
 // Special Looks: picking one remembers the colour theme you had (ui.theme.prev); tapping Dark / Light / Automatic while on one goes back to that colour
 function pickPreset(id){ const { p, fixed } = themeNow(), to = THEMES.find(x => x[0] === id); if(!to) return; setTheme(to[7] && !fixed ? { preset: id, prev: p[0] } : { preset: id }); }
@@ -504,8 +511,8 @@ function pillsBoot(){ if(pillReduce()) return; document.body.classList.add('pill
 // Reduce Motion = a plain swap. A tap during the motion is remembered and played right after, so the circle and the page stay in step.
 const TAB_EASE = 'cubic-bezier(.45,0,.2,1)', TAB_MS = 320;
 function switchTab(dir, toTab, to){   // to: open this page of the tab instead of its usual one
-  const h = location.hash.slice(1), cur = tabOf(h), i = tabIdx(cur);   // Profile is the last tab
-  const tab = toTab || [...TABS3, 'profile'][i + dir]; if(!tab || tab === cur) return;
+  const h = location.hash.slice(1), cur = tabOf(h), i = tabIdx(cur);
+  const tab = toTab || TABS[i + dir]; if(!tab || tab === cur) return;
   if(SWITCHING){ switchTab.next = tab; return; }
   if(!dir) dir = tabIdx(tab) > i ? 1 : -1;
   document.querySelectorAll('.pghost').forEach(g => g.remove()); document.querySelectorAll('.pgnew').forEach(g => g.classList.remove('pgnew'));
@@ -1264,7 +1271,7 @@ function phName(v){ v = (v || '').trim().slice(0, 40); if(v) profile.name = v; e
 
 function setLang(l){ lang = l; ui.lang = l; saveUI(); applyLang(); route(); }
 
-function tabIdx(tab){ return tab === 'profile' ? TABS3.length : TABS3.indexOf(tab); }   // 0.7.7: Profile is the last tab (Settings lives inside it)
+function tabIdx(tab){ return TABS.indexOf(tab); }   // where a tab sits on the bar now
 
 // swipe right-to-left past 1/3 (or a quick flick) to delete: finger on a phone, mouse drag on a computer. 0.7.9.1: on the shared
 // drag helper: the row follows the finger 1:1, then carries on out with the finger's speed or springs back home
@@ -1332,6 +1339,49 @@ function dragger(el, o){
   el.addEventListener('touchmove', e => { if(s && (s.on || (s.held && o.hold)) && e.cancelable) e.preventDefault(); }, { passive: false });   // a claimed drag: the page doesn't scroll
   el.addEventListener('contextmenu', e => { if(s && o.hold) e.preventDefault(); });
   return { busy: () => !!(s && s.on) };
+}
+// ---------- the bottom bar's tabs can be moved, like iPhone apps (owner, 31 Dec 2026) ----------
+// Hold a tab for RAIL_HOLD ms: the tabs shake and the held one is picked up; it follows the finger 1:1 and the others step aside. While they
+// shake any tab can be dragged at once (no hold). A tap anywhere, a page change or leaving the app ends it; that tap does nothing else.
+// Saved in ui.tabs (left → right) as each tab lands. The app opens on the first tab. The selected-tab circle travels with its tab.
+const RAIL_HOLD = 1000;
+function railSort(){
+  const bar = $('rail'); let on = false, d = null, eat = false, dropAt = 0, first0 = '';
+  const kids = () => [...bar.querySelectorAll(':scope>[data-tab]')], T = (x, y, s) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${s ? ` scale(${s})` : ''}`;
+  const enter = () => { on = true; first0 = TABS[0]; bar.classList.add('edit'); document.body.classList.remove('pillsunk'); toast(t('navEdit'), undefined, undefined, 'info'); };
+  const leave = () => { if(!on) return; if(d && d.land) d.land(); on = false; bar.classList.remove('edit');
+    if(TABS[0] !== first0) toast(t('navFirst', { n: bar.querySelector(`[data-tab="${TABS[0]}"] .sr`).textContent }), undefined, undefined, 'info'); };
+  // put the tabs down in the order they are now: same frame as the redraw, so nothing jumps
+  const land = (c, save) => { if(d !== c) return; d = null; const k = c.knob;
+    [c.it, k].forEach(e => e && e.getAnimations().forEach(a => a.id === 'rail' && a.cancel())); c.list.forEach(e => { e.style.transform = ''; e.style.transition = 'none'; }); c.it.classList.remove('lift');
+    if(save && c.to !== c.from){ const o = c.list.map(e => e.dataset.tab); o.splice(c.to, 0, o.splice(c.from, 1)[0]);
+      delete ui.tabs; if(o.join() !== tabOrder().join()) ui.tabs = o; saveUI(); drawTabs(); }
+    if(k){ k.style.transition = 'none'; k._at = undefined; pillSync(bar); }
+    void bar.offsetWidth; c.list.forEach(e => { e.style.transition = ''; }); if(k) k.style.transition = ''; };
+  const o = {
+    start: s => { if(!on) enter(); const list = kids(), it = s.it, from = list.indexOf(it), r = it.getBoundingClientRect(), w = it.offsetWidth, left = (innerWidth - bar.offsetWidth) / 2 + bar.clientLeft;
+      // the shrunk bar grows back as it is picked up: measured from its full size, so the tab stays under the finger
+      const y0 = bar.offsetTop + bar.clientTop + it.offsetTop + it.offsetHeight / 2, sel = list.findIndex(e => e.classList.contains('on')), knob = bar.querySelector(':scope>.knob'), xs = list.map(e => e.offsetLeft);
+      d = { it, list, from, to: from, w, xs, sel, knob: sel > -1 ? knob : null, kx: sel > -1 ? xs[sel] + (w - RAIL_KNOB) / 2 : 0, ky: (bar.clientHeight - RAIL_KNOB) / 2,
+        ox: r.left + r.width / 2 - (left + xs[from] + w / 2), oy: r.top + r.height / 2 - y0, x: 0, y: 0 };
+      it.classList.add('lift'); if(d.knob && sel === from) d.knob.style.transition = 'none'; Phone.haptic(); },
+    move: s => { const c = d; if(!c) return; c.x = s.dx + c.ox; c.y = s.dy + c.oy;
+      c.it.style.transform = T(c.x, c.y, 1.12); if(c.knob && c.sel === c.from) c.knob.style.transform = T(c.kx + c.x, c.ky + c.y, 1.12);
+      const to = Math.max(0, Math.min(c.list.length - 1, Math.round((c.xs[c.from] + c.x - c.xs[0]) / c.w))); if(to === c.to) return; c.to = to; Phone.haptic();
+      c.list.forEach((e, i) => { if(i === c.from) return; const sh = i > c.from && i <= to ? -c.w : i < c.from && i >= to ? c.w : 0; e.style.transform = sh ? T(sh, 0) : ''; if(c.knob && i === c.sel) c.knob.style.transform = T(c.kx + sh, c.ky); }); },
+    end: (s, ok) => { const c = d; if(!c) return; dropAt = performance.now();
+      if(!ok){ c.to = c.from; c.list.forEach((e, i) => { if(i !== c.from) e.style.transform = ''; }); if(c.knob && c.sel !== c.from) c.knob.style.transform = T(c.kx, c.ky); }   // the phone took the touch: everything goes home
+      const dx = (c.to - c.from) * c.w, v = { x: s.vx, y: s.vy }, fly = (e, x, y) => { const a = springTo(e, { x: x + c.x, y: y + c.y, s: 1.12 }, { x: x + dx, y, s: 1 }, v, { damp: 1, fill: 'forwards' }); a.id = 'rail'; return a; };
+      if(c.knob && c.sel === c.from) fly(c.knob, c.kx, c.ky);
+      c.land = () => land(c, ok); fly(c.it, 0, 0).finished.then(c.land, () => {}); } };
+  const pick = e => { if(d){ if(!d.land) return null; d.land(); } return e.target.closest('#rail>[data-tab]'); };
+  dragger(bar, { ...o, hold: RAIL_HOLD, slop: 10, item: e => on ? null : pick(e) });
+  dragger(bar, { ...o, slop: 5, item: e => on ? pick(e) : null });
+  document.addEventListener('pointerdown', e => { eat = false; if(!on || bar.contains(e.target)) return; eat = true; e.stopPropagation(); leave(); }, true);
+  document.addEventListener('click', e => { const mine = bar.contains(e.target); if(on && mine && performance.now() - dropAt < 120){ e.stopPropagation(); e.preventDefault(); return; }   // letting go of a tab is not a tap
+    if(eat || on){ eat = false; e.stopPropagation(); e.preventDefault(); leave(); } }, true);
+  addEventListener('keydown', e => { if(on && e.key === 'Escape') leave(); }); addEventListener('hashchange', leave);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) leave(); });
 }
 // 0.7.11 #9 (Petros): the iPhone-style number picker (drum). The rows sit on a turning drum (each row: transform + opacity only, set once per frame),
 // the finger moves it 1:1 through the shared drag helper, and on release it keeps the finger's speed and slows down heavily (cubic ease-out whose
