@@ -19,7 +19,7 @@ function app(gone, o){ o = o || {};
     if(!g || (o.keep || '').includes('supp')) c.suppLog[d] = { takes: { cr: ['09:00'] } };
     if(!g || (o.keep || '').includes('food')) c.dayLog[d] = [{ id: 'f' + i, name: 'Food', kcal: 2500, p: 150, c: 300, f: 70, time: '20:00' }]; }
   if(o.setup) o.setup(c); vm.createContext(c);
-  vm.runInContext(SUPP + '\n' + ['js/away.js', 'js/data/supplements.js', 'js/supp-advice.js', 'js/athlete/state.js', 'js/athlete/thinks.js', 'js/athlete/checkins.js'].map(read).join('\n;\n') + '\n;this.X = { Away, AthleteState, CoachThinks, AthleteCheckins, SuppAdvice, suppWeek, suppStreak };', c);
+  vm.runInContext(SUPP + '\n' + ['js/away.js', 'js/athlete/usage.js', 'js/data/supplements.js', 'js/supp-advice.js', 'js/athlete/state.js', 'js/athlete/thinks.js', 'js/athlete/checkins.js'].map(read).join('\n;\n') + '\n;this.X = { Away, AthleteState, CoachThinks, AthleteCheckins, SuppAdvice, suppWeek, suppStreak, UsageProfile };', c);
   return Object.assign(c.X, { c }); }
 
 // ---------- when it asks ----------

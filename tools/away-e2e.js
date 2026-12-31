@@ -9,17 +9,17 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms)), SHOT = process.env.SHOT;
 const NOW = new Date('2026-12-24T11:00:00');   // a Thursday; the routine broke on Monday
-async function app(browser, scheme, lang, key){
+async function app(browser, scheme, lang, key, gone){
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, deviceScaleFactor: SHOT ? 2 : 1, serviceWorkers: 'block' });
   await ctx.route(u => !u.href.startsWith(`http://localhost:${port}`), r => r.abort());
   const page = await ctx.newPage(); page.errs = []; page.on('pageerror', e => page.errs.push(e.message)); await page.clock.install({ time: NOW });
-  await page.addInitScript(({ lang, key, scheme }) => { if(localStorage.getItem('ft.ui.v1')) return; const day = k => { const d = new Date('2026-12-24T18:00:00'); d.setDate(d.getDate() - k); return d; }, dk = d => d.toLocaleDateString('en-CA');
-    const ses = [], sl = {}, log = {}; for(let k = 4; k <= 40; k++){ const d = day(k), id = dk(d); if([1, 3, 5].includes(d.getDay())) ses.push({ id: 'w' + k, date: id, start: d.toISOString(), end: new Date(+d + 36e5).toISOString(), mins: 60, name: 'Push', type: 'push', exercises: [{ exId: 'bench', sets: [{ id: 'a' + k, type: 'N', w: '80', r: '8', done: true }] }] });
+  await page.addInitScript(({ lang, key, scheme, gone }) => { if(localStorage.getItem('ft.ui.v1')) return; const day = k => { const d = new Date('2026-12-24T18:00:00'); d.setDate(d.getDate() - k); return d; }, dk = d => d.toLocaleDateString('en-CA');
+    const ses = [], sl = {}, log = {}; for(let k = gone || 4; k <= 40 + (gone || 0); k++){ const d = day(k), id = dk(d); if([1, 3, 5].includes(d.getDay())) ses.push({ id: 'w' + k, date: id, start: d.toISOString(), end: new Date(+d + 36e5).toISOString(), mins: 60, name: 'Push', type: 'push', exercises: [{ exId: 'bench', sets: [{ id: 'a' + k, type: 'N', w: '80', r: '8', done: true }] }] });
       sl[id] = { takes: { cr: ['09:00'] } }; log[id] = [{ id: 'f' + k, kind: 'food', name: 'Rice', amt: 100, unit: 'g', kcal: 2400, p: 150, c: 280, f: 60, time: '20:00' }]; }
     const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     put('ft.ui.v1', { setupDone: true, lang, theme: { mode: scheme }, lastBackup: new Date().toISOString(), stk: { intro: 1, intro0: 1 } }); if(key) put('ft.settings.v1', { geminiKey: 'test-key', model: 'gemini-flash-latest' });
     put('ft.gym.sessions', ses); put('ft.supplog.v1', sl); put('ft.log.v1', log); put('ft.supps.v1', [{ id: 'cr', name: 'Creatine', qid: 'creatine', dose: 5, unit: 'g', often: 'daily', createdAt: '2026-01-01T10:00:00Z' }]);
-    put('ft.gym.plan', { 1: { tpl: 'gym' }, 3: { tpl: 'gym' }, 5: { tpl: 'gym' } }); }, { lang, key, scheme });
+    put('ft.gym.plan', { 1: { tpl: 'gym' }, 3: { tpl: 'gym' }, 5: { tpl: 'gym' } }); }, { lang, key, scheme, gone });
   await page.goto(`http://localhost:${port}/`); await page.clock.runFor(3500); await sleep(500); return page; }
 const shot = async (page, n) => { if(SHOT) await page.screenshot({ path: path.join(SHOT, n + '.png') }); };
 const vis = (page, s) => page.evaluate(q => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, s);
@@ -63,6 +63,16 @@ const step = async (page, ms) => { await page.clock.runFor(ms || 700); await sle
       ok(await page.evaluate(() => !Away.now() && Away.list()[0].to === '2026-12-23'), "I'm Back ends it yesterday"); await page.evaluate(() => document.getElementById('toastAct').click()); await step(page); ok(await page.evaluate(() => !!Away.now()), 'Undo brings it back');
       await page.evaluate(() => Away.stop()); await page.click('#apForm [data-away]'); await step(page); await page.click('#ovAway [data-awrm]'); await step(page); ok(await page.evaluate(() => !Away.list().length), 'an earlier trip can be removed');
       ok(!page.errs.length, 'no page errors' + page.errs.join(' | ')); })(),
+    (async () => { const page = await app(browser, 'light', 'en', false, 26);   // owner 31 Dec 2026: 25 empty days
+      const a = await page.evaluate(() => ({ m: document.getElementById('toastMsg').textContent, b: document.getElementById('toastAct').textContent, e: Away.now(), ban: !!document.querySelector('.awban') }));
+      ok(a.e && a.e.auto === 1 && a.e.from === '2026-11-29' && /25 days/.test(a.m) && a.b === 'Undo' && a.ban, `25 empty days: Away Mode is on by itself from the first one, with Undo (${a.m})`); await shot(page, 'auto-1');
+      await page.evaluate(() => { document.getElementById('toast').classList.remove('show'); location.hash = '#gym'; }); await step(page);
+      const w = await page.evaluate(() => { startSession({ id: 'q', name: 'Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '6-10' }, { exId: 'dips', sets: 4, reps: '8-12' }] }); return { n: active.exercises.map(x => x.sets.length), f: comebackFactor(), t: document.getElementById('sesSupps').textContent }; }); await step(page);
+      ok(w.n.join() === '2,3' && w.f === .87 && /87%/.test(w.t) && /fewer sets/.test(w.t), `the first workout back after 27 days: 87 % of the old weights and about a third fewer sets (${JSON.stringify(w)})`); await shot(page, 'auto-2');
+      await page.evaluate(() => { active = null; saveG('act'); close('ovSession'); dayLog[todayKey()] = [{ id: 'bk', kind: 'food', name: 'Rice', amt: 100, unit: 'g', kcal: 500, p: 20, c: 80, f: 5, time: '10:00' }]; Store.save('dayLog', dayLog); ui.awayT = null; }); await step(page);
+      ok(await page.evaluate(() => Away.notify() && /Are you back/.test(document.getElementById('toastMsg').textContent)), 'the first thing logged again: "Are you back?"'); await page.evaluate(() => document.getElementById('toastAct').click()); await step(page);
+      ok(await page.evaluate(() => !Away.now() && Away.list()[0].to === '2026-12-23'), "I'm Back ends it yesterday"); const u = await page.evaluate(() => { const r = Profiler.report().usage; return r && r.food && r.food.daysPerWeek != null && r.gym.chanceByWeekday ? 1 : 0; }); ok(u === 1, 'the usage profile is in the background report');
+      ok(!page.errs.length, 'no page errors (long break)' + page.errs.join(' | ')); })(),
     (async () => { const page = await app(browser, 'light', 'el', true); await shot(page, 'el-1-notification');
       ok(await page.evaluate(() => /3 μέρες/.test(document.getElementById('toastMsg').textContent) && [...document.querySelectorAll('.coachpill,.coachbub')].some(e => e.classList.contains('alert'))), 'Greek: the notification, and the "!" on the Gym Coach');
       await page.evaluate(() => { document.getElementById('toast').classList.remove('show'); location.hash = '#gym'; }); await step(page); await page.evaluate(() => Coach.open('gym')); await step(page, 1500); await shot(page, 'el-2-chat');

@@ -100,7 +100,13 @@ function lastSessionDate(){ const s = sessions.slice().sort((a, b) => b.start.lo
 
 function comebackFactor(){ if(!comeback) return 1; const k = sessions.filter(s => s.start > comeback.at).length; return Math.min(1, comeback.base + .05 * k); }
 
-function cbBase(gap){ return gap >= 42 ? .7 : gap >= 21 ? .8 : .9; }
+// owner 31 Dec 2026: how much weight to come back with, by days without a workout: strength mostly holds for about 3 weeks, then goes slowly (trained
+// lifters: about 14% after 7 weeks, McMaster 2013), so a smooth line between these points, a little under what the studies found. Whole percent.
+const CB_PTS = [[14, 95], [21, 90], [42, 80], [84, 70]];
+function cbBase(gap){ const P = CB_PTS, n = P.length - 1; if(!(gap > P[0][0])) return P[0][1] / 100; if(gap >= P[n][0]) return P[n][1] / 100;
+  const i = P.findIndex(p => gap <= p[0]), a = P[i - 1], b = P[i]; return Math.round(a[1] + (b[1] - a[1]) * (gap - a[0]) / (b[0] - a[0])) / 100; }
+// ... and about a third fewer sets in the first 7 days back after 3+ weeks off: too much too soon is what hurts, not only the kilos
+const cbEasy = () => !!(comeback && comeback.gap >= 21 && Date.now() - new Date(comeback.at) < 7 * 864e5), cbSets = n => Math.max(1, Math.round(n * 2 / 3));
 
 // Gym Coach intelligence: the next-session weight comes from js/gym-intel.js (double progression over comparable sessions, one weak day is not a
 // trend, breaks measured against your own rhythm), so the live workout hints and the coach always agree. Same fields as before: { w, r, last, first, est, cb, p }.
@@ -293,10 +299,11 @@ function startSession(tpl){
     const ref = {}; sessions.forEach(s => s.exercises.forEach(x => { const h = exHistory(x.exId), n = h.filter(z => !z.light); if(h.length) ref[x.exId] = +(n.length ? n : h).pop().top.w; }));
     comeback = { at: now.toISOString(), base: cbBase(gap), gap, ref }; saveG('cb');
   }
+  const eb = cbEasy(), nSets = e => isCardio(e.exId) ? +e.sets || 3 : lw ? lwSets(+e.sets || 3) : eb ? cbSets(+e.sets || 3) : +e.sets || 3;   // Light Week already asks for fewer: never both cuts
   active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [], ...(lw ? { light: true } : {}),
     // what the saved workout asked for that day (a Light Week asks for fewer sets), so a skip or a set less is known, not guessed (AthleteState.habits)
-    ...(tpl && tpl.exercises.length ? { planned: tpl.exercises.map(e => [e.exId, lw && !isCardio(e.exId) ? lwSets(+e.sets || 3) : +e.sets || 3]) } : {}),
-    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: lw && !isCardio(e.exId) ? lwSets(e.sets || 3) : e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
+    ...(tpl && tpl.exercises.length ? { planned: tpl.exercises.map(e => [e.exId, nSets(e)]) } : {}),
+    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: nSets(e) }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
   active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
   active.exercises.forEach(x => { memTypes(x, x.sets); attInit(x); });   // Refinements #7 (+ the attachment remembered for the exercise, part 06): a set that was a failure set last time starts marked F (draft)
@@ -351,7 +358,7 @@ function renderSession(){
   gymHeadRobot('sesCoach');   // 0.7.7: the Gym Coach robot, top right of the header
   const cb = comebackFactor();
   const day = suppLog[todayKey()] || {}, sp = supps.filter(s => s.often === 'training' || (s.times || []).some(x => x === 'pre' || x === 'post'));
-  $('sesSupps').innerHTML = (cb < 1 ? `<div class="alert" style="cursor:default">${t('cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>` : '') +
+  $('sesSupps').innerHTML = (cb < 1 ? `<div class="alert" style="cursor:default">${t(cbEasy() ? 'cbActiveS' : 'cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>` : '') +
     (sp.length ? `<div class="slots" style="margin:0 0 10px"><small class="rmeta" style="align-self:center">${t('suppsNow')}</small>${sp.map(s => { const sl = (s.times || []).find(x => x === 'pre' || x === 'post') || (s.times || [])[0] || 'any'; const k = `${s.id}|${sl}`;
       return `<button class="slot ${day[k] ? 'taken' : ''}" data-ssup="${k}">${day[k] ? svgIcon('check', 14, 2.6) + ' ' : ''}${suppIcon(s)} ${esc(suppName(s))}</button>`; }).join('')}</div>` : '');
   if(active.clock0 === undefined) active.clock0 = active.exercises.length ? new Date(active.start).getTime() : null;   // workouts started before 0.6.0
@@ -2463,8 +2470,8 @@ function renderGym(){
   $('gStart').textContent = active ? t('resume', { m: Math.floor((Date.now() - new Date(active.start)) / 60000) }) : tp ? t('startToday', { n: tp.name }) : t('startAny');
   $('gStart').classList.toggle('hide', !!sec);   // 0.6.1: no Start button inside the Library
   const gap = gapDays(), cb = comebackFactor();
-  $('gBanner').innerHTML = sec ? '' : Away.now() ? Away.banner() : cb < 1 ? `<div class="alert" style="cursor:default">${t('cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>`
-    : gap !== null && gap >= 14 && !active ? `<div class="alert slim"><span><b>${t('breakT', { n: gap })}</b><small>${t('breakTxt', { p: Math.round(cbBase(gap) * 100) })}</small></span></div>` : '';
+  $('gBanner').innerHTML = sec ? '' : Away.now() ? Away.banner() : cb < 1 ? `<div class="alert" style="cursor:default">${t(cbEasy() ? 'cbActiveS' : 'cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>`
+    : gap !== null && gap >= 14 && !active ? `<div class="alert slim"><span><b>${t('breakT', { n: gap })}</b><small>${t(gap >= 21 ? 'breakTxtS' : 'breakTxt', { p: Math.round(cbBase(gap) * 100) })}</small></span></div>` : '';
   hubHead('pgGym', 'gDate', !sec);   // 0.8: bento home header (ui.js)
   { const shown = !$('pgGym').classList.contains('hide'), st = !sec && shown ? 'hub' : 'away', fresh = st === 'hub' && renderGym.st !== 'hub'; renderGym.st = st;
     if(st === 'hub') renderGymHub(fresh); else ghRecStop(); }   // drawn only while it shows (renderAll runs on every page)

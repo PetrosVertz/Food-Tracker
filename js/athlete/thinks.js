@@ -20,6 +20,7 @@ const CoachThinks = (() => {
   const loc = () => typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB';
   const wdName = (wd, many) => { const d = new Date(2026, 10, 1 + ((wd - 0 + 7) % 7)); /* 1 Nov 2026 is a Sunday */ const n = d.toLocaleDateString(loc(), { weekday: 'long' }); return many && loc() === 'en-GB' ? n + 's' : n; };
   // Away Mode (js/away.js): away days are no evidence about habits; reach(n) = how far back n days at home go
+  const wOf = d => typeof Away !== 'undefined' && Away.weight ? Away.weight(d) : 1;   // away but recorded = a quarter
   const offDay = d => typeof Away !== 'undefined' && Away.isOff(d), reach = n => typeof Away !== 'undefined' ? Away.reach(n) : n;
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + T_('thkAnd') + ' ' + a[a.length - 1];
 
@@ -69,9 +70,9 @@ const CoachThinks = (() => {
     let mt = null; try{ mt = St && St.maintenance ? St.maintenance() : null; }catch(e){}
     if(mt) out.push({ key: 'maint', group: 'food', text: T_('thkMaint', { m: F(mt.kcal) }), sub: T_('thkMaintSub', { n: mt.days }) });
     if(typeof dayLog !== 'undefined' && typeof targetFor === 'function' && St && St.counts){ let n = 0, hit = 0;
-      for(let i = 1, R = reach(14); i <= R; i++){ const d = addD(today(), -i); if(!St.counts(d)) continue; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !tg.p) continue; n++;
-        if((dayLog[d] || []).reduce((a, e) => a + (+e.p || 0), 0) >= tg.p * .9) hit++; }
-      if(n >= 5) out.push({ key: 'protein', group: 'food', text: T_('thkProtein', { a: hit, b: n }), sub: T_('thkProteinSub') }); }
+      for(let i = 1, R = reach(14); i <= R; i++){ const d = addD(today(), -i); const w = St.dayWeight ? St.dayWeight(d) : St.counts(d) ? 1 : 0; if(!w) continue; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !tg.p) continue; n += w;
+        if((dayLog[d] || []).reduce((a, e) => a + (+e.p || 0), 0) >= tg.p * .9) hit += w; }
+      if(n >= 5) out.push({ key: 'protein', group: 'food', text: T_('thkProtein', { a: Math.round(hit), b: Math.round(n) }), sub: T_('thkProteinSub') }); }
     let tw = null; try{ tw = St && St.trendWeight && typeof weights !== 'undefined' ? St.trendWeight(weights) : null; }catch(e){}
     if(tw && tw.kgPerWeek != null && tw.weeks >= 2){ const r = Math.round(Math.abs(tw.kgPerWeek) * 10) / 10;
       out.push({ key: 'pace', group: 'body', text: r < .1 ? T_('thkSteady') : T_(tw.kgPerWeek > 0 ? 'thkUp' : 'thkDown', { x: F(r) }), sub: T_('thkPaceSub', { kg: F(tw.kg) }) }); }
@@ -81,11 +82,11 @@ const CoachThinks = (() => {
     sg.forEach(x => { let e = null; try{ e = St.strengthEta(x); }catch(err){} const s = strengthText(e); if(s) out.push({ key: 'sgoal', group: 'gym', text: s, sub: T_('thkSGoalSub') }); });
     // 24 Dec 2026: the training style in one line; the page shows it as a card with the details (js/athlete/style.js), like the resting style (key 'rest')
     let ts = null; try{ ts = typeof AthleteStyle !== 'undefined' ? AthleteStyle.trainLine() : null; }catch(e){} if(ts) out.push({ key: 'tstyle', group: 'gym', ...ts });
-    const ss = S().filter(s => s.date >= addD(today(), -reach(56)) && s.date < today() && !offDay(s.date)), first = ss.map(s => s.date).sort()[0];
-    if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round(((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY - (typeof Away !== 'undefined' ? Away.count(first, addD(today(), -1)) : 0)) / 7) || 1)), days = new Set(ss.map(s => s.date)).size;
+    const s8 = S().filter(s => s.date >= addD(today(), -reach(56)) && s.date < today()), ss = s8.filter(s => !offDay(s.date)), first = ss.map(s => s.date).sort()[0];
+    if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round(((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY - (typeof Away !== 'undefined' ? Away.count(first, addD(today(), -1)) : 0)) / 7) || 1)), aw = [...new Set(s8.map(s => s.date))].filter(d => d >= first && offDay(d)), q = aw.reduce((a, d) => a + wOf(d), 0), days = (new Set(ss.map(s => s.date)).size + q) * wks / (wks + q / 7);
       const plan = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0;
       out.push({ key: 'days', group: 'gym', text: T_('thkDays', { n: F(Math.round(days / wks * 10) / 10) }), sub: plan ? T_('thkDaysPlan', { p: plan }) : T_('thkDaysSub', { w: wks }) });
-      const by = [0, 0, 0, 0, 0, 0, 0]; [...new Set(ss.map(s => s.date))].forEach(d => { by[new Date(d + 'T12:00:00').getDay()]++; });
+      const by = [0, 0, 0, 0, 0, 0, 0]; [...new Set(ss.map(s => s.date))].forEach(d => { by[new Date(d + 'T12:00:00').getDay()]++; }); aw.forEach(d => { by[new Date(d + 'T12:00:00').getDay()] += wOf(d); });
       const usual = [1, 2, 3, 4, 5, 6, 0].filter(wd => by[wd] >= Math.max(2, wks * .5));
       if(usual.length && usual.length <= 5) out.push({ key: 'when', group: 'gym', text: T_('thkWhen', { d: list(usual.map(wd => wdName(wd, true))) }), sub: T_('thkWhenSub') });
       const hrs = ss.map(s => { const x = new Date(s.start || ''); return isNaN(x) ? null : x.getHours() + x.getMinutes() / 60; }).filter(v => v != null).sort((a, b) => a - b);
