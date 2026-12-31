@@ -6,7 +6,7 @@ const PROVIDERS = {
   google: { keys: 'https://www.googleapis.com/oauth2/v3/certs', issuers: ['https://accounts.google.com', 'accounts.google.com'], ids: 'GOOGLE_CLIENT_IDS' },
   apple: { keys: 'https://appleid.apple.com/auth/keys', issuers: ['https://appleid.apple.com'], ids: 'APPLE_CLIENT_IDS' },
 };
-const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, KEEP = 3600e3, RETRY = 60e3, SKEW = 60;
+const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, KEEP = 3600e3, SPARE = 24 * 3600e3, RETRY = 60e3, SKEW = 60;
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cache = {};   // provider → { at, keys }; public keys only
 
@@ -24,7 +24,10 @@ async function findKey(provider, kid) {
     if (!r.ok) throw new Error('status ' + r.status);
     keys = (await r.json()).keys;
     if (!Array.isArray(keys)) throw new Error('no keys');
-  } catch { throw new ApiError(503, 'provider_down'); }
+  } catch {
+    if (hit && age < SPARE) return hit;   // Google cannot be reached for a moment: the key it gave us earlier today is still good
+    throw new ApiError(503, 'provider_down');
+  }
   cache[provider] = { at: Date.now(), keys };
   return keys.find(k => k.kid === kid) || null;
 }

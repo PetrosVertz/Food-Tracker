@@ -2542,7 +2542,7 @@ Object.assign(S, {
   scRestOff: ['Reps after a rest: still learning your rests, the grey numbers stay your best sets.', 'Επαναλήψεις μετά το διάλειμμα: μαθαίνει ακόμα τα διαλείμματά σου, τα γκρι νούμερα μένουν τα καλύτερα σετ σου.'] });
 // Moving the bottom bar's tabs (js/ui.js railSort())
 Object.assign(S, {
-  navEdit: ['Drag to move. Tap anywhere when done.', 'Σύρε για μετακίνηση. Πάτα οπουδήποτε για τέλος.'],
+  navEdit: ['Drag to move. Tap anywhere else when done.', 'Σύρε για μετακίνηση. Πάτα οπουδήποτε αλλού για τέλος.'],
   navFirst: ['The app now opens on {n}', 'Η εφαρμογή ανοίγει πλέον στο {n}'],
 });
 // The server (28 Dec 2026): Google sign-in, the shared AI and its limits, the owner's message (js/account.js, js/platform/server.js). srv_… = the server's own error codes.

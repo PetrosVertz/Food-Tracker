@@ -62,7 +62,10 @@ const Store = (() => {
     try{ if(v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; }
     catch(e){ if(!quiet) try{ toast(t('saveFail'), undefined, undefined, 'storage-error'); }catch(_){} return false; } };
   const mustWrite = (k, v) => { if(!write(k, v, true)) throw new Error('could not write ' + k); };
-  const putRaw = (k, txt) => { try{ localStorage.removeItem(k); if(txt != null) localStorage.setItem(k, txt); return true; }catch(e){ return false; } };
+  // several keys back to what they were: { key: text | null }. All are taken out first: one after the other, an old list that is longer than the new one
+  // would not fit while the others still hold their longer new text, and it would be gone
+  const putBack = old => { const l = Object.entries(old); try{ l.forEach(([k]) => localStorage.removeItem(k)); }catch(e){ return false; }
+    return l.map(([k, txt]) => { try{ if(txt != null) localStorage.setItem(k, txt); return true; }catch(e){ return false; } }).every(Boolean); };
 
   // ---------- sync bookkeeping ----------
   let meta = null, metaTimer = null; const seen = {};
@@ -175,7 +178,7 @@ const Store = (() => {
     let failed = false;
     for(const it of items){ if(!write(it.key, it.v ?? undefined, true)){ failed = true; break; } it.done = true; }
     if(failed){
-      const back = items.filter(it => it.done).every(it => putRaw(it.key, it.old));
+      const back = putBack(Object.fromEntries(items.filter(it => it.done).map(it => [it.key, it.old])));
       if(back && journaled) write(JOURNAL_KEY, undefined, true);
       if(!back) problems.push({ kind: 'rollbackFailed', at: Date.now() });
       try{ toast(t('saveFail'), undefined, undefined, 'storage-error'); }catch(_){}
@@ -211,6 +214,8 @@ const Store = (() => {
     /** when a record was changed or deleted here (ms), 0 = not known; and whether it was deleted here */
     when: (n, k) => { const m = M(); return (m.upd[n] || {})[k] || (m.tomb[n] || {})[k] || 0; },
     gone: (n, k) => !!(M().tomb[n] || {})[k],
+    /** a lost change time is put right (online-copy.js mark) */
+    stamp(n, k, at){ const m = M(), w = copy.gone(n, k) ? 'tomb' : 'upd'; (m[w][n] = m[w][n] || {})[k] = at; if(!metaTimer) metaTimer = setTimeout(flushMeta, 400); },
     /** lists made of nothing but these records: { name: [[key, value]] } → { name: list } */
     build: byName => Object.fromEntries(Object.entries(byName).filter(([n]) => copyNames().includes(n)).map(([n, rows]) => [n, lay(C[n][1], null, rows.filter(([k, v]) => v !== undefined && travels(k) && right(C[n][1], k, v)))]).filter(([, v]) => v !== undefined)),
     /** records from the online copy: { name: [[key, value | undefined = deleted, changed at]] }. All or nothing, with their own change times, so they are not sent back as new */
@@ -229,7 +234,7 @@ const Store = (() => {
   // an import (saveMany) that the app was closed in the middle of: put every key back the way it was before it started
   (function recover(){
     const j = read(JOURNAL_KEY); if(!j || !j.old || typeof j.old !== 'object') return;
-    const back = Object.entries(j.old).every(([k, txt]) => putRaw(k, txt));
+    const back = putBack(j.old);
     if(back) write(JOURNAL_KEY, undefined, true);
     problems.push({ kind: back ? 'rolledBack' : 'rollbackFailed', at: Date.now(), keys: Object.keys(j.old) });
   })();

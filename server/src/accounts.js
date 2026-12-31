@@ -4,7 +4,7 @@ import { ApiError, json, readJson } from './http.js';
 import { verifyIdToken } from './identity.js';
 import { tell } from './alerts.js';
 import { hubData, hubState } from './social.js';
-import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
+import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, readAll } from './settings.js';
 
 const LIFE = 180 * 864e5;   // a device that is used stays signed in; one unused for 180 days is signed out
 export const DECIDED = 365 * 864e5;   // how long a block or a limit outlives a deleted account
@@ -60,29 +60,33 @@ export async function signIn(req, env, ctx) {
   return json({ token, expiresAt, isNew, user: { id, provider: body.provider, name } });
 }
 
-/** → the signed-in user's row + `session` (the token's fingerprint), or 401. evenBlocked: for what the law gives a blocked person too */
-export async function requireUser(req, env, evenBlocked) {
+/** in a question that is asked together with "who is this?": the person of this sign-in (n = the place of its fingerprint) */
+export const whoIs = n => `(SELECT user_id FROM sessions WHERE token_hash = ?${n})`;
+/** → the signed-in user's row + `session` (the token's fingerprint) + `set` (the general settings), or 401. evenBlocked: for what the law gives a blocked person too.
+ * also: (db, session) => a question whose answer is needed anyway; it goes along, so everything is known after one trip to the database (`also` in the answer: its rows) */
+export async function requireUser(req, env, ctx, evenBlocked, also) {
   // the AI address is called by the app's Claude connection, which sends its key as x-api-key: there the key is this same token
   const m = /^(?:Bearer )?([0-9a-f]{64})$/.exec(req.headers.get('authorization') || req.headers.get('x-api-key') || '');
   if (!m) throw new ApiError(401, 'signed_out');
   const db = env.DB, session = await hash(m[1]), now = Date.now(), app = appOf(req);
-  const u = await db.prepare('SELECT u.*, s.expires_at, s.app, s.used_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(session, now).first();
+  const extra = also && also(db, session), [set, [u], found] = await readAll(db, [db.prepare('SELECT u.*, s.expires_at, s.app, s.used_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(session, now), ...(extra ? [extra] : [])]);
   if (!u) throw new ApiError(401, 'signed_out');
   if (u.blocked && !evenBlocked) throw new ApiError(403, 'blocked');
   const todo = [];
   if (u.used_at < now - 3600e3 || u.expires_at < now + LIFE / 2 || (app && app !== u.app)) todo.push(db.prepare('UPDATE sessions SET expires_at = ?, used_at = ?, app = coalesce(?, app) WHERE token_hash = ?').bind(now + LIFE, now, app, session));
   if (dayNo(u.last_seen) < dayNo(now)) todo.push(db.prepare('INSERT OR IGNORE INTO active_days (user_id, day) VALUES (?, ?)').bind(u.id, dayNo(now)));
   if (u.last_seen < now - 3600e3 || dayNo(u.last_seen) < dayNo(now)) todo.push(db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').bind(now, u.id));
-  if (todo.length) await db.batch(todo);
-  return { ...u, session };
+  if (todo.length) ctx.waitUntil(db.batch(todo).catch(e => console.error('last seen', e && e.message)));   // the phone does not wait for it, and reading goes on when the day's writing is used up
+  return { ...u, session, set, also: found };
 }
 
 /** what the app's Account page shows: who, how much of the AI is left, and the owner's message to everybody */
+export const meAlso = (db, session) => db.prepare(`SELECT (SELECT micros FROM ai_month WHERE month = ?1 AND user_id = s.user_id) AS micros, h.name, h.code, h.agreed_at, h.agreed_to
+  FROM sessions s LEFT JOIN hubs h ON h.user_id = s.user_id WHERE s.token_hash = ?2`).bind(monthOf(), session);
 export async function me(user, env) {
-  const set = await getSettings(env.DB), lim = limitsOf(user, set);
-  const micros = await env.DB.prepare('SELECT micros FROM ai_month WHERE month = ? AND user_id = ?').bind(monthOf(), user.id).first('micros');
-  return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, copy: { open: set.syncOn, since: copySince(user), seq: user.seq }, hub: await hubState(user, env, set),
-    ai: { ready: !!env.ANTHROPIC_API_KEY && aiIsOn(set), on: lim.on, waiting: !!user.waiting, agreed: user.agreed_to === CONSENT, today: user.ai_used_day === dayNo() ? user.ai_used : 0, day: lim.day, month: lim.month > 0 ? Math.min(1, (micros || 0) / lim.month) : 1 },
+  const set = user.set, lim = limitsOf(user, set), found = user.also[0] || { agreed_to: null }, micros = found.micros || 0;
+  return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, copy: { open: set.syncOn, since: copySince(user), seq: user.seq }, hub: hubState(found.agreed_to === null ? null : found, set),
+    ai: { ready: !!env.ANTHROPIC_API_KEY && aiIsOn(set), on: lim.on, waiting: !!user.waiting, agreed: user.agreed_to === CONSENT, today: user.ai_used_day === dayNo() ? user.ai_used : 0, day: lim.day, month: lim.month > 0 ? Math.min(1, micros / lim.month) : 1 },
     notice: set.notice || set.noticeEl ? { en: set.notice || set.noticeEl, el: set.noticeEl || set.notice } : null });
 }
 
@@ -113,7 +117,7 @@ export async function copyConsent(req, user, env) {
   const { body } = await readJson(req, 1024), yes = yesOrNo(body.yes), few = yes && await mayAgree(body, user, env, COPY), had = copySince(user);
   if (yes && had) return json({ since: had });   // another phone of the same person, or the same one again
   if (!yes && user.copy_at == null) return json({ since: null });
-  if (yes) { if (!(await getSettings(env.DB)).syncOn) throw new ApiError(403, 'sync_off'); await few(); }
+  if (yes) { if (!user.set.syncOn) throw new ApiError(403, 'sync_off'); await few(); }
   const since = yes ? Math.max(Date.now(), user.copy_at + 1) : null;   // after a new text: the old copy stays, with the new yes
   await env.DB.batch([
     env.DB.prepare('UPDATE users SET copy_at = ?1, copy_to = ?2, stored = CASE WHEN ?1 IS NULL THEN 0 ELSE stored END WHERE id = ?3').bind(since, yes ? COPY : null, user.id),

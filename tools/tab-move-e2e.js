@@ -9,9 +9,11 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
   if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const base = () => `http://localhost:${srv.address().port}`, sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
+// as an iPhone: there the vibration is a click on a hidden switch (#hapL), which once ended the moving the moment it began (31 Dec 2026)
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 (async () => {
   const browser = await pw.chromium.launch();
-  const open = async (ui = {}, o = {}) => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: o.calm ? 'reduce' : 'no-preference', deviceScaleFactor: SHOTS ? 2 : 1 });
+  const open = async (ui = {}, o = {}) => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: IPHONE, reducedMotion: o.calm ? 'reduce' : 'no-preference', deviceScaleFactor: SHOTS ? 2 : 1 });
     await ctx.route(u => !u.href.startsWith(base()), r => r.abort()); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(base() + '/'); await p.evaluate(ui => { localStorage.clear(); const d = new Date().toLocaleDateString('en-CA');
       localStorage.setItem('ft.log.v1', JSON.stringify({ [d]: [...Array(14)].map((_, i) => ({ id: 'l' + i, time: '12:00', kind: 'meal', name: 'Food ' + i, amt: 100, unit: 'g', kcal: 300, p: 20, c: 30, f: 5 })) }));
@@ -33,7 +35,7 @@ const base = () => `http://localhost:${srv.address().port}`, sleep = ms => new P
   a = await at(p, 'gym'); await touch(p, 'touchStart', a.x, a.y); await slide(p, a, { x: a.x + 80, y: a.y }); await sleep(2200); s = await st(p); ok(!s.edit, 'sliding along the bar without holding does nothing'); await touch(p, 'touchEnd'); await sleep(400);
   await p.evaluate(() => { location.hash = '#gym'; }); await sleep(700);
   // hold Gym (the open tab), carry it over to the third place
-  a = await at(p, 'gym'); let b = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await held(p); s = await st(p); ok(s.edit && s.shake === 'railshake', 'holding makes the tabs shake');
+  a = await at(p, 'gym'); let b = await at(p, 'food'); await touch(p, 'touchStart', a.x, a.y); await sleep(300); await touch(p, 'touchMove', a.x + 12, a.y + 9); await sleep(300); await touch(p, 'touchMove', a.x, a.y); await held(p); s = await st(p); ok(s.edit && s.shake === 'railshake', 'holding makes the tabs shake, also when the thumb rolls a little (15 px)'); ok(await p.evaluate(() => Phone.isIOS === true), 'this runs as an iPhone');
   await slide(p, a, { x: b.x, y: b.y - 14 }); await sleep(420); let n = await at(p, 'gym'); s = await st(p);
   ok(Math.abs(n.x - b.x) < 1.5 && Math.abs(n.y - b.y + 14) < 1.5, `the held tab is right under the finger (${(n.x - b.x).toFixed(1)}, ${(n.y - b.y + 14).toFixed(1)} px off)`);
   ok(s.seen === 'today,food,gym,profile' && s.knob < 1.5, `the others stepped aside, the selected circle moved with its tab: ${s.seen}`);
@@ -49,6 +51,8 @@ const base = () => `http://localhost:${srv.address().port}`, sleep = ms => new P
   ok(s.order.split(',').sort().join() === 'food,gym,profile,today' && s.seen === s.order && s.saved === s.order && !s.left && s.knob < 1.5, `two fast moves in a row leave the bar tidy: ${s.order}`);
   // the phone takes the touch: nothing moves
   const was = s.order, [t0, , t2] = was.split(','); a = await at(p, t0); b = await at(p, t2); await touch(p, 'touchStart', a.x, a.y); await slide(p, a, b); await touch(p, 'touchCancel'); await sleep(700); s = await st(p); ok(s.order === was && s.seen === was && !s.left, 'a touch the phone takes away moves nothing');
+  // a tap on a tab does nothing, they keep shaking
+  a = await at(p, 'food'); await p.touchscreen.tap(a.x, a.y); await sleep(500); s = await st(p); ok(s.edit && s.hash === '#gym' && s.order === was, 'a tap on one of the 4 tabs opens nothing and they keep shaking');
   // a tap outside ends it, and does nothing else
   const tile = await p.evaluate(() => { const r = $('ghLib').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await p.touchscreen.tap(tile.x, tile.y); await sleep(500); s = await st(p); ok(!s.edit && s.hash === '#gym' && s.shake === 'none', 'a tap outside ends it and opens nothing');

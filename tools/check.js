@@ -683,6 +683,13 @@ catch (e) { fail('store: tools/store-test.js\n' + String(e.stdout || '').split('
 // The scanner (js/scan.js): what every kind of code means (tools/scan-test.js); reading pictures is tools/scan-e2e.js
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/scan-test.js')], { stdio: 'pipe' }).toString(); ok('scanner: ' + (out.match(/^ok /gm) || []).length + ' code meanings pass (tools/scan-test.js)'); }
 catch (e) { fail('scanner: tools/scan-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+
+// The online copy under random use, several phones and the server code (tools/copy-fuzz.js). It needs the database inside Node 22; with an older Node it is left out (server-check.yml runs it)
+if (+process.versions.node.split('.')[0] >= 22) {
+  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/copy-fuzz.js'), '--runs', '24'], { stdio: 'pipe', timeout: 120000 }).toString(); ok('online copy under random use: ' + (out.match(/^ok /gm) || []).length + ' checks (tools/copy-fuzz.js)'); }
+  catch (e) { fail('online copy under random use: tools/copy-fuzz.js\n' + String(e.stdout || e.message || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+}
+
 // Left / Right + load convention (js/data/gym-lat.js, js/gym-lat.js): every built-in exercise reviewed, named exercises, equal volume for equal work, pair round trip, drop pairs (tools/lat-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/lat-test.js')], { stdio: 'pipe' }).toString(); ok('left / right: ' + (out.match(/^ok /gm) || []).length + ' coverage / conversion / pair / drop checks pass (tools/lat-test.js)'); }
 catch (e) { fail('left / right: tools/lat-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
