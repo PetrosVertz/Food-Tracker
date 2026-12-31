@@ -1,0 +1,22 @@
+# Looks at the server once a day (address in js/data/config.js; while that is empty it does nothing). When something is wrong the run fails, and GitHub
+# sends its owner an email. It asks only what anybody can see from outside: no key, no password. By hand: Actions › server-watch › Run workflow.
+name: server-watch
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  look:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: 22
+      - run: node server/tools/deploy-check.mjs watch

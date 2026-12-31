@@ -1,0 +1,191 @@
+<!doctype html>
+<!-- The privacy page (GDPR articles 13 and 14; asked for by Google sign-in, the App Store and Google Play). Linked from Settings › Account, the shared AI's consent
+     and Settings › About. Its texts are here and not in strings.js, so that it can be read without the app and without scripts. What it says must stay true:
+     server/README.md "The rules" names the places in the code. When its meaning changes: change the date at the end. -->
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · Food Track · Gym Buddy</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--text:#16181b;--muted:#565b62;--line:#dcdcd8;--link:#0a5a8a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1113;--card:#1a1d21;--text:#f1f2f3;--muted:#a9afb7;--line:#2c3036;--link:#8ecbf0}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px max(48px,env(safe-area-inset-bottom))}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap} a{color:var(--link)} nav a{display:inline-flex;align-items:center;min-height:44px}
+nav button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+h1{font-size:28px;line-height:1.2;margin:16px 0 8px} h2{font-size:19px;margin:32px 0 8px} p,ul{margin:8px 0} ul{padding-left:22px} li{margin:6px 0} .muted{color:var(--muted)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:12px 0}
+dl{margin:8px 0} dt{font-weight:600;margin-top:12px} dd{margin:0;color:var(--muted)}
+.js [data-l]{display:none} .js[lang=en] [data-l=en],.js[lang=el] [data-l=el]{display:block}
+</style>
+</head><body><main>
+<nav><a href="./"><span data-l="en">Back to the App</span><span data-l="el">Πίσω Στην Εφαρμογή</span></a><div role="group" aria-label="Language / Γλώσσα"><button type="button" data-lang="en">English</button> <button type="button" data-lang="el">Ελληνικά</button></div></nav>
+
+<div data-l="en" lang="en">
+<h1>Privacy</h1>
+<p>Food Track · Gym Buddy keeps what you log on your own phone. The app’s server keeps it too only if you say yes to the online copy; friends see a workout only if you join the Social Hub and post it. There are no ads, no tracking and no cookies, and nothing is sold.</p>
+
+<h2>Who is responsible</h2>
+<div class="box who" data-none="Sign-in, the online copy and the shared AI are not open yet, so the app’s owner holds no data about you. The name and address of the person responsible will be here before they open.">Name and address: see the app’s settings file.</div>
+
+<h2>What stays on your phone</h2>
+<p>Always: notes the coaches keep about your health, chats with the coaches, settings and your own AI keys. Also your food, workouts and body data, unless you turn on the online copy or post a workout for your friends. The app’s owner cannot see any of it. If you delete the app or its website data, it is gone, unless you saved a backup file or have an online copy.</p>
+
+<h2>What leaves your phone without signing in</h2>
+<ul>
+<li><b>Opening the app:</b> its files come from GitHub, the letters from Google Fonts, some exercise pictures from jsDelivr. Like every website, they see your internet address.</li>
+<li><b>Looking up a food:</b> the barcode or the words you search for go to Open Food Facts and to the food database of the US Department of Agriculture.</li>
+<li><b>Talking instead of typing:</b> your phone turns speech into text. Depending on the phone, Apple or Google does this on their own computers.</li>
+<li><b>An AI with your own key:</b> your question, photos and what is needed to answer (this can include body data and notes about your health) go straight to the company you chose: Anthropic, Google, OpenAI or OpenRouter. There, your own agreement with them counts.</li>
+</ul>
+
+<h2>What the server keeps when you sign in</h2>
+<ul>
+<li><b>From Google:</b> a number that stands for your Google account, and your name. Nothing else: no email address, no photo, no password. They are used only to sign you in and to show your name, and are passed on to nobody.</li>
+<li><b>Your devices:</b> kind of device, app version, when it signed in and when it was last used.</li>
+<li><b>Your use:</b> the days you used the app, and for the shared AI: how many questions, for which helper, how long they were and what they cost.</li>
+<li><b>Your yes to the shared AI, to the online copy and to the Social Hub,</b> each with the time and the version of the text.</li>
+<li><b>From the owner:</b> your limits, whether you are blocked, and possibly a short note about you or a name of their own for you. Both are in the copy you can get.</li>
+</ul>
+<p>Your questions to the AI, its answers and the photos you send to it are not kept on the server. Your food, workouts and body data are kept there only if you turn on the online copy. To stop floods and guessing, requests are counted by internet address for about a minute; the address is not saved.</p>
+<p>The server and its database run at Cloudflare. The database is in the European Union.</p>
+
+<h2>The online copy</h2>
+<p>If you agree to it, the server keeps a copy of what you save in the app: food, meals, recipes, supplements, lists, workouts, plans, weight, sleep and your profile (name, photo, sex, age, height and what else you filled in there). Some of this says something about your health. It is there so that you do not lose it with the phone and see the same on every phone where you sign in and turn it on. It is used for nothing else and passed on to nobody.</p>
+<p>It travels encrypted and lies in a database in the European Union that Cloudflare keeps encrypted. The owner’s control page shows how much is stored and when it last changed, not what is in it. The copy is not locked with a key that only you have: whoever runs the server could open the database, and does so only if the law requires it or if you ask for help.</p>
+<p>The online copy is only for people of 16 or older. You can take back your yes at any time in Settings › Account; the server then deletes the copy, and your phone keeps everything. What was done before stays lawful. Without it, the app works as before.</p>
+
+<h2>The Social Hub with friends</h2>
+<p>If you join it, the server keeps your username, its hidden code and what your friends see on your profile: your picture, best lifts, ranks, streak, total weight lifted, and how many workouts and achievements you have. Somebody finds you only with your username and code together, and becomes a friend only when you both agree. Only friends see your things; there are no public pages.</p>
+<p>A finished workout goes there only when you post it: exercises, sets, weights, muscles, how long it took, and the words and photo you add. The phone makes the photo small and takes out the place and the camera’s data. The server also keeps your comments and fist bumps, who your friends are, and whom you muted or blocked. While you train, friends see that you train, with the exercise, set and weight you are on; you can hide this in Settings › Account. Food, body weight and notes are never sent there.</p>
+<p>The owner’s control page shows how many people use it, not what they post. Only when somebody reports a post or a comment does the owner get its words and who wrote it.</p>
+<p>The Social Hub with friends is only for people of 16 or older. You can leave at any time in Settings › Account; what is about you there is then deleted from the server. What friends saved on their own phone, such as a workout plan of yours, stays there. Without it, the app works as before.</p>
+
+<h2>The shared AI</h2>
+<p>If you agree to it, your questions and photos go through the server to Claude, made by Anthropic (USA), together with what the coaches need to answer: body data, food, workouts and notes about your health. The server passes this on and keeps none of it. Anthropic says that it deletes such questions and answers within 30 days, except where the law or a case of misuse requires more, and does not train its models with them. Its own words count: <a href="https://www.anthropic.com/legal" rel="noopener">anthropic.com/legal</a>.</p>
+<p>The shared AI is only for people of 18 or older. You can take back your yes at any time in Settings › Account; what was sent before stays lawful. Without it, the rest of the app works as before.</p>
+<p>The answers come from a machine and can be wrong. The app is no medical device and no doctor.</p>
+
+<h2>Why this is allowed</h2>
+<dl>
+<dt>Your account and sign-in</dt><dd>Needed to give you what you asked for (GDPR article 6(1)(b)).</dd>
+<dt>Sending your data to the shared AI</dt><dd>Your clear yes, also for data about your health (articles 6(1)(a) and 9(2)(a)).</dd>
+<dt>The online copy of your food, workouts and body data</dt><dd>Your clear yes, also for data about your health (articles 6(1)(a) and 9(2)(a)).</dd>
+<dt>The Social Hub with friends</dt><dd>Your clear yes, also for data about your health (articles 6(1)(a) and 9(2)(a)).</dd>
+<dt>Counting use, limits, blocking, protection against misuse</dt><dd>The owner pays for the shared AI and has a fair interest in keeping it safe and affordable (article 6(1)(f)).</dd>
+</dl>
+<p>Cloudflare and Anthropic are companies in the USA that work for the owner under contract, with the data protection clauses of the European Union.</p>
+
+<h2>How long it is kept</h2>
+<dl>
+<dt>Your account</dt><dd>Until you delete it, or until nobody has used it for two years. Then it is deleted by itself.</dd>
+<dt>The online copy</dt><dd>Until you turn it off or your account is deleted. Of something you delete in the app, only its number and the time stay, so that your other phones delete it too.</dd>
+<dt>The Social Hub</dt><dd>Until you delete a post or comment, leave, or your account is deleted. Your newest 200 posts are kept, 12 of them with their photo. A message to somebody who trains goes as soon as their phone has it, or after a week. The words of a reported post or comment stay in the owner’s history for up to 400 days.</dd>
+<dt>Days of use, AI use per day and the history</dt><dd>400 days. The sum per month: as long as the account.</dd>
+<dt>A signed-in device</dt><dd>Until you sign out, or 180 days after its last use.</dd>
+<dt>After you delete your account</dt><dd>Everything goes at once. If you used the shared AI this month or had a limit, one thing stays: a code made from your sign-in, with this month’s use and those limits, so that they still count if you come back. No name is kept with it. It goes at the end of the month, or after 12 months if the owner had set a limit or a block.</dd>
+<dt>Safety copies</dt><dd>Cloudflare can undo changes to the database for 7 days. After that, deleted data is gone there too. For 8 days we keep the random number of a deleted account, only so that we can delete it again if the database has to go back.</dd>
+</dl>
+
+<h2>What you can do</h2>
+<ul>
+<li><b>See and take your data:</b> Settings › Account › Get My Data. Backups of what is on your phone: Settings › Your Data.</li>
+<li><b>Delete it:</b> Settings › Account › Delete Account, or write to the address above if you no longer have the app.</li>
+<li><b>Correct it, limit its use or object:</b> write to the address above. You get an answer within one month.</li>
+<li><b>Complain:</b> to the data protection authority of your country. In Greece: Hellenic Data Protection Authority, <a href="https://www.dpa.gr" rel="noopener">dpa.gr</a>.</li>
+</ul>
+<p>You do not have to sign in. Nothing about you is decided by a machine alone, apart from the limits on the shared AI.</p>
+<p class="muted">Last changed: 31 December 2026</p>
+</div>
+
+<div data-l="el" lang="el">
+<h1>Απόρρητο</h1>
+<p>Το Food Track · Gym Buddy κρατά όσα καταγράφεις στο δικό σου κινητό. Ο διακομιστής της εφαρμογής τα κρατά μόνο αν πεις ναι στο online αντίγραφο· οι φίλοι βλέπουν μια προπόνηση μόνο αν μπεις στο Κοινωνικό Κέντρο και την αναρτήσεις. Δεν υπάρχουν διαφημίσεις, παρακολούθηση ή cookies και τίποτα δεν πωλείται.</p>
+
+<h2>Ποιος είναι υπεύθυνος</h2>
+<div class="box who" data-none="Η σύνδεση, το online αντίγραφο και το κοινό AI δεν έχουν ανοίξει ακόμα, άρα ο ιδιοκτήτης της εφαρμογής δεν έχει δεδομένα για σένα. Το όνομα και η διεύθυνση του υπευθύνου θα μπουν εδώ πριν ανοίξουν.">Όνομα και διεύθυνση: στο αρχείο ρυθμίσεων της εφαρμογής.</div>
+
+<h2>Τι μένει στο κινητό σου</h2>
+<p>Πάντα: οι σημειώσεις που κρατούν οι προπονητές για την υγεία σου, οι συζητήσεις με τους προπονητές, οι ρυθμίσεις και τα δικά σου κλειδιά AI. Επίσης το φαγητό, οι προπονήσεις και τα στοιχεία σώματος, εκτός αν ενεργοποιήσεις το online αντίγραφο ή αναρτήσεις μια προπόνηση για τους φίλους σου. Ο ιδιοκτήτης της εφαρμογής δεν βλέπει τίποτα από αυτά. Αν διαγράψεις την εφαρμογή ή τα δεδομένα της ιστοσελίδας, χάνονται, εκτός αν έχεις κρατήσει αρχείο αντιγράφου ή έχεις online αντίγραφο.</p>
+
+<h2>Τι φεύγει από το κινητό χωρίς σύνδεση</h2>
+<ul>
+<li><b>Όταν ανοίγεις την εφαρμογή:</b> τα αρχεία της έρχονται από το GitHub, τα γράμματα από το Google Fonts και κάποιες εικόνες ασκήσεων από το jsDelivr. Όπως κάθε ιστοσελίδα, βλέπουν τη διεύθυνσή σου στο διαδίκτυο.</li>
+<li><b>Όταν ψάχνεις ένα τρόφιμο:</b> το barcode ή οι λέξεις που ψάχνεις πηγαίνουν στο Open Food Facts και στη βάση τροφίμων του Υπουργείου Γεωργίας των ΗΠΑ.</li>
+<li><b>Όταν μιλάς αντί να γράφεις:</b> το κινητό κάνει την ομιλία κείμενο. Ανάλογα με το κινητό, αυτό γίνεται σε υπολογιστές της Apple ή της Google.</li>
+<li><b>AI με δικό σου κλειδί:</b> η ερώτηση, οι φωτογραφίες και ό,τι χρειάζεται για την απάντηση (ίσως και στοιχεία σώματος και σημειώσεις για την υγεία σου) πηγαίνουν κατευθείαν στην εταιρεία που διάλεξες: Anthropic, Google, OpenAI ή OpenRouter. Εκεί ισχύει η δική σου συμφωνία μαζί τους.</li>
+</ul>
+
+<h2>Τι κρατά ο διακομιστής όταν συνδέεσαι</h2>
+<ul>
+<li><b>Από την Google:</b> έναν αριθμό που αντιστοιχεί στον λογαριασμό σου Google και το όνομά σου. Τίποτα άλλο: ούτε email, ούτε φωτογραφία, ούτε κωδικό. Χρησιμοποιούνται μόνο για τη σύνδεση και για να φαίνεται το όνομά σου και δεν δίνονται σε κανέναν.</li>
+<li><b>Τις συσκευές σου:</b> είδος συσκευής, έκδοση της εφαρμογής, πότε συνδέθηκε και πότε χρησιμοποιήθηκε τελευταία φορά.</li>
+<li><b>Τη χρήση σου:</b> ποιες μέρες χρησιμοποίησες την εφαρμογή και για το κοινό AI: πόσες ερωτήσεις, για ποιον βοηθό, πόσο μεγάλες ήταν και πόσο κόστισαν.</li>
+<li><b>Το ναι σου στο κοινό AI, στο online αντίγραφο και στο Κοινωνικό Κέντρο,</b> το καθένα με την ώρα και την έκδοση του κειμένου.</li>
+<li><b>Από τον ιδιοκτήτη:</b> τα όριά σου, αν είσαι αποκλεισμένος/η και ίσως μια σύντομη σημείωση ή ένα δικό του όνομα για σένα. Και τα δύο είναι στο αντίγραφο που μπορείς να πάρεις.</li>
+</ul>
+<p>Οι ερωτήσεις σου στο AI, οι απαντήσεις του και οι φωτογραφίες που του στέλνεις δεν μένουν στον διακομιστή. Το φαγητό, οι προπονήσεις και τα στοιχεία σώματος μένουν εκεί μόνο αν ενεργοποιήσεις το online αντίγραφο. Για να σταματούν οι μαζικές επιθέσεις και οι δοκιμές κωδικών, τα αιτήματα μετριούνται ανά διεύθυνση διαδικτύου για περίπου ένα λεπτό· η διεύθυνση δεν αποθηκεύεται.</p>
+<p>Ο διακομιστής και η βάση του λειτουργούν στην Cloudflare. Η βάση βρίσκεται στην Ευρωπαϊκή Ένωση.</p>
+
+<h2>Το online αντίγραφο</h2>
+<p>Αν συμφωνήσεις, ο διακομιστής κρατά αντίγραφο όσων αποθηκεύεις στην εφαρμογή: φαγητό, γεύματα, συνταγές, συμπληρώματα, λίστες, προπονήσεις, πλάνα, βάρος, ύπνο και το προφίλ σου (όνομα, φωτογραφία, φύλο, ηλικία, ύψος και ό,τι άλλο συμπλήρωσες εκεί). Κάποια από αυτά λένε κάτι για την υγεία σου. Υπάρχει για να μην τα χάσεις μαζί με το κινητό και για να βλέπεις τα ίδια σε κάθε κινητό όπου συνδέεσαι και το ενεργοποιείς. Δεν χρησιμοποιείται για τίποτα άλλο και δεν δίνεται σε κανέναν.</p>
+<p>Ταξιδεύει κρυπτογραφημένο και βρίσκεται σε βάση δεδομένων στην Ευρωπαϊκή Ένωση, που η Cloudflare κρατά κρυπτογραφημένη. Η σελίδα ελέγχου του ιδιοκτήτη δείχνει πόσα είναι αποθηκευμένα και πότε άλλαξαν τελευταία, όχι τι περιέχουν. Το αντίγραφο δεν κλειδώνεται με κλειδί που έχεις μόνο εσύ: όποιος διαχειρίζεται τον διακομιστή θα μπορούσε να ανοίξει τη βάση και το κάνει μόνο αν το απαιτεί ο νόμος ή αν ζητήσεις βοήθεια.</p>
+<p>Το online αντίγραφο είναι μόνο για άτομα 16 ετών και άνω. Μπορείς να πάρεις πίσω το ναι σου όποτε θέλεις στις Ρυθμίσεις › Λογαριασμός· τότε ο διακομιστής διαγράφει το αντίγραφο και στο κινητό σου μένουν όλα. Όσα έγιναν πριν παραμένουν νόμιμα. Χωρίς αυτό, η εφαρμογή δουλεύει όπως πριν.</p>
+
+<h2>Το Κοινωνικό Κέντρο με φίλους</h2>
+<p>Αν μπεις, ο διακομιστής κρατά το όνομα χρήστη σου, τον κρυφό κωδικό του και όσα βλέπουν οι φίλοι στο προφίλ σου: την εικόνα σου, τα καλύτερα κιλά, τις βαθμίδες, το σερί, τα συνολικά κιλά και πόσες προπονήσεις και επιτεύγματα έχεις. Κάποιος σε βρίσκει μόνο με το όνομα χρήστη και τον κωδικό μαζί, και γίνεστε φίλοι μόνο αν συμφωνήσετε και οι δύο. Μόνο οι φίλοι βλέπουν τα δικά σου· δεν υπάρχουν δημόσιες σελίδες.</p>
+<p>Μια προπόνηση που τελείωσες πηγαίνει εκεί μόνο όταν την αναρτήσεις: ασκήσεις, σετ, κιλά, μύες, διάρκεια και τα λόγια και η φωτογραφία που προσθέτεις. Το κινητό μικραίνει τη φωτογραφία και αφαιρεί την τοποθεσία και τα στοιχεία της κάμερας. Ο διακομιστής κρατά επίσης τα σχόλια και τις γροθιές σου, ποιοι είναι οι φίλοι σου και ποιους έβαλες σε σίγαση ή απέκλεισες. Όσο προπονείσαι, οι φίλοι βλέπουν ότι προπονείσαι, με την άσκηση, το σετ και τα κιλά που κάνεις· το κρύβεις στις Ρυθμίσεις › Λογαριασμός. Το φαγητό, το σωματικό βάρος και οι σημειώσεις δεν στέλνονται ποτέ εκεί.</p>
+<p>Η σελίδα ελέγχου του ιδιοκτήτη δείχνει πόσα άτομα το χρησιμοποιούν, όχι τι αναρτούν. Μόνο όταν κάποιος αναφέρει μια ανάρτηση ή ένα σχόλιο, ο ιδιοκτήτης παίρνει τα λόγια του και ποιος το έγραψε.</p>
+<p>Το Κοινωνικό Κέντρο με φίλους είναι μόνο για άτομα 16 ετών και άνω. Μπορείς να αποχωρήσεις όποτε θέλεις στις Ρυθμίσεις › Λογαριασμός· τότε όσα υπάρχουν εκεί για σένα διαγράφονται από τον διακομιστή. Ό,τι αποθήκευσαν οι φίλοι στο δικό τους κινητό, όπως ένα πλάνο προπόνησής σου, μένει εκεί. Χωρίς αυτό, η εφαρμογή δουλεύει όπως πριν.</p>
+
+<h2>Το κοινό AI</h2>
+<p>Αν συμφωνήσεις, οι ερωτήσεις και οι φωτογραφίες σου πηγαίνουν μέσω του διακομιστή στο Claude της Anthropic (ΗΠΑ), μαζί με ό,τι χρειάζονται οι προπονητές για να απαντήσουν: στοιχεία σώματος, φαγητό, προπονήσεις και σημειώσεις για την υγεία σου. Ο διακομιστής τα προωθεί και δεν κρατά τίποτα. Η Anthropic δηλώνει ότι διαγράφει τέτοιες ερωτήσεις και απαντήσεις μέσα σε 30 ημέρες, εκτός αν ο νόμος ή μια περίπτωση κατάχρησης απαιτεί περισσότερο, και ότι δεν εκπαιδεύει τα μοντέλα της με αυτές. Ισχύουν τα δικά της κείμενα: <a href="https://www.anthropic.com/legal" rel="noopener">anthropic.com/legal</a>.</p>
+<p>Το κοινό AI είναι μόνο για άτομα 18 ετών και άνω. Μπορείς να πάρεις πίσω το ναι σου όποτε θέλεις στις Ρυθμίσεις › Λογαριασμός· όσα στάλθηκαν πριν παραμένουν νόμιμα. Χωρίς αυτό, η υπόλοιπη εφαρμογή δουλεύει όπως πριν.</p>
+<p>Οι απαντήσεις έρχονται από μηχανή και μπορεί να είναι λάθος. Η εφαρμογή δεν είναι ιατρική συσκευή ούτε γιατρός.</p>
+
+<h2>Γιατί επιτρέπεται</h2>
+<dl>
+<dt>Ο λογαριασμός και η σύνδεσή σου</dt><dd>Χρειάζονται για να σου δοθεί αυτό που ζήτησες (GDPR άρθρο 6(1)(β)).</dd>
+<dt>Η αποστολή των δεδομένων σου στο κοινό AI</dt><dd>Το ρητό σου ναι, και για δεδομένα υγείας (άρθρα 6(1)(α) και 9(2)(α)).</dd>
+<dt>Το online αντίγραφο με φαγητό, προπονήσεις και στοιχεία σώματος</dt><dd>Το ρητό σου ναι, και για δεδομένα υγείας (άρθρα 6(1)(α) και 9(2)(α)).</dd>
+<dt>Το Κοινωνικό Κέντρο με φίλους</dt><dd>Το ρητό σου ναι, και για δεδομένα υγείας (άρθρα 6(1)(α) και 9(2)(α)).</dd>
+<dt>Μέτρηση χρήσης, όρια, αποκλεισμός, προστασία από κατάχρηση</dt><dd>Ο ιδιοκτήτης πληρώνει το κοινό AI και έχει έννομο συμφέρον να μένει ασφαλές και οικονομικό (άρθρο 6(1)(στ)).</dd>
+</dl>
+<p>Η Cloudflare και η Anthropic είναι εταιρείες στις ΗΠΑ που εργάζονται για τον ιδιοκτήτη με σύμβαση και με τις ρήτρες προστασίας δεδομένων της Ευρωπαϊκής Ένωσης.</p>
+
+<h2>Για πόσο κρατιούνται</h2>
+<dl>
+<dt>Ο λογαριασμός σου</dt><dd>Μέχρι να τον διαγράψεις ή μέχρι να περάσουν δύο χρόνια χωρίς χρήση. Τότε διαγράφεται μόνος του.</dd>
+<dt>Το online αντίγραφο</dt><dd>Μέχρι να το απενεργοποιήσεις ή μέχρι να διαγραφεί ο λογαριασμός σου. Από κάτι που διαγράφεις στην εφαρμογή μένει μόνο ο αριθμός του και η ώρα, για να το διαγράψουν και τα άλλα κινητά σου.</dd>
+<dt>Το Κοινωνικό Κέντρο</dt><dd>Μέχρι να διαγράψεις μια ανάρτηση ή ένα σχόλιο, να αποχωρήσεις ή να διαγραφεί ο λογαριασμός σου. Κρατιούνται οι 200 πιο νέες αναρτήσεις σου, 12 από αυτές με τη φωτογραφία τους. Ένα μήνυμα σε κάποιον που προπονείται φεύγει μόλις το πάρει το κινητό του ή μετά από μία εβδομάδα. Τα λόγια μιας ανάρτησης ή ενός σχολίου που αναφέρθηκε μένουν στο ιστορικό του ιδιοκτήτη έως 400 ημέρες.</dd>
+<dt>Μέρες χρήσης, χρήση AI ανά ημέρα και το ιστορικό</dt><dd>400 ημέρες. Το σύνολο ανά μήνα: όσο υπάρχει ο λογαριασμός.</dd>
+<dt>Μια συνδεδεμένη συσκευή</dt><dd>Μέχρι να αποσυνδεθείς ή 180 ημέρες μετά την τελευταία χρήση.</dd>
+<dt>Αφού διαγράψεις τον λογαριασμό</dt><dd>Όλα φεύγουν αμέσως. Αν χρησιμοποίησες το κοινό AI αυτόν τον μήνα ή είχες όριο, μένει ένα πράγμα: ένας κωδικός φτιαγμένος από τη σύνδεσή σου, με τη χρήση του μήνα και αυτά τα όρια, για να μετρούν αν επιστρέψεις. Δεν κρατιέται όνομα μαζί του. Φεύγει στο τέλος του μήνα ή μετά από 12 μήνες αν ο ιδιοκτήτης είχε βάλει όριο ή αποκλεισμό.</dd>
+<dt>Αντίγραφα ασφαλείας</dt><dd>Η Cloudflare μπορεί να αναιρέσει αλλαγές στη βάση για 7 ημέρες. Μετά, τα διαγραμμένα δεδομένα χάνονται και εκεί. Για 8 ημέρες κρατάμε τον τυχαίο αριθμό ενός διαγραμμένου λογαριασμού, μόνο για να τον διαγράψουμε ξανά αν η βάση πρέπει να γυρίσει πίσω.</dd>
+</dl>
+
+<h2>Τι μπορείς να κάνεις</h2>
+<ul>
+<li><b>Να δεις και να πάρεις τα δεδομένα σου:</b> Ρυθμίσεις › Λογαριασμός › Λήψη Των Δεδομένων Μου. Αντίγραφα όσων έχεις στο κινητό: Ρυθμίσεις › Τα δεδομένα σου.</li>
+<li><b>Να τα διαγράψεις:</b> Ρυθμίσεις › Λογαριασμός › Διαγραφή Λογαριασμού ή γράψε στην παραπάνω διεύθυνση αν δεν έχεις πια την εφαρμογή.</li>
+<li><b>Να τα διορθώσεις, να περιορίσεις τη χρήση τους ή να αντιταχθείς:</b> γράψε στην παραπάνω διεύθυνση. Παίρνεις απάντηση μέσα σε έναν μήνα.</li>
+<li><b>Να κάνεις καταγγελία:</b> στην αρχή προστασίας δεδομένων της χώρας σου. Στην Ελλάδα: Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα, <a href="https://www.dpa.gr" rel="noopener">dpa.gr</a>.</li>
+</ul>
+<p>Δεν είσαι υποχρεωμένος/η να συνδεθείς. Τίποτα για σένα δεν αποφασίζεται μόνο από μηχανή, εκτός από τα όρια στο κοινό AI.</p>
+<p class="muted">Τελευταία αλλαγή: 31 Δεκεμβρίου 2026</p>
+</div>
+</main>
+<script src="js/data/config.js"></script>
+<script>
+(() => { const de = document.documentElement, q = new URLSearchParams(location.search).get('lang'); let saved = ''; try{ saved = JSON.parse(localStorage.getItem('ft.ui.v1') || '{}').lang; }catch(e){}
+  const show = l => { de.lang = l; document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l))); };
+  de.classList.add('js'); show([q, saved, (navigator.language || '').slice(0, 2)].find(l => l === 'en' || l === 'el') || 'en');
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => show(b.dataset.lang)));
+  const p = typeof PRIVACY === 'object' ? PRIVACY : { name: '', contact: '' };
+  document.querySelectorAll('.who').forEach(e => { e.textContent = p.name && p.contact ? p.name + ', ' : e.dataset.none; if(!(p.name && p.contact)) return;
+    const a = document.createElement(p.contact.includes('@') ? 'a' : 'span'); a.textContent = p.contact; if(p.contact.includes('@')) a.href = 'mailto:' + p.contact; e.append(a); }); })();
+</script>
+</body></html>

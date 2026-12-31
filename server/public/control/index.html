@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Control Room">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Food Track Control Room</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23c6f432'/%3E%3Cpath d='M5 8h8m4 0h2M5 16h2m4 0h8M15 6v4M9 14v4' stroke='%230f1113' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Control Room</h1>
+  <label for="key">Password</label>
+  <input id="key" type="password" autocomplete="current-password" required>
+  <label class="check"><input id="keep" type="checkbox"> Stay signed in on this device</label>
+  <button class="main">Open</button>
+  <p id="login-msg" role="alert"></p>
+  <p class="sub">No server yet? <a href="?demo">Look around with made-up data</a></p>
+</form>
+
+<div id="room" hidden>
+  <nav id="nav" aria-label="Pages"></nav>
+  <main>
+    <p id="demo" hidden>This is a demo with made-up people. Nothing here is real, and nothing is saved.</p>
+    <header id="top">
+      <div><h1 id="title" tabindex="-1"></h1><span id="fresh" class="sub" role="status"></span></div>
+      <button id="find" class="icon" aria-label="Find anything" title="Find anything (Ctrl K)"></button>
+      <button id="refresh" class="icon" aria-label="Refresh" title="Refresh"></button>
+      <button id="leave" class="icon" aria-label="Sign out" title="Sign out"></button>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<dialog id="ask" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p"></p><div id="ask-f"></div><div class="row end"><button value="no" id="ask-no" formnovalidate>Cancel</button><button value="yes" id="ask-yes" class="main"></button></div></form></dialog>
+<dialog id="finder" aria-label="Find anything"><input id="fq" type="search" placeholder="Find a person, a page or a button" aria-label="Find a person, a page or a button" autocomplete="off"><div id="fl" role="listbox" aria-label="Results"></div></dialog>
+<div id="tip" hidden></div>
+<div id="toast" role="status"></div>
+<script type="module" src="control.js"></script>
+</body>
+</html>

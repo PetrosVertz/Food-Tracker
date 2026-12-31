@@ -1,7 +1,7 @@
 // The scanner (0.8.2): one camera window for the whole app (#ovScan). It reads every shop barcode and QR-type code live, on the phone and offline
 // (Phone.readCodes), and the round button reads anything else from a photo (label, product, plate, menu, recipe, receipt, supplement, gym machine, workout plan).
 //   startScan(ctx)   null = Food Library · 'log' = into the day · 'fridge' = many packs into Inventory · 'pick' = the ingredient being chosen ·
-//                    'supp' = supplements · 'workout' / 'exercise' = the app's own QR codes
+//                    'supp' = supplements · 'workout' / 'exercise' / 'friend' = the app's own QR codes
 //   Scan.parse(text, format)   what a code means (pure, tools/scan-test.js)          Scan.codesOf(file)   the barcodes in a photo
 //   Scan.missed(code, msg)     a barcode nobody knows: the window stays and offers a photo
 // What happens with a food is js/food.js (lookup, scanDeliver) and js/shop.js (shopSeen, shopAddCode).
@@ -23,7 +23,7 @@ const Scan = (() => {
   const vline = (s, k) => { const m = s.match(new RegExp('^' + k + '(?:;[^:\\r\\n]*)?:(.+)$', 'im')); return m ? m[1].trim() : ''; };
   function parse(raw, fmt){
     const s = String(raw || '').trim(); let m;
-    if(/^GBF\d*~/.test(s)) return { k: 'friend' };
+    if(/^FT\d+~/.test(s)) return { k: 'friend', text: s };
     if(/^GB\d+~/.test(s)) return { k: 'workout', text: s };
     if(/^GX\d+~/.test(s)) return { k: 'exercise', text: s };
     if(/^\d+$/.test(s)){ const c = gtin(s, fmt); if(c) return { k: 'gtin', code: c, box: s.length === 14 && /^[1-8]/.test(s) }; }
@@ -48,8 +48,9 @@ const Scan = (() => {
   const S = { run: 0, job: 0, hold: false, note: 0, on: false, timer: 0, cam: null, track: null, first: new Map(), other: null, skip: new Set(), miss: new Set(), busy: false, pass: 0, redo: [], t0: 0, hit: 0, torch: false, zoom: 1, zooms: [], light: 128, lightAt: 0, ctl: null, pic: null };
   const V = () => $('video'), CAM = () => $('scanCam');
   const isOpen = () => $('ovScan').classList.contains('open');
-  const FOOD = () => scanCtx !== 'workout' && scanCtx !== 'exercise';
-  const TXT = { log: ['scLogT', 'scLogS'], fridge: ['scFrT', 'scFrS'], pick: ['scPickT', 'scPickS'], supp: ['scSuppT', 'scSuppS'], workout: ['wsT', 'wsSub'], exercise: ['cxScanT', 'cxScanSub'] };
+  const OWN = ['workout', 'exercise', 'friend'], own = h => OWN.includes(h.k);   // the app's own codes
+  const FOOD = () => !OWN.includes(scanCtx);
+  const TXT = { log: ['scLogT', 'scLogS'], fridge: ['scFrT', 'scFrS'], pick: ['scPickT', 'scPickS'], supp: ['scSuppT', 'scSuppS'], workout: ['wsT', 'wsSub'], exercise: ['cxScanT', 'cxScanSub'], friend: ['hbScan', 'hbScanS'] };
   const say = (msg, bad) => status($('scanStatus'), msg || '', !!bad);
 
   function start(ctx){
@@ -131,8 +132,8 @@ const Scan = (() => {
     if(SHOP.scan && scanCtx === 'fridge') shopSeen([...twice]);
     if(!hits.length){ if(now - S.hit > 400) outline(null); if(S.other && now - S.other.last > 700) S.other = null; return; }
     S.hit = now; hint('');
-    const own = hits.find(h => h.k === 'workout' || h.k === 'exercise'), g = hits.find(h => h.k === 'gtin'), h = own || g || hits[0]; outline(h, r);
-    if(own) return found(own);
+    const mine = hits.find(own), g = hits.find(h => h.k === 'gtin'), h = mine || g || hits[0]; outline(h, r);
+    if(mine) return found(mine);
     if(g){ if(scanCtx === 'fridge' && SHOP.scan) return; S.other = null;   // the fridge counts packs itself (shopSeen)
       if(twice.has(g.code)) found(g); return; }   // a barcode must be read twice the same
     // something else (a link, a Wi-Fi code…): packs carry those too, so a barcode gets a moment to turn up first
@@ -152,13 +153,14 @@ const Scan = (() => {
       if(!FOOD()) return card({ ic: 'scan', small: t('scFoodCode'), b: p.code, p: t('scFoodCodeS') }, [[t('lookUp'), () => { scanCtx = null; run_(p.code); }]], p);
       return run_(p.code);
     }
-    if(p.k === 'workout' || p.k === 'exercise'){ if(basket()){ again(p); return say(t('scFinish'), true); } if(!wkScanned(p.text)) again(p); return; }
+    if(own(p) && (p.k !== 'friend' || Social.on())){ if(basket()){ again(p); return say(t('scFinish'), true); } if(!wkScanned(p.text)) again(p); return; }
     show(p);
   }
   function run_(code){ off(); card(null); outline(null); lookup(code); }
   const again = p => { S.skip.add(p.raw); const m = $('scanStatus').textContent, bad = $('scanStatus').classList.contains('err'); live(); say(m, bad); };   // the reason stays readable, the camera carries on
   // codes that belong to other apps: what it says, and one useful step. A link never opens by itself.
   function show(p){
+    if(scanCtx === 'friend' && p.k === 'text'){ say(t('hbNotCode'), true); return again(p); }
     const copy = x => () => { Phone.copy(x); toast(t('scCopied'), undefined, undefined, 'copy'); again(p); };
     if(p.k === 'link') return card({ ic: 'link', small: t('scLink'), b: p.host, p: t('scLinkS') }, [[t('scOpen'), () => { Phone.openUrl(p.url); again(p); }]], p);
     if(p.k === 'wifi') return card({ ic: 'info', small: t('scWifi'), b: p.name || '—', p: p.pass ? t('scWifiS') : t('scWifiOpen') }, p.pass ? [[t('scCopyPass'), copy(p.pass)]] : [], p);
@@ -217,7 +219,7 @@ const Scan = (() => {
       if(Date.now() > end) break;
       let hits; try{ hits = await readCut(c, r, j); }catch(e){ if(!got.size) throw e; break; }
       hits.forEach(h => { const k = h.k === 'gtin' ? h.code : h.raw; if(j.blur && !got.has(k) && !soft.has(k)) return soft.add(k); if(!got.has(k)) got.set(k, h); });
-      if(o && o.any && [...got.values()].some(h => (h.k === 'gtin' && !S.miss.has(h.code)) || h.k === 'workout' || h.k === 'exercise')) break;
+      if(o && o.any && [...got.values()].some(h => (h.k === 'gtin' && !S.miss.has(h.code)) || own(h))) break;
     }
     return [...got.values()];
   }
@@ -256,9 +258,10 @@ const Scan = (() => {
     const end = (msg, bad) => { S.busy = false; S.ctl = null; live(); say(msg || '', bad); };
     let hits = []; if(!kind) try{ hits = await readAll(c, { any: true }); }catch(e){}
     if(stale()) return;
-    const code = hits.find(h => h.k === 'workout' || h.k === 'exercise') || hits.find(h => h.k === 'gtin' && !S.miss.has(h.code)), other = hits.find(h => h.k !== 'gtin');
+    const code = hits.find(own) || hits.find(h => h.k === 'gtin' && !S.miss.has(h.code)), other = hits.find(h => h.k !== 'gtin');
     const done = p => { S.busy = false; CAM().classList.remove('reading'); say(''); act(p); };
     if(code) return done(code);
+    if(scanCtx === 'friend') return other ? done(other) : end(t('wsNoCode'), true);   // a friend code is only ever a code: such a photo never goes to the AI
     if(!AI.hasKey() || navigator.onLine === false){ if(other) return done(other); return end(t(!FOOD() ? 'wsNoCode' : AI.hasKey() ? 'scOffline' : 'scNoKey'), true); }
     if(basket() && !kind) kind = 'product';   // with a list open, a photo is one more thing for the list
     const wait = i => { if(!stale()) $('scanStatus').innerHTML = AI.dots(t(i > 1 ? 'scLooking2' : 'scLooking')); };
@@ -345,8 +348,8 @@ For label, product and supplement also fill in the rest: values per 100 g or 100
 })();
 
 const startScan = ctx => Scan.start(ctx), stopScan = () => Scan.stop();
-// Scan a Workout / Scan an Exercise (js/gym-share.js, js/excreate.js): the same window
-const startWkScan = mode => Scan.start(mode === 'exercise' ? 'exercise' : 'workout');
+// Scan a Workout / Scan an Exercise / Scan Their QR Code (js/gym-share.js, js/excreate.js, js/social.js): the same window
+const startWkScan = mode => Scan.start(mode === 'exercise' || mode === 'friend' ? mode : 'workout');
 
 // a scanned supplement: one from the library opens ready to add (or the one you have), anything else opens the form filled in
 function scanSupp(d){

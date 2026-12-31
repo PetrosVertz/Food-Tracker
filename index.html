@@ -14,8 +14,8 @@
 <script>
 // 0.6.9 theme (device setting in ft.ui.v1): applied before the first paint so there's no flash. The full logic is THEME in js/ui.js.
 (function(){ try{ var raw = localStorage.getItem('ft.ui.v1'), u = JSON.parse(raw || '{}'), th = u.theme || {}, m = th.mode || (raw ? 'dark' : 'auto');
-  var look = m === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m, fx = { moon: 'light', lowtide: 'light', persimmon: 'light', kyoto: 'dark', plum: 'dark', horizon: 'dark', shrine: 'dark', kelp: 'dark', aurora: 'dark', lantern: 'dark' }[th.preset];   // Special Looks: a fixed look (THEMES in js/ui.js)
-  if(fx){ look = fx; document.documentElement.setAttribute('data-look', th.preset); } document.documentElement.setAttribute('data-theme', look);
+  var look = m === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m, gone = { horizon: 'plum', shrine: 'plum', kelp: 'aurora', persimmon: 'dunes' }, ps = gone[th.preset] || th.preset, fx = { moon: 'light', lowtide: 'light', kyoto: 'dark', plum: 'dark', aurora: 'dark', lantern: 'dark', carbon: 'dark', topo: 'dark', space: 'dark', dunes: 'light' }[ps];   // Special Looks: a fixed look (THEMES in js/ui.js)
+  if(fx){ look = fx; document.documentElement.setAttribute('data-look', ps); } document.documentElement.setAttribute('data-theme', look);
   // 0.7.10.7 Settings › Theme › Status Bar: Solid = the solid black status bar, so the page starts below the clock (iPhone reads this only when the app opens)
   if(th.bar === 'solid'){ document.documentElement.classList.add('sbsolid'); var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if(sb) sb.setAttribute('content', 'black'); } }catch(e){} })();
 </script>
@@ -44,6 +44,7 @@
 <link rel="stylesheet" href="css/workout.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/achievements.css">
+<link rel="stylesheet" href="css/social.css">
 </head>
 <body>
 
@@ -126,11 +127,12 @@
 <!-- ============ TODAY'S FOOD ============ -->
 <section class="page wrap hide" id="pgToday">
   <header>
-    <div class="left"><button class="stkbub" type="button" aria-label="Streak"></button><h1 data-t="tToday"></h1></div>
+    <div class="left"><h1 class="vh" data-t="tToday"></h1></div>
+  <!-- owner 31 Dec 2026: the date with its arrows is the top of My Food Log; the page name stays for screen readers only -->
+  <div class="daynav"><button class="backarrow" id="dPrev" data-ta="logAPrevDay" aria-label="Previous day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="dLabel" class="dlabel" aria-haspopup="dialog"></button><button class="backarrow" id="dNext" data-ta="logANextDay" aria-label="Next day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <div class="hbtns"><button class="iconbtn plainic" id="targetsBtn" aria-label="Targets"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
   </header>
   <div class="awslot"></div>
-  <div class="daynav"><button class="backarrow" id="dPrev" data-ta="logAPrevDay" aria-label="Previous day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="dLabel" class="dlabel" aria-haspopup="dialog"></button><button class="backarrow" id="dNext" data-ta="logANextDay" aria-label="Next day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="dBlocks" class="dblocks"></div>
   <div class="seg hide" id="dType" style="display:none"><button data-v="gym" data-t="gymDay"></button><button data-v="rest" data-t="restDay"></button></div>
   <div id="gymBox" class="hide">
@@ -175,15 +177,17 @@
 </section>
 
 <!-- Inventory and Groceries (the old Kitchen tab) are Food Library sections: see #fridgeView / #pgGroc above -->
-<section class="page wrap hide" id="pgSettings"><header><div class="left"><button class="backarrow" id="sBackBtn" aria-label="Back" data-ta="back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 data-t="settings"></h1></div></header><div class="awslot"></div><div class="ssearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="sSearch" type="search" autocomplete="off" enterkeyhint="search" data-tp="shSearchPh"><button class="ssx hide" id="sSearchX" type="button" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div id="sResults" class="pgroup hide"></div><div id="sMain"><button class="bknow" type="button" id="sBackupNow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><b data-t="shBackupNow"></b><small id="sBackupLast"></small></button><div class="pgroup"><button class="prow pmain" type="button" id="sPhotoBtn"><span data-t="stProfile"></span></button><button class="prow pmain" type="button" data-sp="ovSCustom"><span data-t="stCustom"></span></button><button class="prow pmain" type="button" data-sp="ovSBody"><span data-t="stBody"></span></button><button class="prow pmain" type="button" data-sp="ovSFood"><span data-t="stFoodPrefs"></span></button><button class="prow pmain" type="button" data-sp="ovSAI"><span data-t="stAI"></span></button><button class="prow pmain" type="button" data-sp="ovSData"><span data-t="stData"></span></button><button class="prow pmain" type="button" data-sp="ovSBeta"><span data-t="stBeta"></span></button><button class="prow pmain" type="button" data-sp="ovSAbout"><span data-t="stAbout"></span></button></div></div><div class="ver">Food Tracker · Gym Buddy · v0.8</div></section>
+<section class="page wrap hide" id="pgSettings"><header><div class="left"><button class="backarrow" id="sBackBtn" aria-label="Back" data-ta="back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 data-t="settings"></h1></div></header><div class="awslot"></div><div class="ssearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="sSearch" type="search" autocomplete="off" enterkeyhint="search" data-tp="shSearchPh"><button class="ssx hide" id="sSearchX" type="button" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div id="sResults" class="pgroup hide"></div><div id="sMain"><button class="bknow" type="button" id="sBackupNow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><b data-t="shBackupNow"></b><small id="sBackupLast"></small></button><div class="pgroup"><button class="prow pmain" type="button" id="sPhotoBtn"><span data-t="stProfile"></span></button><button class="prow pmain" type="button" data-sp="ovSCustom"><span data-t="stCustom"></span></button><button class="prow pmain" type="button" data-sp="ovSBody"><span data-t="stBody"></span></button><button class="prow pmain" type="button" data-sp="ovSFood"><span data-t="stFoodPrefs"></span></button><button class="prow pmain" type="button" data-sp="ovSAI"><span data-t="stAI"></span></button><button class="prow pmain hide" type="button" data-server data-sp="ovSAcc"><span data-t="stAcc"></span></button><button class="prow pmain" type="button" data-sp="ovSData"><span data-t="stData"></span></button><button class="prow pmain" type="button" data-sp="ovSBeta"><span data-t="stBeta"></span></button><button class="prow pmain" type="button" data-sp="ovSAbout"><span data-t="stAbout"></span></button></div></div><div class="ver">Food Tracker · Gym Buddy · v0.8</div></section>
 
 <!-- ============ PROFILE (0.7.7) ============ -->
 <section class="page wrap hide" id="pgProfile">
   <header>
-    <div class="left"><h1 data-t="tabProfile"></h1></div>
-    <div class="hbtns"><button class="iconbtn plainic" id="pfGear" type="button" aria-label="Settings" data-ta="settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="left"><button class="stkbub hide" type="button" aria-label="Streak"></button><h1 data-t="tabProfile"></h1></div>
+    <div class="hbtns"><button class="iconbtn plainic hbtro hide" id="hbTrophy" type="button" data-ta="achBtn"></button><button class="iconbtn plainic" id="pfGear" type="button" aria-label="Settings" data-ta="settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <p class="hdate hide" id="hbDate"></p>
   </header>
   <div class="awslot"></div>
+  <div class="pcar hbtabs hide" id="hbTabs"><div class="mpill" role="tablist"><button type="button" role="tab" data-hbtab="feed"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span data-t="hbFeed"></span></button><button type="button" role="tab" data-hbtab="boards"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M8.5 20v-8h7v8M3 20v-5h5.5M15.5 20v-3H21v3"/><path d="M12 4.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2L9.1 6.3l2-.3z"/></svg><span data-t="hbBoards"></span></button><button type="button" role="tab" data-hbtab="me"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/></svg><span data-t="hbProf"></span></button></div></div>
   <div id="pfBody"></div>
 </section>
 
@@ -201,6 +205,90 @@
   <p id="askMsg"></p>
   </div>
   <div class="pop-ft actions"><button class="btn" id="askNo"></button><button class="btn primary" id="askYes"></button></div>
+</div></div>
+<!-- the shared AI: what the person agrees to (js/account.js) -->
+<div class="overlay" id="ovAiOk"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="shUseT"></h2></div>
+  <div class="pop-bd scrl fade"><p data-t="shCIntro"></p><ul class="aioklist" id="aiOkList"></ul><div id="aiOkMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-acc="agree" data-t="shAgree"></button></div>
+</div></div>
+<!-- the online copy: what the person agrees to (js/account.js) -->
+<div class="overlay" id="ovCopyOk"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="cpT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="copyOkTop"></div><p data-t="cpIntro"></p><ul class="aioklist" id="copyOkList"></ul><div id="copyOkMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-acc="copy" data-t="cpAgree"></button></div>
+</div></div>
+<!-- people who use the app without an account are asked to connect one (js/account.js askSelf) -->
+<div class="overlay" id="ovJoin"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="joinT"></h2></div>
+  <div class="pop-bd scrl fade"><p id="joinMsg"></p><p class="hint" data-t="joinLater"></p></div>
+  <div class="pop-ft actions" id="joinGo"></div>
+</div></div>
+<!-- ============ SOCIAL HUB WITH FRIENDS (js/social.js) ============ -->
+<div class="overlay" id="ovHbOk"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="tabProfile"></h2></div>
+  <div class="pop-bd scrl fade"><p data-t="hbCIntro"></p><ul class="aioklist" id="hbOkList"></ul><div id="hbOkMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-hb="agree" data-t="cpAgree"></button></div>
+</div></div>
+<div class="overlay" id="ovHbName"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbNameT"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" data-t="hbNameS"></p><div class="hbnf"><span class="hbav huge live" id="hbNameFace"></span></div><input id="hbNameIn" class="hbname1" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-ta="hbNameT"><p class="hbsay" id="hbNameSay" aria-live="polite"></p><div class="pfcard hbhid"><b data-t="hbHidT"></b><small data-t="hbHidS"></small></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="hbNameGo" data-hb="namego"></button></div>
+</div></div>
+<div class="overlay" id="ovHbAdd"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbAddT"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" id="hbAddTop"></p><div class="hbmine"><div class="hbqr" id="hbQr"></div><div><small data-t="hbYourCode"></small><b id="hbCode"></b><button type="button" class="btn" data-hb="copy" data-t="hbCopy"></button></div></div><h3 class="pop-dl" data-t="hbWith"></h3><div class="hbin"><input id="hbInName" maxlength="26" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-tp="hbUser" data-ta="hbUser"><i aria-hidden="true">#</i><input id="hbInCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" data-tp="hbCodeL" data-ta="hbCodeL"></div><p class="hint" data-t="hbBothS"></p><button type="button" class="btn hbwide" data-hb="scan" data-t="hbScan"></button><div id="hbAddMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="hbFind" data-hb="find" data-t="hbFind"></button></div>
+</div></div>
+<div class="overlay" id="ovHbAsk"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="hbAskT"></h2></div>
+  <div class="pop-bd scrl fade"><div class="hbask" id="hbAskBody"></div></div>
+  <div class="pop-ft actions"><button class="btn" type="button" id="hbAskNo" data-hb="no" data-t="hbDecline"></button><button class="btn primary" type="button" id="hbAskYes" data-hb="yes"></button></div>
+</div></div>
+<div class="overlay" id="ovHbFriend"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="hbFrT"></h2><button class="hbdotsb pact" type="button" id="hbFrOpt" data-hb="fropt" data-ta="hbOptions"></button></div>
+  <div class="pop-bd scrl fade"><div id="hbFrBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbCmp"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbCompare"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbCmpBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbOne"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbWorkout"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbOneBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbTalk"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbComments"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbTkList"></div></div>
+  <div class="hbquick" id="hbTkQ"></div><div class="pop-ft hbform"><label class="pinp"><input id="hbTkIn" autocomplete="off" enterkeyhint="send" maxlength="300" data-ta="hbComments"></label><button class="btn primary hbgo" type="button" data-hb="comment" id="hbTkGo" data-ta="hbSend"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+</div></div>
+<div class="overlay" id="ovHbBumps"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbBumps"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" id="hbBumpS"></p><div id="hbBumpL"></div></div>
+</div></div>
+<div class="overlay" id="ovHbOpt"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbOptions"></h2></div>
+  <div class="pop-bd scrl fade"><div class="pop-grp" id="hbOptBody"></div></div>
+</div></div>
+<div class="overlay" id="ovHbLive"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="hbLvT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbLvMap"></div><div id="hbLvNow"></div><div id="hbLvSent" aria-live="polite"></div></div>
+  <div class="hbquick" id="hbLvQ"></div><div class="pop-ft hbform" id="hbLvForm"><label class="pinp"><input id="hbLvIn" autocomplete="off" enterkeyhint="send" maxlength="120" data-ta="hbMsg"></label><button class="btn primary hbgo" type="button" data-hb="send" id="hbLvGo" data-ta="hbSend"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+</div></div>
+<div class="overlay" id="ovHbPost"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="hbPostT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="hbPrev"></div><div class="hbtwo" id="hbShotB"></div><input id="hbCap" maxlength="200" autocomplete="off" enterkeyhint="done" data-tp="hbCapPh" data-ta="hbCapPh"><p class="hbpriv" data-t="hbOnly"></p></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-hb="postgo" data-t="hbPost"></button></div>
+</div></div>
+<div class="overlay" id="ovHbShare"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="pfShare"></h2></div>
+  <div class="pop-bd scrl fade"><p class="sub" data-t="hbShS"></p><div id="hbShL"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="hbShGo" data-hb="sharego"></button></div>
+</div></div>
+<!-- a message from the app's owner to everybody signed in -->
+<div class="overlay" id="ovNotice"><div class="sheet pop ps">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="noticeT"></h2></div>
+  <div class="pop-bd scrl fade"><p id="noticeMsg"></p></div>
 </div></div>
 <!-- RECOVERY+: How RECOVERY+ Decided (the "?" next to the title); body drawn by recHelpFill() in js/gym.js -->
 <div class="overlay" id="ovRecHelp"><div class="sheet pop pm">
@@ -402,13 +490,14 @@
 </div></div></div>
 <div class="overlay" id="ovSProfile"><div class="sheet tall setpage"><h2 data-t="stProfile"></h2><div class="phwrap"><div class="phcirc" id="phCirc"></div><p class="hint hide" id="phHint" data-t="phDrag"></p></div><div class="actions" id="phBtns"><button class="btn" id="phCam" type="button"></button><button class="btn" id="phLib" type="button"></button></div><div class="actions hide" id="phCropBtns"><button class="btn" id="phCancel" type="button" data-t="cancel"></button><button class="btn primary" id="phUse" type="button" data-t="phUse"></button></div><button class="linkbtn hide" id="phDel" type="button" data-t="phRemove"></button><label for="phName" data-t="phName"></label><input id="phName" autocomplete="off" maxlength="40" data-tp="phNamePh"><p class="hint" data-t="phNameSub"></p></div></div>
 <div class="overlay" id="ovSFood"><div class="sheet tall setpage"><h2 data-t="stFoodPrefs"></h2><div id="sFoodBody"></div><div class="actions"><button class="btn primary" id="sFoodSave" data-t="save"></button></div></div></div>
-<div class="overlay" id="ovSAI"><div class="sheet tall setpage"><h2 data-t="stAI"></h2><label id="sProvL" data-t="aiProvT"></label><div class="seg" id="sProv" role="radiogroup" aria-labelledby="sProvL"><button data-v="anthropic" data-t="provAnthropic"></button><button data-v="gemini" data-t="provGemini"></button><button data-v="openai" data-t="provOpenai"></button><button data-v="openrouter" data-t="provOpenrouter"></button></div><p class="hint" id="sProvNote"></p><label for="sKey" id="sKeyL"></label><input id="sKey" type="password" data-tp="geminiKeyPh" autocomplete="off"><div class="actions" style="margin-top:10px"><button class="btn" id="getKey" data-t="getKey"></button><button class="btn" id="testKey" data-t="testKey"></button><button class="btn" id="testAI" data-t="aiTestBtn"></button></div><div class="status" id="keyStatus"></div><div id="sGemOnly"><details class="guide"><summary data-t="keyGuideT"></summary><ol class="steps" id="keySteps"></ol><p class="hint" data-t="keyNoNeed"></p><p class="hint" data-t="keyFreeNote"></p></details><div class="hint" data-t="getKeyHint"></div></div><label for="sModel" id="sModelL"></label><input id="sModel" autocomplete="off"><select id="sModelPick" class="hide" data-pick="sModel" aria-label="Pick a model"></select><label for="sModelAdv" data-t="aiModelAdv"></label><input id="sModelAdv" autocomplete="off"><select id="sModelAdvPick" class="hide" data-pick="sModelAdv" aria-label="Pick a model"></select><label id="sCoachML" data-t="coachModelT"></label><div class="seg" id="sCoachM" role="radiogroup" aria-labelledby="sCoachML"><button data-v="smart" data-t="coachModelSmart"></button><button data-v="fast" data-t="coachModelFast"></button></div><p class="hint" data-t="coachModelSub"></p><div class="actions"><button class="btn primary" id="saveSettings" data-t="saveSettings"></button></div><label data-t="styT"></label><p class="hint" data-t="stySub"></p><div id="aiStyle"></div><label data-t="aiKnowT"></label><p class="hint" data-t="aiKnowSub"></p><p class="hint" data-t="memMoved"></p><div class="actions"><button class="btn small" id="aiMemOpen" data-t="memOpen"></button><button class="btn danger" id="aiKnowReset" data-t="aiKnowReset"></button></div><p class="hint" data-t="lateResetSub"></p><div class="actions"><button class="btn small" id="lateReset" data-t="lateReset"></button></div><label data-t="exT"></label><p class="hint" data-t="exSub"></p><div class="actions"><button class="btn" id="exStart" type="button" data-t="exStart"></button></div><div id="exOut" class="hint" aria-live="polite"></div><label data-t="scT"></label><p class="hint" data-t="scSub"></p><div id="aiScore" class="hint"></div><label data-t="aiuT"></label><p class="hint" data-t="aiuSub"></p><div id="aiUsage"></div><label data-t="fxT"></label><p class="hint" data-t="fxSub"></p><p class="hint" id="fixInfo"></p><div class="actions"><button class="btn primary" id="fixExport" data-t="fxExport"></button><button class="btn" id="fixToggle"></button><button class="btn danger" id="fixClear" data-t="fxClear"></button></div><div class="actions"><button class="btn primary" id="aiuCopy" data-t="aiuCopy"></button><button class="btn danger" id="aiuReset" data-t="aiuReset"></button></div></div></div>
+<div class="overlay" id="ovSAI"><div class="sheet tall setpage"><h2 data-t="stAI"></h2><div class="hide" data-server><label id="sWhoL" data-t="shWho"></label><div class="seg" id="sWho" role="radiogroup" aria-labelledby="sWhoL"><button data-v="shared" data-t="provShared"></button><button data-v="own" data-t="shOwn"></button></div></div><div id="sProvBox"><label id="sProvL" data-t="aiProvT"></label><div class="seg" id="sProv" role="radiogroup" aria-labelledby="sProvL"><button data-v="anthropic" data-t="provAnthropic"></button><button data-v="gemini" data-t="provGemini"></button><button data-v="openai" data-t="provOpenai"></button><button data-v="openrouter" data-t="provOpenrouter"></button></div></div><p class="hint" id="sProvNote"></p><div id="sShared" class="hide"></div><div id="sOwn"><label for="sKey" id="sKeyL"></label><input id="sKey" type="password" data-tp="geminiKeyPh" autocomplete="off"><div class="actions" style="margin-top:10px"><button class="btn" id="getKey" data-t="getKey"></button><button class="btn" id="testKey" data-t="testKey"></button><button class="btn" id="testAI" data-t="aiTestBtn"></button></div><div class="status" id="keyStatus"></div><div id="sGemOnly"><details class="guide"><summary data-t="keyGuideT"></summary><ol class="steps" id="keySteps"></ol><p class="hint" data-t="keyNoNeed"></p><p class="hint" data-t="keyFreeNote"></p></details><div class="hint" data-t="getKeyHint"></div></div><label for="sModel" id="sModelL"></label><input id="sModel" autocomplete="off"><select id="sModelPick" class="hide" data-pick="sModel" aria-label="Pick a model"></select><label for="sModelAdv" data-t="aiModelAdv"></label><input id="sModelAdv" autocomplete="off"><select id="sModelAdvPick" class="hide" data-pick="sModelAdv" aria-label="Pick a model"></select></div><label id="sCoachML" data-t="coachModelT"></label><div class="seg" id="sCoachM" role="radiogroup" aria-labelledby="sCoachML"><button data-v="smart" data-t="coachModelSmart"></button><button data-v="fast" data-t="coachModelFast"></button></div><p class="hint" data-t="coachModelSub"></p><div class="actions" id="sSaveRow"><button class="btn primary" id="saveSettings" data-t="saveSettings"></button></div><label data-t="styT"></label><p class="hint" data-t="stySub"></p><div id="aiStyle"></div><label data-t="aiKnowT"></label><p class="hint" data-t="aiKnowSub"></p><p class="hint" data-t="memMoved"></p><div class="actions"><button class="btn small" id="aiMemOpen" data-t="memOpen"></button><button class="btn danger" id="aiKnowReset" data-t="aiKnowReset"></button></div><p class="hint" data-t="lateResetSub"></p><div class="actions"><button class="btn small" id="lateReset" data-t="lateReset"></button></div><label data-t="exT"></label><p class="hint" data-t="exSub"></p><div class="actions"><button class="btn" id="exStart" type="button" data-t="exStart"></button></div><div id="exOut" class="hint" aria-live="polite"></div><label data-t="scT"></label><p class="hint" data-t="scSub"></p><div id="aiScore" class="hint"></div><label data-t="aiuT"></label><p class="hint" data-t="aiuSub"></p><div id="aiUsage"></div><label data-t="fxT"></label><p class="hint" data-t="fxSub"></p><p class="hint" id="fixInfo"></p><div class="actions"><button class="btn primary" id="fixExport" data-t="fxExport"></button><button class="btn" id="fixToggle"></button><button class="btn danger" id="fixClear" data-t="fxClear"></button></div><div class="actions"><button class="btn primary" id="aiuCopy" data-t="aiuCopy"></button><button class="btn danger" id="aiuReset" data-t="aiuReset"></button></div></div></div>
+<div class="overlay" id="ovSAcc"><div class="sheet tall setpage"><h2 data-t="stAcc"></h2><div id="accBody"></div></div></div>
 <div class="overlay" id="ovSData"><div class="sheet tall setpage"><h2 data-t="stData"></h2><div class="actions" style="margin-top:0"><button class="btn primary" id="copyClaude" data-t="copyClaude"></button></div><div class="actions" style="margin-top:10px">
     <button class="btn" id="exportJson" data-t="download"></button>
     <button class="btn" id="importBtn" data-t="import"></button>
   </div><input type="file" id="importInput" accept="application/json,.json" class="hide"><p class="hint" data-t="chatBackupHint"></p><label class="advrow tabsw"><span data-t="su2Bk"></span><input type="checkbox" id="bkRemOn"></label></div></div>
 <div class="overlay" id="ovSBeta"><div class="sheet tall setpage"><h2 data-t="stBeta"></h2><p class="hint" data-t="betaSub"></p><pre class="betatxt" id="betaTxt"></pre><button class="btn primary" id="betaExport" type="button" data-t="betaExport"></button><p class="hint" id="betaMsg"></p></div></div>
-<div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button><button class="linkbtn" id="tourAgainBtn" data-t="trAgain" style="margin-top:4px"></button></div></div>
+<div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><a class="linkbtn" href="privacy.html" target="_blank" rel="noopener" id="sPrivacy" data-t="privacyT"></a><br><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button><button class="linkbtn" id="tourAgainBtn" data-t="trAgain" style="margin-top:4px"></button></div></div>
 
 <!-- ============ THEME (Settings › Theme, canvas ThemeMenu.dc.html) ============ -->
 <div class="overlay" id="ovTheme"><div class="sheet tall themepage">
@@ -749,6 +838,11 @@
   </div>
   <div class="pop-ft actions"><button class="btn" id="rkReset" type="button" data-t="rkReset"></button></div>
 </div></div>
+<div class="overlay" id="ovCb"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="cbWinT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="cbBody"></div></div>
+  <div class="pop-ft actions"><button type="button" class="btn" data-cbown data-t="cbOwnB"></button><button type="button" class="btn primary" data-cbkeep data-t="cbKeepB"></button></div>
+</div></div>
 <div class="overlay" id="ovAway"><div class="sheet pop pt">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="awTitle"></h2></div>
   <div class="pop-bd scrl fade"><div id="awayBody"></div></div>
@@ -890,7 +984,7 @@
 <!-- ============ SUMMARY ============ -->
 <div class="overlay" id="ovSummary"><div class="sheet pop pt">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="smTitle"></h2></div>
-  <div class="pop-bd scrl fade fit"><div id="smBody"></div><div class="actions"><button class="btn primary" id="smMeal" data-t="postMeal"></button></div></div>
+  <div class="pop-bd scrl fade fit"><div id="smKeep"></div><div id="smBody"></div><div id="smPost"></div><div class="actions"><button class="btn primary" id="smMeal" data-t="postMeal"></button></div></div>
   <div class="pop-ft actions smfoot"><button class="btn" id="smEditB" data-smedit hidden data-t="heEdit"></button><button class="btn fillbtn" id="smDone" data-t="done"></button></div>
 </div></div>
 
@@ -1023,7 +1117,7 @@
 <!-- ==== end shop ==== -->
 <!-- ==== branch: shell (new App Shell & Settings sheets go on the lines below) ==== -->
 <div class="overlay" id="ovCoach"><div class="sheet coachwin">
-  <div class="chead"><button class="cback" type="button" id="coachBack" data-ta="back" aria-label="Back"></button><h2 class="ctitle"><button type="button" class="cdate" id="coachT"></button></h2></div>
+  <div class="chead"><button class="cback" type="button" id="coachBack" data-ta="back" aria-label="Back"></button><h2 class="ctitle"><button type="button" class="cdate" id="coachT"></button><span class="aibadge" id="coachAi" data-ta="coachIsAi" role="img">AI</span></h2></div>
   <div class="clist" id="coachList" aria-live="polite"></div>
   <div class="cbar cold hide" id="coachOld"><button type="button" class="btn primary cbacktoday" id="coachToday" data-t="coachBackToday"></button></div>
   <form class="cbar" id="coachForm"><div class="cchips" id="coachChips" role="group"></div><div class="cprev hide" id="coachPrev"></div><div class="crow"><div class="cpick" id="coachPick" aria-hidden="true"><button type="button" class="cpk" data-cpk="cam" tabindex="-1"></button><button type="button" class="cpk" data-cpk="scan" tabindex="-1"></button></div><button class="ccam hide" type="button" id="coachCam" data-ta="coachPhoto" aria-label="Photo"></button><div class="cbox"><textarea id="coachIn" rows="1" enterkeyhint="send" autocomplete="off"></textarea><button class="cmic hide" type="button" id="coachMic" data-ta="coachMic" aria-label="Speak Instead Of Typing" aria-pressed="false"></button><div class="clisten" id="coachListen" aria-hidden="true"><span class="cwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span data-t="coachListening"></span></div><button class="csend" type="submit" id="coachSend" data-ta="coachSend" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div></div><input type="file" id="coachFile" accept="image/*" capture="environment" hidden></form>
@@ -1043,6 +1137,8 @@
 <script src="js/platform/store.js"></script>
 <script src="js/platform/backup.js"></script>
 <script src="js/platform/phone.js"></script>
+<script src="js/platform/server.js"></script>
+<script src="js/platform/online-copy.js"></script>
 <script src="js/platform/ai-provider.js"></script>
 <script src="js/platform/ai-usage.js"></script>
 <script src="js/platform/ai.js"></script>
@@ -1093,6 +1189,7 @@
 <script src="js/gym-intel.js"></script>
 <script src="js/profiler.js"></script>
 <script src="js/away.js"></script>
+<script src="js/athlete/usage.js"></script>
 <script src="js/streak.js"></script>
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/gym-share.js"></script>
@@ -1133,6 +1230,8 @@
 <script src="js/athlete/exam.js"></script>
 <script src="js/athlete/profile-ui.js"></script>
 <script src="js/athlete/cycle.js"></script>
+<script src="js/social.js"></script>
+<script src="js/account.js"></script>
 <script src="js/wire/01-core.js"></script>
 <script src="js/wire/02-food.js"></script>
 <script src="js/wire/03-fridge-today.js"></script>

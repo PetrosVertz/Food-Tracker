@@ -7,20 +7,21 @@
 // provider's slot and makes it the one in use (settings.provider). Nothing ever switches by itself and no request goes to a provider that is not in use.
 const PROV_URL = { gemini: KEY_URL, anthropic: 'https://console.anthropic.com/settings/keys', openai: 'https://platform.openai.com/api-keys', openrouter: 'https://openrouter.ai/keys' };
 let SPROV = 'gemini', PDRAFT = {};
-const PROV_T = { gemini: 'provGemini', anthropic: 'provAnthropic', openai: 'provOpenai', openrouter: 'provOpenrouter' }, provName = id => t(PROV_T[id] || 'provGemini');
+const PROV_T = { shared: 'provShared', gemini: 'provGemini', anthropic: 'provAnthropic', openai: 'provOpenai', openrouter: 'provOpenrouter' }, provName = id => t(PROV_T[id] || 'provGemini');
 const provSaved = id => id === 'gemini' ? { key: settings.geminiKey || '', model: settings.model || '', adv: settings.modelAdvanced || '' }
   : { key: (settings.aiKeys || {})[id] || '', model: ((settings.aiModels || {})[id] || {}).default || '', adv: ((settings.aiModels || {})[id] || {}).advanced || '' };
 const provKeep = () => { PDRAFT[SPROV] = { key: $('sKey').value.trim(), model: $('sModel').value.trim(), adv: $('sModelAdv').value.trim() }; };
 // id: the provider to show (null = the one in use); fresh: forget typed drafts (the page was just opened)
 function drawAiProv(id, fresh){ if(fresh) PDRAFT = {}; const reg = AIProvider.registry, use = AIProvider.active();
-  SPROV = reg[id] ? id : use.id; const p = reg[SPROV], v = PDRAFT[SPROV] || provSaved(SPROV), nm = provName(SPROV);
+  SPROV = reg[id] && (id !== 'shared' || Server.on()) ? id : use.id; const p = reg[SPROV], v = PDRAFT[SPROV] || provSaved(SPROV), nm = provName(SPROV);
   setSeg('#sProv', SPROV); $('sProv').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === SPROV)));
   $('sKeyL').textContent = t('aiKeyFor', { p: nm }); $('sModelL').textContent = t('aiModelFor', { p: nm });
   $('sKey').value = v.key; $('sModel').value = v.model; $('sModelAdv').value = v.adv;
   $('sModel').placeholder = (p.models && p.models.default) || ''; $('sModelAdv').placeholder = (p.models && p.models.advanced) || t('aiModelAdvPh');
   $('sGemOnly').classList.toggle('hide', SPROV !== 'gemini');
   const unm = provName(use.id);
-  $('sProvNote').textContent = [SPROV === use.id ? t('aiProvInUse', { p: nm }) : t('aiProvSaveToUse', { p: nm, q: unm }), SPROV !== 'gemini' ? t('aiProvPaid', { p: nm }) : '', p.capabilities && !p.capabilities.search ? t('aiProvNoSearch') : ''].filter(Boolean).join(' ');
+  Acc.drawShared(SPROV === 'shared');
+  $('sProvNote').textContent = SPROV === 'shared' ? (Acc.inUse() ? t('aiProvInUse', { p: nm }) : '') : [SPROV === use.id ? t('aiProvInUse', { p: nm }) : t('aiProvSaveToUse', { p: nm, q: unm }), SPROV !== 'gemini' ? t('aiProvPaid', { p: nm }) : '', p.capabilities && !p.capabilities.search ? t('aiProvNoSearch') : ''].filter(Boolean).join(' ');
   fillModelPicks(null); status($('keyStatus'), ''); $('keyStatus').style.color = ''; drawCoachModel(); }
 // Coaches 4.0: Settings › AI › Coach Model. Fast (default, owner 15 Dec 2026) = the everyday model, tuned to think harder on deep questions; Smart = the model for hard jobs. Saved at once (device only).
 function drawCoachModel(){ const v = settings.coachModel === 'smart' ? 'smart' : 'fast'; setSeg('#sCoachM', v); $('sCoachM').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); }
@@ -94,7 +95,7 @@ $('fixClear').addEventListener('click', async () => { Phone.haptic(); if(!FixLog
 $('fixToggle').addEventListener('click', () => { Phone.haptic(); settings.fixLog = FixLog.on() ? false : true; Store.save('settings', settings); FixLog.draw(); });
 $('aiuCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AIUsage.report()); toast(t('aiuCopied'), undefined, undefined, 'copy'); });   // Coaches 4.0: the numbers as plain text to send
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone'), undefined, undefined, 'delete'); });   // Athlete OS step 1: Settings › AI › Usage
-$('saveSettings').addEventListener('click', () => { const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
+$('saveSettings').addEventListener('click', () => { if(SPROV === 'shared') return; const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
   if(SPROV === 'gemini'){ if(key !== settings.geminiKey) Store.save('models', null); settings.geminiKey = key; settings.model = model || DEFAULT_MODEL; if(adv) settings.modelAdvanced = adv; else delete settings.modelAdvanced; }
   else { settings.aiKeys = { ...(settings.aiKeys || {}), [SPROV]: key }; const m = { ...(model ? { default: model } : {}), ...(adv ? { advanced: adv } : {}) };
     settings.aiModels = { ...(settings.aiModels || {}) }; if(Object.keys(m).length) settings.aiModels[SPROV] = m; else delete settings.aiModels[SPROV]; }
@@ -116,6 +117,19 @@ $('exportJson').addEventListener('click', () => { Phone.download(backupBlob(), `
 
 $('importBtn').addEventListener('click', () => { $('importInput').value=''; $('importInput').click(); });
 
+// saved lists changed underneath the screens (Import, the online copy): read them again the way start-up does, then draw
+function reloadLists(names){
+  const from = { foods: () => { foods = Store.load('foods', []).map(normFood); }, meals: () => { meals = Store.load('meals', []); }, supps: () => { supps = Store.load('supps', []); }, suppLog: () => { suppLog = Store.load('suppLog', {}); },
+    fridge: () => { fridge = Store.load('fridge', []); }, groc: () => { groc = Store.load('groc', []); }, dayLog: () => { dayLog = Store.load('dayLog', {}); }, days: () => { days = Store.load('days', {}); }, plans: () => { plans = Store.load('plans', {}); },
+    targets: () => { targets = Store.load('targets', null); }, weights: () => { weights = Store.load('weights', {}); }, sleepLog: () => { sleepLog = Store.load('sleepLog', {}); }, combos: () => { combos = Store.load('combos', []); },
+    logPhr: () => { logPhr = Store.load('logPhr', {}); }, foodFix: () => { logFix = Store.load('foodFix', {}); }, profile: () => { profile = Store.load('profile', {}); railAvatar(); }, sessions: () => { sessions = Store.load('sessions', []); }, tpls: () => { tpls = Store.load('tpls', []); },
+    exCustom: () => { exCustom = cxRestore(Store.load('exCustom', [])); }, gymPlan: () => { gymPlan = Store.load('gymPlan', {}); }, active: () => { active = Store.load('active', null); }, exGear: () => { exGear = Store.load('exGear', {}); }, comeback: () => { comeback = Store.load('comeback', null); },
+    muscleFlags: () => { injFlags = Store.load('muscleFlags', []); }, athleteMem: () => { if(typeof AthleteMemory !== 'undefined') AthleteMemory._reset(); } };   // the coaches read their memories again
+  names.forEach(n => from[n] && from[n]());
+  if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate();
+  renderAll(); if(location.hash === '#profile' && typeof renderProfile === 'function') renderProfile();
+}
+
 // Import (V3 hardening): read → check → plan on copies (Backup.plan) → save every changed list at once (Store.saveMany: all or nothing)
 // → only then put the new values on screen. A failed save changes nothing, in storage or in memory, and shows no success.
 $('importInput').addEventListener('change', async e => {
@@ -127,14 +141,9 @@ $('importInput').addEventListener('change', async e => {
     sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null), muscleFlags: injFlags }, data); }catch(err){ console.error('import', err); toast(t('badBackup'), undefined, undefined, 'file-error'); return; }
   if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup'), undefined, undefined, 'file-error'); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
-  const n = p.next;
-  foods = n.foods; meals = n.meals; supps = n.supps; suppLog = n.suppLog; fridge = n.fridge; groc = n.groc; dayLog = n.dayLog; days = n.days; plans = n.plans; targets = n.targets;
-  weights = n.weights; sleepLog = n.sleepLog || {}; combos = n.combos; logPhr = n.logPhr; logFix = n.foodFix; profile = n.profile; sessions = n.sessions; tpls = n.tpls; exCustom = n.exCustom; gymPlan = n.gymPlan; active = n.active; exGear = n.exGear || {};
-  if(p.changed.includes('muscleFlags')){ injFlags = n.muscleFlags; if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }   // Athlete Profile part 2: marks from the file
-  if(p.changed.includes('athleteMem') && typeof AthleteMemory !== 'undefined') AthleteMemory._reset();   // Coaches 2.0: memories from the file are read again
   if(Array.isArray(data.rechist) && typeof AthleteRecHist !== 'undefined') AthleteRecHist.importAll(data.rechist);   // part 2: recovery history, days you lack only
   if(Array.isArray(data.chats) && typeof AthleteChats !== 'undefined') AthleteChats.importAll(data.chats).catch(e => console.warn('chat import', e));   // the chat archive goes to the large store (additive)
-  renderAll(); toast(t('imported', { a: p.added, u: p.updated }), undefined, undefined, 'import'); AchUI.afterImport();   // achievements found in the restored history: one summary
+  reloadLists(p.changed); toast(t('imported', { a: p.added, u: p.updated }), undefined, undefined, 'import'); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
 });
 
@@ -210,13 +219,14 @@ $('phName').addEventListener('change', e => phName(e.target.value));
 railAvatar();
 
 // 0.7.7 Profile: Share a Workout opens the saved workouts list in Gym Buddy, unfolded (each row has its QR button, gym-qr)
-$('pfBody').addEventListener('click', e => { if(!e.target.closest('#pfShare')) return; Phone.haptic(); switchTab(0, 'gym', 'gym-lib'); });
+$('pfBody').addEventListener('click', e => { if(!e.target.closest('#pfShare')) return; Phone.haptic(); if(Social.joined()) return Social.shareWin(); switchTab(0, 'gym', 'gym-lib'); });
 addEventListener('hashchange', () => setTimeout(syncFab2, 0));
 
 // Backup reminder when the app opens (iPhone can't show anything when a web app closes)
 setTimeout(async () => {
   if(!ui.setupDone || ui.bkRemindOff || document.querySelector('.overlay.open')) return;   // Dec 2026: the reminder can be turned off (first setup, Settings › Your Data)
   const hasData = foods.length || Object.keys(dayLog).length || sessions.length; if(!hasData) return;
+  if(OnlineCopy.fresh()) return;   // everything it would save is online already
   const last = ui.lastBackup ? new Date(ui.lastBackup).getTime() : 0, days3 = Date.now() - last >= 3 * 864e5;
   if(!days3 || ui.bkAsked === todayKey()) return; ui.bkAsked = todayKey(); saveUI();
   if(await ask(t(last ? 'bkAskOld' : 'bkAskNever', { d: last ? Math.floor((Date.now() - last) / 864e5) : 0 }), t('bkYes'), t('later'))) backupNow();
@@ -232,7 +242,7 @@ $('thLooks').addEventListener('click', e => { const b = e.target.closest('[data-
 $('thIcons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ icons: b.dataset.v }); });   // Background Icons (normal themes only)
 
 // ---------- 0.6.9: Settings in groups — each row opens its own page ----------
-document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSBody') drawWeigh(true); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); open(r.dataset.sp); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSBody') drawWeigh(true); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); if(r.dataset.sp === 'ovSAcc') Acc.draw(); if((r.dataset.sp === 'ovSAcc' || r.dataset.sp === 'ovSAI') && Server.signedIn()) Acc.update(); open(r.dataset.sp); });
 function drawUnits(){ const u = UN(); setSeg('#unW', u.w); setSeg('#unH', u.h); setSeg('#unF', u.f);
   document.querySelectorAll('[data-sp="ovSUnits"] .sv').forEach(s => s.textContent = `${u.w} · ${u.h === 'ft' ? 'ft' : 'cm'} · ${u.f}`); }
 [['unW', 'w'], ['unH', 'h'], ['unF', 'f']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;
@@ -253,7 +263,7 @@ if(!ui.ghSetsMo){ if(ui.ghSets === 'week') ui.ghSets = 'month'; ui.ghSetsMo = 1;
 drawSpiderRange();
 
 // 0.6.9.3: Customize › Use the app for (also asked at first launch)
-$('sUse').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.gymFirst = b.dataset.v === 'gym'; saveUI(); applyTabOrder(); toast(t(ui.gymFirst ? 'useGymOn' : 'useBothOn'), undefined, undefined, 'info'); });
+$('sUse').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.gymFirst = b.dataset.v === 'gym'; delete ui.tabs; saveUI(); applyTabOrder(); toast(t(ui.gymFirst ? 'useGymOn' : 'useBothOn'), undefined, undefined, 'info'); });
 // Settings › Tabs › Inventory (Petros): off = the Inventory and Groceries pills and tiles in Food Library are greyed out (Recipes always stay)
 $('sKitchen').addEventListener('change', e => { ui.noKitchen = !e.target.checked; if(!ui.noKitchen) delete ui.noKitchen; saveUI(); applyTabOrder(); markRail(tabOf(location.hash.slice(1))); renderAll(); });   // Refinements #4: stock and fridge bits appear or vanish at once
 applyTabOrder();
@@ -270,6 +280,7 @@ if(typeof Profiler !== 'undefined') setTimeout(() => Profiler.tickIdle('open'), 
 // Learning 1.0 batch 5: guided free AI key setup. No key for any provider → Settings › AI shows Gemini (free) with its steps open;
 // a pasted Gemini key (AIza…) is tested (and kept, as Test Key does) at once. aiSetup(): a coach's "Set Up Free AI" button.
 function aiGuide(){ const any = AI.hasKey() || Object.values(settings.aiKeys || {}).some(Boolean) || !!settings.geminiKey; if(any) return;
+  if(Server.on()){ drawAiProv('shared'); return; }   // no key needed: sign in instead
   drawAiProv('gemini'); const d = $('ovSAI').querySelector('details.guide'); if(d) d.open = true; }
 { let pT = 0; $('sKey').addEventListener('input', () => { clearTimeout(pT); const v = $('sKey').value.trim();
     if(SPROV === 'gemini' && /^AIza[\w-]{30,}$/.test(v) && v !== settings.geminiKey) pT = setTimeout(() => $('testKey').click(), 400); }); }
@@ -283,9 +294,13 @@ function aiSetup(){ try{ if(typeof Coach !== 'undefined') Coach.minimize(); }cat
       + (r.fails.length ? `<details class="guide"><summary>${esc(t('exFailsT'))} (${r.fails.length})</summary><ol class="steps">${r.fails.map(f => `<li>${esc(f.q)}<br><small>${esc(f.why)}</small></li>`).join('')}</ol></details>` : ''); };
   $('exStart') && $('exStart').addEventListener('click', async () => { Phone.haptic(); const b = $('exStart');
     if(ctl){ ctl.abort(); return; }
+    if(Acc.inUse()){ exDraw(null, t('exOwnKey')); return; }   // a run asks more than one person's share of a day
     if(typeof CoachExam === 'undefined' || !AI.hasKey()){ exDraw(null, t('exNeedKey')); return; }
     ctl = new AbortController(); b.textContent = t('exStop'); exDraw(null, '');
     try{ const r = await CoachExam.run({ signal: ctl.signal, onStep: (i, n) => { const el = $('exOut'); if(el) el.innerHTML = AI.dots(t('exStep', { i: i + 1, n })); } });
       if(r.stop){ exDraw(null, AI.friendly(r.stop)); } else exDraw(r); }
     catch(e){ exDraw(null, AI.friendly(e)); }
     finally{ ctl = null; b.textContent = t('exStart'); } }); }
+
+// the server, last: finishes a Google sign-in that just came back, then asks how much of the shared AI is left (js/account.js). Nothing happens without a server.
+Acc.boot();

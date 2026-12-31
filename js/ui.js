@@ -166,35 +166,38 @@ const THEMES = [
   ['kyoto', 'Kyoto Dusk', '#ff9a52', '#1a0d06', '#ea6a2a', '#1a0d06', '#a3400d', 'dark', 'thKyoto', '#0a1029'],
   ['moon', 'Moon Haze', '#cfd8e8', '#10141b', '#3b4a63', '#ffffff', '#34425a', 'light', 'thMoon', '#d8dce4'],
   ['plum', 'Plum Ember', '#5fd0d6', '#061a1c', '#0f7f88', '#ffffff', '#0b5f66', 'dark', 'thPlum', '#1a0a16'],
-  ['horizon', 'Red Horizon', '#ff7f9e', '#2a0a14', '#cf3c64', '#ffffff', '#a3254a', 'dark', 'thHorizon', '#0b0809'],
-  ['shrine', 'Shrine Gate', '#ff6b45', '#1a0806', '#d0401c', '#ffffff', '#a3300f', 'dark', 'thShrine', '#110d1b'],
   ['lowtide', 'Low Tide', '#7fd6dc', '#06191b', '#0e6f7a', '#ffffff', '#0b5b64', 'light', 'thLowTide', '#dce9e7'],
-  ['kelp', 'Kelp Forest', '#d9cf7c', '#151505', '#8a7f1a', '#ffffff', '#6a6110', 'dark', 'thKelp', '#0a1812'],
   ['aurora', 'Aurora Field', '#7ee59a', '#05180c', '#1e9a4c', '#ffffff', '#127a3a', 'dark', 'thAurora', '#06110d'],
   ['lantern', 'Lantern Dusk', '#f5c66e', '#1a1306', '#b8861c', '#1a1306', '#7b5700', 'dark', 'thLantern', '#141626'],
-  ['persimmon', 'Persimmon Haze', '#ff8a5c', '#1a0d06', '#c4471f', '#ffffff', '#862c0c', 'light', 'thPersimmon', '#ece4df'] ];
-const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'horizon', 'shrine', 'lantern', 'persimmon'];   // "Ready" muscles use green in these so they don't look like "Sore"
+  ['carbon', 'Carbon Fibre', '#9fdcff', '#07151d', '#1d6f96', '#ffffff', '#15587a', 'dark', 'thCarbon', '#0b0c0e'],
+  ['topo', 'Summit Lines', '#ff9b7a', '#1f0b04', '#c4471f', '#ffffff', '#862c0c', 'dark', 'thTopo', '#07171c'],
+  ['space', 'Deep Space', '#c3adff', '#130c26', '#7355ea', '#ffffff', '#5a3fd0', 'dark', 'thSpace', '#080714'],
+  ['dunes', 'Sand Dunes', '#7fd0a2', '#06170d', '#2f6b4a', '#ffffff', '#2a5f42', 'light', 'thDunes', '#ebe4d8'] ];
+const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'lantern', 'topo'];   // "Ready" muscles use green in these so they don't look like "Sore"
+// owner 31 Dec 2026: four looks left the app (Red Horizon, Shrine Gate, Kelp Forest, Persimmon Haze). A phone or backup that still has one saved shows the closest look
+// that stayed; the saved value itself is left alone. index.html carries the same map for the first paint.
+const THEME_GONE = { horizon: 'plum', shrine: 'plum', kelp: 'aurora', persimmon: 'dunes' };
 const themeName = p => p[8] ? t(p[8]) : p[1];
-function themeNow(){ const th = (typeof ui === 'object' && ui && ui.theme) || {}, mode = ['dark', 'light', 'auto'].includes(th.mode) ? th.mode : 'auto', p = THEMES.find(x => x[0] === th.preset) || THEMES[0];
+function themeNow(){ const th = (typeof ui === 'object' && ui && ui.theme) || {}, mode = ['dark', 'light', 'auto'].includes(th.mode) ? th.mode : 'auto', p = THEMES.find(x => x[0] === (THEME_GONE[th.preset] || th.preset)) || THEMES[0];
   return { mode, p, fixed: !!p[7], icons: !p[7] && th.icons !== 'off', look: p[7] || (mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode) }; }
 // 0.7.9.2: the icon on the selected-tab marker uses whichever of the theme's text-on-accent, white or near-black reads best (≥ 4.5:1) on the accent
 const lumHex = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(parseInt(c.slice(1, 3), 16)) + .7152 * f(parseInt(c.slice(3, 5), 16)) + .0722 * f(parseInt(c.slice(5, 7), 16)); };
 const contrastHex = (a, b) => { const x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 function bestOn(acc){ return contrastHex(acc, '#000000') >= contrastHex(acc, '#ffffff') ? '#000000' : '#ffffff'; }   // letters on a coloured button: pure black or pure white, whichever reads better
 // Background behind the pages (#bgfx, one fixed layer under everything, pointer-events none, transform-only motion, paused with the app in the background and
-// with Reduce Motion): the normal themes get faint line icons scattered on a jittered grid that drift a few px over a minute or more (Settings › Theme ›
-// Background Icons, on unless turned off); a Special Look gets its own soft gradient haze + fine grain instead, never the icons.
+// with Reduce Motion): the normal themes get faint line icons that float up in about 40 s (owner 31 Dec 2026: 3.5 times faster than before; Settings › Theme ›
+// Background Icons, on unless turned off); a Special Look gets its own still colour haze and its texture, which drifts while a stronger wave of it rolls through (.bgtex, .bgwave), never the icons.
 const BGFX_IC = ['band', 'barbell', 'bench', 'bodyweight', 'boxing-glove', 'bread', 'cable', 'caps', 'dairy', 'drink', 'dumbbell', 'fish', 'fruit', 'gym-bag', 'heart-rate', 'kettlebell', 'machine', 'mat', 'meal', 'meat', 'nuts', 'oil', 'plate', 'pull-up-rings', 'rice', 'rope', 'scale', 'shaker', 'shoe', 'stopwatch', 'sweets', 'timer', 'treadmill', 'trophy', 'veg'];
 function bgfxIcons(){ let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [], N = 30;   // Icon kit v2.0: the 35 grey icons at random spots, each drifting up and turning once, forever
   const ks = BGFX_IC.slice(); for(let i = ks.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
-  for(let i = 0; i < N; i++){ const k = ks[i % ks.length], sz = Math.round(30 + rnd() * 22), up = Math.round(110 + rnd() * 70), ro = Math.round(140 + rnd() * 120), ys = Math.round(rnd() * 100);
+  for(let i = 0; i < N; i++){ const k = ks[i % ks.length], sz = Math.round(30 + rnd() * 22), up = Math.round(32 + rnd() * 20), ro = Math.round(40 + rnd() * 34), ys = Math.round(rnd() * 100);
     out.push(`<span style="left:${(rnd() * 94).toFixed(1)}%;--ys:${ys}vh;animation-duration:${up}s;animation-delay:-${Math.round(rnd() * up)}s"><img src="img/bg/gray/${k}.svg" width="${sz}" height="${sz}" alt="" decoding="async" style="animation-duration:${ro}s;animation-delay:-${Math.round(rnd() * ro)}s;animation-direction:${rnd() < .5 ? 'normal' : 'reverse'}"></span>`); }
   return out.join(''); }
 function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = document.documentElement;
   r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); sesBgfx(null); return; }
   if(!el){ el = document.createElement('div'); el.id = 'bgfx'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   if(el.dataset.k === kind) return; el.dataset.k = kind; el.className = kind === 'icons' ? 'bgicons' : 'bglook';
-  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; sesBgfx(el); }
+  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"><b></b></i><i class="bgwave"><b></b></i>'; sesBgfx(el); }
 // owner 21 Dec 2026, glass exercise cards: the live workout window is solid (so pulling it down shows the page under it), so it carries its own still copy of the
 // background (.sesbg, first child of the window, under everything in it); the exercise cards and timer card are see-through glass over it (css/workout.css). Held still: no drift
 // behind the cards while you train, nothing redrawn every frame.
@@ -229,11 +232,18 @@ function drawTheme(){
 // Settings › Tabs › Inventory off (ui.noKitchen, the same saved switch as before): the two pills and hub tiles stay, greyed out, and
 // nothing opens them; the app and the AI see an empty fridge, as before. Recipes always live in Food Library.
 const kitchenOn = () => !ui.noKitchen;
+// The user's own order (ui.tabs, set by holding the bar: railSort() below) wins over the Settings choice. A broken or old list is repaired
+// when read: unknown names are left out, missing tabs go to the end.
+function tabOrder(){
+  const def = ui.gymFirst ? ['gym', 'today', 'food', 'profile'] : ['today', 'gym', 'food', 'profile'], own = Array.isArray(ui.tabs) ? ui.tabs : [];
+  return [...new Set([...own.filter(k => def.includes(k)), ...def])]; }
+function drawTabs(){
+  TABS.splice(0, TABS.length, ...tabOrder());
+  const bar = $('rail'); if(bar) TABS.forEach(k => { const b = bar.querySelector(`[data-tab="${k}"]`); if(b) bar.append(b); });
+  if($('sUse')) setSeg('#sUse', ui.tabs ? '' : ui.gymFirst ? 'gym' : 'both');   // an order of your own: neither choice is lit
+}
 function applyTabOrder(){
-  const order = ui.gymFirst ? ['gym', 'today', 'food'] : ['today', 'gym', 'food'];
-  TABS3.splice(0, TABS3.length, ...order);
-  const bar = $('rail'); if(bar){ const last = bar.querySelector('[data-tab="profile"]'); order.forEach(k => { const b = bar.querySelector(`[data-tab="${k}"]`); if(b) bar.insertBefore(b, last); }); }
-  if($('sUse')) setSeg('#sUse', ui.gymFirst ? 'gym' : 'both');
+  drawTabs();
   if($('sKitchen')){ $('sKitchen').checked = kitchenOn();   // the switch for My Fridge + Shopping: not shown while both are hidden (config.js LIB_HIDDEN)
     const off = !libShown('fridge') && !libShown('groc'), row = $('sKitchen').closest('label'); if(row){ row.classList.toggle('hide', off); const h = row.nextElementSibling; if(h && h.dataset.t === 'kitchenSwSub') h.classList.toggle('hide', off); } }
   if(typeof FOOD_CAR === 'object' && FOOD_CAR.refresh) FOOD_CAR.refresh();
@@ -241,7 +251,7 @@ function applyTabOrder(){
   if(typeof pillsAll === 'function') pillsAll();
 }
 const fabBtn = (icon, label) => `<span class="fabic">${svgIcon(icon, 18, 2.4)}</span>${esc(label)}`;   // main button: line icon before the text
-const homeHash = () => '#' + TAB_ROOT[TABS3[0]];
+const homeHash = () => '#' + TAB_ROOT[TABS[0]];
 function setTheme(ch){ ui.theme = { ...(ui.theme || {}), ...ch }; saveUI(); applyTheme(); drawTheme(); if(location.hash.slice(1) === 'gym-rec' && typeof renderRecovery === 'function') renderRecovery(); }
 // Special Looks: picking one remembers the colour theme you had (ui.theme.prev); tapping Dark / Light / Automatic while on one goes back to that colour
 function pickPreset(id){ const { p, fixed } = themeNow(), to = THEMES.find(x => x[0] === id); if(!to) return; setTheme(to[7] && !fixed ? { preset: id, prev: p[0] } : { preset: id }); }
@@ -504,8 +514,8 @@ function pillsBoot(){ if(pillReduce()) return; document.body.classList.add('pill
 // Reduce Motion = a plain swap. A tap during the motion is remembered and played right after, so the circle and the page stay in step.
 const TAB_EASE = 'cubic-bezier(.45,0,.2,1)', TAB_MS = 320;
 function switchTab(dir, toTab, to){   // to: open this page of the tab instead of its usual one
-  const h = location.hash.slice(1), cur = tabOf(h), i = tabIdx(cur);   // Profile is the last tab
-  const tab = toTab || [...TABS3, 'profile'][i + dir]; if(!tab || tab === cur) return;
+  const h = location.hash.slice(1), cur = tabOf(h), i = tabIdx(cur);
+  const tab = toTab || TABS[i + dir]; if(!tab || tab === cur) return;
   if(SWITCHING){ switchTab.next = tab; return; }
   if(!dir) dir = tabIdx(tab) > i ? 1 : -1;
   document.querySelectorAll('.pghost').forEach(g => g.remove()); document.querySelectorAll('.pgnew').forEach(g => g.classList.remove('pgnew'));
@@ -1264,7 +1274,7 @@ function phName(v){ v = (v || '').trim().slice(0, 40); if(v) profile.name = v; e
 
 function setLang(l){ lang = l; ui.lang = l; saveUI(); applyLang(); route(); }
 
-function tabIdx(tab){ return tab === 'profile' ? TABS3.length : TABS3.indexOf(tab); }   // 0.7.7: Profile is the last tab (Settings lives inside it)
+function tabIdx(tab){ return TABS.indexOf(tab); }   // where a tab sits on the bar now
 
 // swipe right-to-left past 1/3 (or a quick flick) to delete: finger on a phone, mouse drag on a computer. 0.7.9.1: on the shared
 // drag helper: the row follows the finger 1:1, then carries on out with the finger's speed or springs back home
@@ -1332,6 +1342,49 @@ function dragger(el, o){
   el.addEventListener('touchmove', e => { if(s && (s.on || (s.held && o.hold)) && e.cancelable) e.preventDefault(); }, { passive: false });   // a claimed drag: the page doesn't scroll
   el.addEventListener('contextmenu', e => { if(s && o.hold) e.preventDefault(); });
   return { busy: () => !!(s && s.on) };
+}
+// ---------- the bottom bar's tabs can be moved, like iPhone apps (owner, 31 Dec 2026) ----------
+// Hold a tab for RAIL_HOLD ms: the tabs shake and the held one is picked up; it follows the finger 1:1 and the others step aside. While they
+// shake any tab can be dragged at once (no hold). A tap anywhere, a page change or leaving the app ends it; that tap does nothing else.
+// Saved in ui.tabs (left → right) as each tab lands. The app opens on the first tab. The selected-tab circle travels with its tab.
+const RAIL_HOLD = 2000;
+function railSort(){
+  const bar = $('rail'); let on = false, d = null, eat = false, dropAt = 0, first0 = '';
+  const kids = () => [...bar.querySelectorAll(':scope>[data-tab]')], T = (x, y, s) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${s ? ` scale(${s})` : ''}`;
+  const enter = () => { on = true; first0 = TABS[0]; bar.classList.add('edit'); document.body.classList.remove('pillsunk'); toast(t('navEdit'), undefined, undefined, 'info'); };
+  const leave = () => { if(!on) return; if(d && d.land) d.land(); on = false; bar.classList.remove('edit');
+    if(TABS[0] !== first0) toast(t('navFirst', { n: bar.querySelector(`[data-tab="${TABS[0]}"] .sr`).textContent }), undefined, undefined, 'info'); };
+  // put the tabs down in the order they are now: same frame as the redraw, so nothing jumps
+  const land = (c, save) => { if(d !== c) return; d = null; const k = c.knob;
+    [c.it, k].forEach(e => e && e.getAnimations().forEach(a => a.id === 'rail' && a.cancel())); c.list.forEach(e => { e.style.transform = ''; e.style.transition = 'none'; }); c.it.classList.remove('lift');
+    if(save && c.to !== c.from){ const o = c.list.map(e => e.dataset.tab); o.splice(c.to, 0, o.splice(c.from, 1)[0]);
+      delete ui.tabs; if(o.join() !== tabOrder().join()) ui.tabs = o; saveUI(); drawTabs(); }
+    if(k){ k.style.transition = 'none'; k._at = undefined; pillSync(bar); }
+    void bar.offsetWidth; c.list.forEach(e => { e.style.transition = ''; }); if(k) k.style.transition = ''; };
+  const o = {
+    start: s => { if(!on) enter(); const list = kids(), it = s.it, from = list.indexOf(it), r = it.getBoundingClientRect(), w = it.offsetWidth, left = (innerWidth - bar.offsetWidth) / 2 + bar.clientLeft;
+      // the shrunk bar grows back as it is picked up: measured from its full size, so the tab stays under the finger
+      const y0 = bar.offsetTop + bar.clientTop + it.offsetTop + it.offsetHeight / 2, sel = list.findIndex(e => e.classList.contains('on')), knob = bar.querySelector(':scope>.knob'), xs = list.map(e => e.offsetLeft);
+      d = { it, list, from, to: from, w, xs, sel, knob: sel > -1 ? knob : null, kx: sel > -1 ? xs[sel] + (w - RAIL_KNOB) / 2 : 0, ky: (bar.clientHeight - RAIL_KNOB) / 2,
+        ox: r.left + r.width / 2 - (left + xs[from] + w / 2), oy: r.top + r.height / 2 - y0, x: 0, y: 0 };
+      it.classList.add('lift'); if(d.knob && sel === from) d.knob.style.transition = 'none'; Phone.haptic(); },
+    move: s => { const c = d; if(!c) return; c.x = s.dx + c.ox; c.y = s.dy + c.oy;
+      c.it.style.transform = T(c.x, c.y, 1.12); if(c.knob && c.sel === c.from) c.knob.style.transform = T(c.kx + c.x, c.ky + c.y, 1.12);
+      const to = Math.max(0, Math.min(c.list.length - 1, Math.round((c.xs[c.from] + c.x - c.xs[0]) / c.w))); if(to === c.to) return; c.to = to; Phone.haptic();
+      c.list.forEach((e, i) => { if(i === c.from) return; const sh = i > c.from && i <= to ? -c.w : i < c.from && i >= to ? c.w : 0; e.style.transform = sh ? T(sh, 0) : ''; if(c.knob && i === c.sel) c.knob.style.transform = T(c.kx + sh, c.ky); }); },
+    end: (s, ok) => { const c = d; if(!c) return; dropAt = performance.now();
+      if(!ok){ c.to = c.from; c.list.forEach((e, i) => { if(i !== c.from) e.style.transform = ''; }); if(c.knob && c.sel !== c.from) c.knob.style.transform = T(c.kx, c.ky); }   // the phone took the touch: everything goes home
+      const dx = (c.to - c.from) * c.w, v = { x: s.vx, y: s.vy }, fly = (e, x, y) => { const a = springTo(e, { x: x + c.x, y: y + c.y, s: 1.12 }, { x: x + dx, y, s: 1 }, v, { damp: 1, fill: 'forwards' }); a.id = 'rail'; return a; };
+      if(c.knob && c.sel === c.from) fly(c.knob, c.kx, c.ky);
+      c.land = () => land(c, ok); fly(c.it, 0, 0).finished.then(c.land, () => {}); } };
+  const pick = e => { if(d){ if(!d.land) return null; d.land(); } return e.target.closest('#rail>[data-tab]'); };
+  dragger(bar, { ...o, hold: RAIL_HOLD, slop: 10, item: e => on ? null : pick(e) });
+  dragger(bar, { ...o, slop: 5, item: e => on ? pick(e) : null });
+  document.addEventListener('pointerdown', e => { eat = false; if(!on || bar.contains(e.target)) return; eat = true; e.stopPropagation(); leave(); }, true);
+  document.addEventListener('click', e => { const mine = bar.contains(e.target); if(on && mine && performance.now() - dropAt < 120){ e.stopPropagation(); e.preventDefault(); return; }   // letting go of a tab is not a tap
+    if(eat || on){ eat = false; e.stopPropagation(); e.preventDefault(); leave(); } }, true);
+  addEventListener('keydown', e => { if(on && e.key === 'Escape') leave(); }); addEventListener('hashchange', leave);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) leave(); });
 }
 // 0.7.11 #9 (Petros): the iPhone-style number picker (drum). The rows sit on a turning drum (each row: transform + opacity only, set once per frame),
 // the finger moves it 1:1 through the shared drag helper, and on release it keeps the finger's speed and slows down heavily (cubic ease-out whose

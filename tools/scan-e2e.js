@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // The scanner in the real app (js/scan.js, js/platform/phone.js readCodes) with a pretend camera (a drawn picture) and a pretend AI:
 // reads straight, sideways, crooked, tiny, faint, blurred and dark barcodes; every place that opens it; the round button's routes; nothing leaves the phone to read a code.
-// Run: node tools/scan-e2e.js [read|food|other]   (no word = all, side by side)   exit 1 = a check failed
+// Run: node tools/scan-e2e.js [read|food|offline|other]   (no word = all, side by side)   exit 1 = a check failed
 const fs = require('fs'), path = require('path'), http = require('http'); const root = path.join(__dirname, '..'), pw = require('playwright');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+const served = []; const srv = http.createServer((q, r) => { if(q.headers['user-agent'] === 'no-net-phone') served.push(q.url); let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
   if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const base = `http://localhost:${srv.address().port}/`;
 let fails = 0, n = 0; const ok = (c, m) => { n++; if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
@@ -105,6 +105,14 @@ const PARTS = {
     next = { kind: 'meal', sure: .9, what: 'x' }; r = await page.evaluate(async () => { startScan(); await T.wait(500); document.getElementById('scanShot').click(); await T.wait(250); close('ovScan'); await T.wait(6000); const x = document.querySelectorAll('.overlay.open').length; await T.shut(); return x; }); ok(r === 0, 'closed while reading: nothing pops up afterwards');
     ok(!errs.length, 'no errors: ' + errs.join(' | ')); await ctx.close();
   },
+  // ---------- no internet: the reader is part of the app (sw.js SHELL) ----------
+  async offline(browser){
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, userAgent: 'no-net-phone' }), page = await ctx.newPage(); await ctx.addInitScript(() => { delete window.BarcodeDetector; });   // as on an iPhone
+    await ctx.route(u => !u.href.startsWith(base), r => r.abort()); await page.goto(base); await page.evaluate(() => localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, stk: { intro: 1, intro0: 1 } })));
+    await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });
+    const n0 = served.length; await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(900); await page.evaluate(helpers);
+    const r = await page.evaluate(async a => { T.food('Yoghurt', a); startScan('log'); T.set(g => T.ean(g, a)); const o = await T.until(() => T.open('ovAmt')); await T.shut(); return o; }, A); ok(n0 > 0 && r > 0 && served.length === n0, `without internet, before any first use, a barcode is read (${r} ms; asked for: ${served.slice(n0).join() || 'nothing'})`); await ctx.close();
+  },
   // ---------- the app's own codes, other codes, no AI, no camera, Greek ----------
   async other(browser){
     const { page, errs, ctx } = await app(browser);
@@ -112,6 +120,13 @@ const PARTS = {
     let r = await page.evaluate(async () => { const tp = { id: 'w1', name: 'My Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '8', rest: 90 }] }, code = wkPack(tp, wkOwn), n0 = tpls.length; startWkScan(); await T.wait(200); const title = document.getElementById('scanT').textContent; T.set(g => T.qr(g, code)); const o = await T.until(() => tpls.length > n0); await T.wait(300); const open = T.open('ovScan'); await T.shut(); return { o, open, title }; }); ok(r.o && !r.open && r.title === 'Scan a Workout', 'a workout QR is saved and the scanner closes');
     r = await page.evaluate(async () => { const tp = { id: 'w2', name: 'My Pull', type: 'pull', exercises: [{ exId: 'bench', sets: 4, reps: '6', rest: 60 }] }, code = wkPack(tp, wkOwn), n0 = tpls.length; startScan('log'); T.set(g => T.qr(g, code)); const o = await T.until(() => tpls.length > n0); await T.shut(); return o; }); ok(r > 0, 'a workout QR is understood from the food scanner too');
     r = await page.evaluate(async c => { startWkScan(); T.set(g => T.ean(g, c)); const o = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); const t = document.getElementById('scanCard').textContent; document.querySelector('#scanCard [data-sc="0"]').click(); const f = await T.until(() => T.open('ovForm')); await T.shut(); return { o, t, f }; }, A); ok(r.o && /not a workout/.test(r.t) && r.f, 'a food barcode in the workout scanner is explained and can be looked up');
+    // friend codes (js/social.js): from the Social Hub's button and from the food scanner; anything else says so and the camera goes on
+    r = await page.evaluate(async () => { const on = Social.on, found = Social.found, got = []; Social.on = () => true; Social.found = async (n, c) => { got.push(n + '#' + c); };
+      startWkScan('friend'); await T.wait(300); const title = document.getElementById('scanT').textContent; T.set(g => T.qr(g, 'hello there')); const no = await T.until(() => /not a friend code/i.test(document.getElementById('scanStatus').textContent)), live = await T.until(() => Scan.state.on);
+      T.set(g => T.qr(g, 'FT1~anna.lifts~AB12C')); await T.until(() => got.length === 1); const shut = !T.open('ovScan'); await T.shut(); startScan('log'); T.set(g => T.qr(g, 'FT1~bill_80~XY34Z')); await T.until(() => got.length === 2); await T.shut();
+      startWkScan('friend'); await T.wait(300); document.getElementById('scanShot').click(); const photo = await T.until(() => /No QR code/.test(document.getElementById('scanStatus').textContent), 15000); await T.shut();
+      Social.on = on; Social.found = found; startScan(); T.set(g => T.qr(g, 'FT1~anna.lifts~AB12C')); const off = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); await T.shut(); return { title, no, live, shut, got: got.join(), photo, off }; });
+    ok(r.title === 'Scan Their QR Code' && r.shut && r.got === 'anna.lifts#AB12C,bill_80#XY34Z', 'a friend code is read from the Social Hub and from the food scanner ' + JSON.stringify(r)); ok(r.no && r.live && r.photo, 'another code or a photo without one: it says so and the camera goes on'); ok(r.off, 'no server yet: a friend code only shows a note');
     const card = (text, extra) => page.evaluate(async ([x, e]) => { let opened = null; const u0 = Phone.openUrl; Phone.openUrl = u => { opened = u; }; let copied = null; const c0 = Phone.copy; Phone.copy = async v => { copied = v; }; startScan(); T.set(g => T.qr(g, x, { m: 7 })); const o = await T.until(() => !document.getElementById('scanCard').classList.contains('hide')); const t = document.getElementById('scanCard').innerText, before = opened; if(e) document.querySelector('#scanCard [data-sc="0"]').click(); await T.wait(1600); const back = document.getElementById('scanCard').classList.contains('hide'); await T.shut(); Phone.openUrl = u0; Phone.copy = c0; return { o, t, before, opened, copied, back }; }, [text, extra]);
     r = await card('https://www.example.com/menu', true); ok(r.o && /example\.com/.test(r.t) && !r.before && /example\.com\/menu/.test(r.opened) && r.back, 'a link shows its site, opens only when you press, and is not shown twice');
     r = await card('WIFI:T:WPA;S:Gym;P:secret12;;', true); ok(/Gym/.test(r.t) && !/secret12/.test(r.t) && r.copied === 'secret12', 'Wi-Fi: the name is shown, the password copied');

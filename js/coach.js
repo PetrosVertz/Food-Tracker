@@ -31,8 +31,8 @@
 //   chat.ask(prompt, img, o)  the AI call for this chat (gemini, quiet: the chat shows its own thinking dots, AI.dots; Back cancels nothing)
 //   chat.transcript()         the last few messages as plain lines, to put in a prompt (kept short to save AI use)
 //   chat.history()            the same as a list: [{ who: 'me' | 'bot', text }]
-// Coach chat spec (owner, 1 Dec 2026): one character, "Coach" (chef's hat in food, sweatband in gym); the entry point is "My Coach"; replies carry a
-// faint COACH label with his face (first of back-to-back replies only), are formatted (paragraphs, "- " bullets, numbered lines, **bold**) and appear
+// Coach chat spec (owner, 1 Dec 2026): one character, "Coach" (chef's hat in food, sweatband in gym); the entry point is "My Coach"; replies carry
+// his face with the title Coach and a faint AI Assistant (first of back-to-back replies only), are formatted (paragraphs, "- " bullets, numbered lines, **bold**) and appear
 // word by word; up to 4 keywords (js/data/coach-kw.js) are coloured and a tap asks Coach in the chat (answers cached per keyword + language in
 // Store.big 'kw:<lang>:<id>', this device only); quick-reply chips above the box; long-press a message to copy; a failed answer gets Retry.
 // The title is the chat's date: tap it for the calendar of chats (dots on days with a chat); an old day opens read-only with "Back to Today".
@@ -144,9 +144,9 @@ Return ONLY JSON: {"reply": string}`, img);
   }
 
   // ---- drawing ----
-  const face = (k, s) => `<span class="cav" aria-hidden="true">${AI.robot(k, s || 18)}</span>`;
-  // the faint COACH label with his face, above the first of back-to-back replies (Coach chat spec)
-  const lbl = k => `<div class="clbl">${face(k)}<span>${esc(t('coachLbl'))}</span></div>`;
+  const face = (k, s, think) => `<span class="cav" aria-hidden="true">${AI.robot(k, s || 18, think)}</span>`;
+  // his face, the name as a title and a faint "AI Assistant" under it (owner, 31 Dec 2026), above the first of back-to-back replies (Coach chat spec). think: he is working on it
+  const lbl = (k, think) => `<div class="clbl">${face(k, 32, think)}<span class="cname"><b>${esc(t('coachLbl'))}</b><small>${esc(t('coachLblSub'))}</small></span></div>`;
   function cardHtml(x){
     const tag = x.tag ? ` <span class="ctag ${esc(x.tagKind || '')}">${esc(x.tag)}</span>` : '';
     const acts = x.done ? `<div class="ccdone">${svgIcon('check', 16, 2.6)}<span>${esc(x.done)}</span>${x.undo ? `<button type="button" class="ccundo" data-cundo>${t('undo')}</button>` : ''}</div>`
@@ -228,7 +228,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(m.kw) return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
       return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme" data-copy>${imgsOf(m).length ? `<span class="cimgs${imgsOf(m).length > 1 ? ' many' : ''}">${imgsOf(m).map(d => `<img class="cimg" src="data:image/jpeg;base64,${d}" alt="">`).join('')}</span>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
-    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork${m.live ? ' clive' : ''}" role="status"${m.live ? ' data-streaming' : ''}>${m.live ? fmtReply(m.live, false) : `<span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}`}</div></div>`;
+    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : lbl(k, true)}<div class="ctext cwork${m.live ? ' clive' : ''}" role="status"${m.live ? ' data-streaming' : ''}>${m.live ? fmtReply(m.live, false) : `<span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}`}</div></div>`;
     const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
     if(m.opts) return m.gone || ro ? '' : `<div class="cmsg bot copts"><div class="ccacts">${m.opts.map(o => `<button type="button" class="cschip" data-cst="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;   // Coaches 3.0 A9
     if(m.cards){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot${m.pop ? ' cpop' : ''}"${byA} data-pk="${m.pk}">${head}<div class="ccards">`+ `${m.cards.map(cardHtml).join('')}</div></div>`; }
@@ -255,11 +255,12 @@ Return ONLY JSON: {"reply": string}`, img);
   function draw(){
     if(!cur) return; const c = CH[cur], el = $('coachList'); if(!c || !el) return;
     const k = kindOf(cur), stick = el.scrollHeight - el.scrollTop - el.clientHeight < 80 || !el.childElementCount;
+    const aiSay = `<p class="hint caisay">${esc(t('coachAiSay'))}</p>`;   // the first thing in every chat: this is an AI, no doctor
     if(c.view){ const ms = oldMsgs(c);
-      el.innerHTML = ms.length ? ms.map((m, i) => msgHtml(m, ms[i - 1], k, true)).join('') : `<p class="hint cempty">${esc(t('coachOldEmpty'))}</p>`; return; }
+      el.innerHTML = aiSay + (ms.length ? ms.map((m, i) => msgHtml(m, ms[i - 1], k, true)).join('') : `<p class="hint cempty">${esc(t('coachOldEmpty'))}</p>`); return; }
     const from = c.showAll ? 0 : Math.max(0, c.msgs.length - VIS);   // older messages stay in the chat (and with the AI), they are just not drawn
     const ms = c.msgs.slice(from).filter(m => !m.hold);   // held = not its turn yet (reveal)
-    el.innerHTML = (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
+    el.innerHTML = aiSay + (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
       + (c.spH ? `<div class="cspace" aria-hidden="true" style="height:${c.spH}px"></div>` : '');
     ms.forEach(m => { if(FLOW.has(m)) graphFlow(el.querySelector(`[data-pk="${m.pk}"]`), FLOW.get(m)); });
     if(c.rv || c.msgs.some(x => x.hold)) el.setAttribute('data-revealing', ''); else el.removeAttribute('data-revealing');
@@ -448,7 +449,7 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: 'setTargets', args: ci.tgt, why: t('ciTgtWhy') }], 'food') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
     // Away Mode (js/away.js): Travelling / Sick start the pause from the day the routine broke, Just A Break counts as normal days; nothing sent to the AI
-    if(ci.away && ci.away.from && typeof Away !== 'undefined'){ const aw = (k, o) => (cd, ch) => { if(cd.done) return; const r = Away.answer(k, { ask: { key: ci.key }, from: ci.away.from, ...(o || {}) }); if(!r){ ch.update(cd, { done: t('actStale') }); return; }
+    if(ci.away && ci.away.from && typeof Away !== 'undefined'){ const aw = (k, o) => (cd, ch) => { if(cd.done) return; const r = Away.answer(k, { ask: { key: ci.key }, from: ci.away.from, last: ci.away.last, ...(o || {}) }); if(!r){ ch.update(cd, { done: t('actStale') }); return; }
         AthleteCheckins.dismiss(ci.key, k === 'break'); ch.update(cd, { done: r.text, ...(r.undo ? { undo: r.undo } : {}) }); };
       return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, away: ci.away }, cards: [{ cid: uid(), cls: 'cicard', title: t('awTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: ci.away.rev
         ? [{ label: t('awBack'), pill: true, run: aw('stop') }, { label: t('awStill'), primary: true, pill: true, run: aw('still') }]

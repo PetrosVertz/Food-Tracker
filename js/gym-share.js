@@ -1,6 +1,6 @@
 // Share a saved workout as a QR code (0.7.7 gym-qr). No server: the whole workout is packed into the code itself.
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
-// The QR picture is drawn by js/vendor/qrcode.js (qrcode-generator, MIT — licenses/qrcode-generator). Scanning goes through Phone.qrReader().
+// The QR picture is drawn by js/vendor/qrcode.js (qrcode-generator, MIT — licenses/qrcode-generator). Scanning is the one scanner (js/scan.js).
 
 // ---------- the share code ----------
 // Version 1 (never change it — old codes must keep importing; a new layout gets "GB2~" and its own branch in wkUnpack):
@@ -75,20 +75,25 @@ function openWkQR(tp){
 }
 
 // ---------- Scan a Workout: camera (or a photo) → code → saved workout → Start / Not Now ----------
-// the camera is the app's one scanner (js/scan.js, startWkScan); it hands over the text of a workout or exercise code
-// true when this text was a workout (the scan stops); otherwise shows why and keeps looking
+// the camera is the app's one scanner (js/scan.js, startWkScan); it hands over the text of a workout, exercise or friend code
+// true when this text was one of them (the scan stops); otherwise shows why and keeps looking
 function wkScanned(text){
   const no = k => { Scan.say(t(k), true); return false; };
+  if(/^FT\d+~/.test(String(text || '').trim())){   // a friend's code (js/social.js)
+    const c = Social.scanCode(text); if(!c) return no('wsNewer');
+    Phone.vibrate(60); close('ovScan'); setTimeout(() => Social.found(c.name, c.code).catch(e => toast(e.message, undefined, undefined, 'warning')), 250); return true;
+  }
   if(/^GX\d+~/.test(String(text || '').trim())){   // V27: one custom exercise
     const x = cxUnpack(text); if(x.newer) return no('wsNewer'); if(x.error) return no(x.error);
     Phone.vibrate(60); close('ovScan'); setTimeout(() => cxScanned(x.spec), 250); return true;
   }
-  const d = wkUnpack(text); if(!d) return no('wsNotWk'); if(d.newer) return no('wsNewer');
+  const d = wkUnpack(text); if(!d) return no(scanCtx === 'friend' ? 'hbNotCode' : 'wsNotWk'); if(d.newer) return no('wsNewer');
   Phone.vibrate(60); close('ovScan'); setTimeout(() => wkImport(d), 250); return true;
 }
 
 // turn a scanned code into a saved workout (your own exercises are matched by name, or added), then offer to start it
-async function wkImport(d){
+// from: { id, name, post } the friend whose post it came from (js/social.js)
+async function wkImport(d, from){
   // V27: names in Title Case; an own exercise you already have (same name AND same muscles, equipment, sides) is reused, never doubled
   let added = 0;
   const ownIds = d.own.map(o => {
@@ -110,7 +115,7 @@ async function wkImport(d){
   // the same workout scanned twice is kept once
   const code = wkPack(tpl, wkOwn), have = tpls.find(x => x.name === tpl.name && wkPack(x, wkOwn).split('~').slice(3).join('~') === code.split('~').slice(3).join('~'));
   const tp = have || tpl;
-  if(!have){ tpls.push(tpl); saveG('tpl'); }
+  if(!have){ if(from) tpl.from = from; tpls.push(tpl); saveG('tpl'); }
   renderAll(); Phone.haptic();
   if(await ask(t(have ? 'wsHaveQ' : 'wsSavedQ', { n: tp.name }), t('wsStart'), t('wsNotNow'))){ if(active) return openSession(); startSession(tp); }
 }

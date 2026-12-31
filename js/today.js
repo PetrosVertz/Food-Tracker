@@ -1323,7 +1323,7 @@ async function logQAnswer(txt, ch, how){
         // Learning 1.0 batch 5: with no AI answer, a question about something the app has learned gets its own conclusions
         let la = ''; try{ la = typeof CoachThinks !== 'undefined' && CoachThinks.answer ? CoachThinks.answer(txt, 'food') : ''; }catch(e){}
         ch.say(la || logQTalk()); return; } if(reply && !err) ch.say(reply); else if(err || ai) logQMiss(ch, err); else ch.say(t('logQFail')); return; }
-    note = err && (err.kind === 'auth' || err.kind === 'other' || err.nomodel || err.nokey) ? AI.friendly(err) + ' ' + t('logQLocalOnly') : err || !ai ? (AI.hasKey() ? t('logQOffline') : t('logQLocalOnly')) : reply || t('logQGot');   // a failed AI call says why (key / quota / busy / the provider's own reason), not only "can't reach"
+    note = err && (err.plain || err.kind === 'auth' || err.kind === 'other' || err.nomodel || err.nokey) ? AI.friendly(err) + ' ' + t('logQLocalOnly') : err || !ai ? (AI.hasKey() ? t('logQOffline') : t('logQLocalOnly')) : reply || t('logQGot');   // a failed AI call says why (key / quota / busy / the provider's own reason), not only "can't reach"
   }
   logQShow(txt, ch, parts, note, parts && !how.path.startsWith('off') ? fix : null);
 }

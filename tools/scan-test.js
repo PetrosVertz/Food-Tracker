@@ -21,6 +21,6 @@ eq(P('javascript:alert(1)').k, 'text', 'a script is only text');
 eq(P('WIFI:T:WPA;S:My\\;Home;P:pa\\:ss\\\\1;;'), { k: 'wifi', name: 'My;Home', pass: 'pa:ss\\1' }, 'Wi-Fi with special signs'); eq(P('WIFI:S:Cafe;T:nopass;;').pass, '', 'open Wi-Fi');
 eq(P('BEGIN:VCARD\nVERSION:3.0\nN:Doe;Ann\nFN:Ann Doe\nTEL;TYPE=CELL:+30 210\nEMAIL:a@b.gr\nEND:VCARD'), { k: 'contact', name: 'Ann Doe', tel: '+30 210', mail: 'a@b.gr' }, 'contact card'); eq(P('MECARD:N:Doe,Ann;TEL:210;;').name, 'Ann Doe', 'short contact card'); eq(P('tel:2101234567').tel, '2101234567', 'phone number');
 eq(P('otpauth://totp/x?secret=ABC'), { k: 'secret' }, 'a sign-in secret is never passed on');
-eq(P('GB1~push~A~x').k, 'workout', 'workout code'); eq(P('GX1~a').k, 'exercise', 'exercise code'); eq(P('GBF1~a').k, 'friend', 'friend code'); eq(P('hello').k, 'text', 'plain text'); eq(P('').k, 'text', 'nothing');
+eq(P('GB1~push~A~x').k, 'workout', 'workout code'); eq(P('GX1~a').k, 'exercise', 'exercise code'); eq(P('FT1~anna.lifts~AB12C'), { k: 'friend', text: 'FT1~anna.lifts~AB12C' }, 'friend code'); eq(P('hello').k, 'text', 'plain text'); eq(P('').k, 'text', 'nothing');
 eq([ctx.same('012345678905', '0012345678905'), ctx.same('5201054015223', '5201054015223'), ctx.same('5201054015223', '5201054015230'), ctx.same(null, null)], [true, true, false, false], 'the same barcode with more or fewer zeros');
 console.log(bad ? `${bad} check(s) failed` : 'All checks passed'); process.exit(bad ? 1 : 0);

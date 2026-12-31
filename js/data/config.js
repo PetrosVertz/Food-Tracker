@@ -15,6 +15,14 @@ const TENDON_ON = typeof window !== 'undefined' && window.__tendonOn ? true : fa
 
 const DEFAULT_MODEL = 'gemini-flash-latest';
 
+// The Food Track server (server/README.md): the address server-deploy prints, e.g. 'https://food-track-api.NAME.workers.dev'. Empty = sign-in and the
+// shared AI do not exist in the app: nothing on screen, no request.
+const SERVER_URL = '';
+
+// Who is responsible for the data on the server, as the privacy page (privacy.html) shows it: the owner's name and an address people can write to.
+// The law asks for both, so tools/check.js refuses a SERVER_URL without them. They are public: use an address made for this.
+const PRIVACY = { name: '', contact: '' };
+
 const KEY_URL = 'https://aistudio.google.com/apikey';
 
 let lang = 'en';
@@ -111,7 +119,7 @@ let QA = null;
    // recovery reminders live only in Today now
 
 // ---------- launcher, tab swipes ----------
-const TABS3 = ['today', 'gym', 'food'];   // left → right on the bottom bar; Profile always comes last (Petros: no Kitchen tab, Inventory + Groceries are in Food Library)
+const TABS = ['today', 'gym', 'food', 'profile'];   // left → right on the bottom bar, as shown now (js/ui.js tabOrder(); the user can move them, ui.tabs). No Kitchen tab: Inventory + Groceries are in Food Library
 
 // ---------- first-time setup ----------
 let SUP = { step: 0 };
