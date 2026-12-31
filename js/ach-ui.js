@@ -110,7 +110,7 @@ const AchUI = (() => {
   const view = () => VIEW;
   function show(v){ VIEW = v; window.scrollTo(0, 0); if(typeof renderProfile === 'function') renderProfile(); }
   document.addEventListener('click', e => {
-    if(e.target.closest('#pfAch')){ Phone.haptic(); FILTER = 'all'; openList(); return; }
+    if(e.target.closest('#pfAch, #hbTrophy')){ Phone.haptic(); FILTER = 'all'; openList(); return; }
     if(e.target.closest('[data-achback]')){ Phone.haptic(); show('main'); return; }
     const f = e.target.closest('[data-achf]'); if(f){ FILTER = f.dataset.achf; if($('ovAchList').classList.contains('open')) drawList(); else if(typeof renderProfile === 'function') renderProfile(); return; }
     const o = e.target.closest('[data-achopen]'); if(o){ openDetail(asList([o.dataset.achopen])); return; }

@@ -10,6 +10,8 @@ Personal food + gym web app (PWA). Plain HTML/CSS/JS, no build step — GitHub P
 | `css/*.css` | base, glass look, motion, page layout, workout mode (live workout screen = canvas design, end of workout.css) |
 | `js/data/config.js` | Version, defaults, small shared state |
 | `js/platform/store.js` | **Storage + data model.** The only code that touches localStorage. Device settings vs synced data, schema version + migrations, record ids, change times and tombstones for sync, backups, `Account` (who the user is) |
+| `privacy.html` | **The privacy page** (English + Greek). Shows the name and address in `PRIVACY` (`js/data/config.js`) |
+| `server/` | **The server** (accounts, sync, shared AI key with limits, control room; Cloudflare free plan); the app uses it for Google sign-in and the shared AI once its address is in `js/data/config.js`. See `server/README.md` |
 | `js/platform/backup.js` | **Import planner**: `Backup.plan()` merges a backup file into copies of your data (pure, no saving); Settings › Import saves the result with `Store.saveMany()` all or nothing |
 | `js/platform/phone.js` | **Phone features**: haptics, vibration, camera, barcode reader, keep screen on, share/save files, clipboard |
 | `js/platform/ai.js` | **AI service**: models, the Gemini call (`best`: strongest model first; `search`: Google Search), daily counter, the ✨ bubble, Test key, photo shrinking |
@@ -35,6 +37,7 @@ Personal food + gym web app (PWA). Plain HTML/CSS/JS, no build step — GitHub P
 | `js/vendor/qrcode.js` | QR picture maker (qrcode-generator, MIT, unmodified; licence in `licenses/qrcode-generator`) |
 | `js/progress.js` | Gym → Progress |
 | `js/profile.js` | **Social Hub tab (0.7.7, was Profile)**: your circle + friends space, Share a Workout, streak, latest PR, leaderboards (best estimated 1RM per board lift), stats. `profileData()` is the one place the gym branches fill in (streak, tiers); `renderProfile()` draws the page. Settings opens from the gear on Profile |
+| `js/social.js` + `css/social.css` | **Social Hub with friends**: feed, friends, live workouts, Compare, posting. Only there when the app has a server that offers it |
 | `js/know.js` | **What the AI knows (0.7.9)**: once a day, on the phone, a short profile from your own logs (eating, training, strength, weight trend) saved as `aiKnow`; `AI.knows(topic)` adds it to coach and suggestion prompts. Never shown on screen; Settings › AI › Reset What AI Knows clears it |
 | `js/wire/01…10-*.js` | Start-up wiring in order: state, button wiring, first render (by topic) |
 | `sw.js` | Offline cache (bump `CACHE` and list new files when adding any) |

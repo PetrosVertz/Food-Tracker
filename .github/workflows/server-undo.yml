@@ -1,0 +1,49 @@
+# The undo button (GitHub › Actions › server-undo › Run workflow). "program": the server's program as it was before the last deploy; nothing saved is touched.
+# "database": everything saved goes back to a moment of the last 7 days;
+# phones with the online copy fill in what is newer by themselves, and what people deleted since then is deleted again (server/tools/undo.mjs).
+name: server-undo
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What goes back
+        type: choice
+        options: [program, database]
+        default: program
+      when:
+        description: Only for the database. The moment to go back to, UTC, like 2027-01-31T18:00:00Z
+        type: string
+      sure:
+        description: Type UNDO
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: server-deploy
+jobs:
+  undo:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Put it back
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WHAT: ${{ inputs.what }}
+          WHEN: ${{ inputs.when }}
+          SURE: ${{ inputs.sure }}
+        run: node tools/undo.mjs

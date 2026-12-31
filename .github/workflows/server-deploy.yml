@@ -1,0 +1,61 @@
+# Puts the server online. Only runs when someone presses "Run workflow" (GitHub › Actions › server-deploy). Steps: server/README.md
+name: server-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: server-deploy
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      # helpers by their exact version, not by a name that can be pointed at other code: this job holds the keys
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Look at the settings first
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CONTROL_KEY: ${{ secrets.CONTROL_KEY }}
+        run: node tools/deploy-check.mjs before
+      - name: Create the database the first time (in the EU), update its tables, put the server online
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
+          APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CONTROL_KEY: ${{ secrets.CONTROL_KEY }}
+        run: |
+          set -euo pipefail
+          find_db() { npx wrangler d1 list --json | node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write((l.find(d=>d.name==="food-track")||{}).uuid||"")'; }
+          ID=$(find_db)
+          if [ -z "$ID" ]; then npx wrangler d1 create food-track --jurisdiction eu < /dev/null; ID=$(find_db); fi
+          if [ -z "$ID" ]; then echo "::error::The database could not be found or created"; exit 1; fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.jsonc
+          npx wrangler d1 migrations apply food-track --remote
+          # the two secrets go from GitHub's vault to Cloudflare's together with the program: one deploy is one version, which server-undo can take back.
+          # One that is not set in GitHub is left as it is
+          SECRETS="$RUNNER_TEMP/secrets.json"; trap 'rm -f "$SECRETS"' EXIT; umask 077
+          node -e 'const o={};for(const k of ["ANTHROPIC_API_KEY","CONTROL_KEY"]){const v=(process.env[k]||"").trim();if(v)o[k]=v;else console.log(k+" is not set in GitHub")}require("fs").writeFileSync(process.argv[1],JSON.stringify(o))' "$SECRETS"
+          WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/deploy.ndjson" npx wrangler deploy --var "GOOGLE_CLIENT_IDS:$GOOGLE_CLIENT_IDS" --var "APPLE_CLIENT_IDS:$APPLE_CLIENT_IDS" --secrets-file "$SECRETS"
+      - name: Is it really working? (the answer is on this run's Summary page)
+        env:
+          CONTROL_KEY: ${{ secrets.CONTROL_KEY }}
+        run: node tools/deploy-check.mjs after "$RUNNER_TEMP/deploy.ndjson"

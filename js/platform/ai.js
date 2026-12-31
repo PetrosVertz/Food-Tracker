@@ -215,6 +215,7 @@ const AI = (() => {
   function friendly(err){
     const k = err && err.kind;
     if(k === 'unsupported' && (err.nosearch || err.nophoto)) return err.message;   // already says what the picked provider can't do and where to change it
+    if(err && err.plain) return err.message;   // the shared AI's own words (a limit, a pause)
     if(err && err.nokey) return t('aiErrNoKey');
     if(k === 'cap') return t('aiErrCap');
     if(err && err.refused) return t('aiErrRefused');

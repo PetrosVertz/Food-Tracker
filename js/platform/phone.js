@@ -5,10 +5,17 @@ const Phone = (() => {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let wake = null, awake = new Set(), detector = null, detectorP = null, qrP = null, ctx = null;
   const BARCODES = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
-  const PONY = 'https://fastly.jsdelivr.net/npm/barcode-detector@3/dist/es/ponyfill.min.js';   // the reader iPhone uses (no BarcodeDetector in Safari)
+  // the reader iPhone uses (no BarcodeDetector in Safari): a fixed copy inside the app (licenses/zxing-wasm/NOTICE.txt), never code from another website
+  const reader = async () => { const at = f => new URL('js/vendor/barcode/' + f, document.baseURI).href, m = await import(at('ponyfill.js'));
+    m.prepareZXingModule({ overrides: { locateFile: f => at(f) } }); return m.BarcodeDetector; };
 
   return {
     isIOS,
+    // what the server's control room shows as the app version: 'web', 'ios' or 'android'
+    platform(){ try{ return window.Capacitor && window.Capacitor.isNativePlatform() ? window.Capacitor.getPlatform() : 'web'; }catch(_){ return 'web'; } },
+    // leaves for Google's own sign-in page; Google sends the person back to this address (js/platform/server.js finish()).
+    // The native app opens the phone's own Google window here instead and hands its ID token to Server.signIn().
+    goGoogle({ client, state, nonce }){ location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: client, redirect_uri: new URL('./', location.href.split(/[?#]/)[0]).href, response_type: 'id_token', scope: 'openid profile', prompt: 'select_account', state, nonce })); },
     // a light tap: Android vibrates; iPhone web apps can't vibrate, so a hidden iOS switch gives the tick
     haptic(){ try{ if(navigator.vibrate && !isIOS) navigator.vibrate(8); else { const l = document.getElementById('hapL'); if(l) l.click(); } }catch(_){} },
     vibrate(pattern){ try{ navigator.vibrate?.(pattern); }catch(_){} },
@@ -75,8 +82,7 @@ const Phone = (() => {
           try{ const sup = await window.BarcodeDetector.getSupportedFormats();
             if(sup.includes('ean_13')) return detector = new window.BarcodeDetector({ formats: BARCODES.filter(f => sup.includes(f)) }); }catch(e){}
         }
-        const m = await import(PONY);
-        return detector = new m.BarcodeDetector({ formats: BARCODES });
+        return detector = new (await reader())({ formats: BARCODES });
       })().catch(e => { detectorP = null; throw e; }));
     },
     // QR codes (shared workouts, 0.7.7): the phone's own reader if it reads QR, otherwise the same library as barcodes
@@ -85,8 +91,7 @@ const Phone = (() => {
         if('BarcodeDetector' in window){
           try{ if((await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) return new window.BarcodeDetector({ formats: ['qr_code'] }); }catch(e){}
         }
-        const m = await import(PONY);
-        return new m.BarcodeDetector({ formats: ['qr_code'] });
+        return new (await reader())({ formats: ['qr_code'] });
       })().catch(e => { qrP = null; throw e; }));
     },
 

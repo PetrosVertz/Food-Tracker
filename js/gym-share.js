@@ -78,8 +78,8 @@ function openWkQR(tp){
 let WKS = { on: false, loop: 0, stream: null, msg: '' };
 // mode 'exercise' (the creator's QR button): the same scanner, titled for one exercise; it reads workout codes too
 async function startWkScan(mode){
-  stopWkScan(); WKS.msg = null; WKS.mode = mode === 'exercise' ? 'exercise' : 'workout';
-  const sh = $('ovWkScan').querySelector('.sheet'); sh.querySelector('h2').textContent = t(WKS.mode === 'exercise' ? 'cxScanT' : 'wsT'); sh.querySelector('.sub').textContent = t(WKS.mode === 'exercise' ? 'cxScanSub' : 'wsSub');
+  stopWkScan(); WKS.msg = null; WKS.mode = mode === 'exercise' || mode === 'friend' ? mode : 'workout'; const T = { exercise: ['cxScanT', 'cxScanSub'], friend: ['hbScan', 'hbScanS'], workout: ['wsT', 'wsSub'] }[WKS.mode];
+  const sh = $('ovWkScan').querySelector('.sheet'); sh.querySelector('h2').textContent = t(T[0]); sh.querySelector('.sub').textContent = t(T[1]);
   open('ovWkScan'); wsStatus(t('startingCam'));
   if(!Phone.hasCamera()) return wsStatus(t('wsCamFail'), true);
   try{
@@ -112,6 +112,10 @@ async function wkScanPhoto(file){
 
 // true when this text was a workout (the scan stops); otherwise shows why and keeps looking
 function wkScanned(text){
+  if(/^FT\d+~/.test(String(text || '').trim())){   // a friend's code (js/social.js)
+    const c = Social.scanCode(text); if(!c){ wsStatus(t('wsNewer'), true); return false; }
+    stopWkScan(); Phone.vibrate(60); close('ovWkScan'); setTimeout(() => Social.found(c.name, c.code).catch(e => toast(e.message, undefined, undefined, 'warning')), 250); return true;
+  }
   if(/^GX\d+~/.test(String(text || '').trim())){   // V27: one custom exercise
     const x = cxUnpack(text);
     if(x.newer){ wsStatus(t('wsNewer'), true); return false; }
@@ -119,7 +123,7 @@ function wkScanned(text){
     stopWkScan(); Phone.vibrate(60); close('ovWkScan'); setTimeout(() => cxScanned(x.spec), 250); return true;
   }
   const d = wkUnpack(text);
-  if(!d){ wsStatus(t('wsNotWk'), true); return false; }
+  if(!d){ wsStatus(t(WKS.mode === 'friend' ? 'hbNotCode' : 'wsNotWk'), true); return false; }
   if(d.newer){ wsStatus(t('wsNewer'), true); return false; }
   stopWkScan(); Phone.vibrate(60); close('ovWkScan');
   setTimeout(() => wkImport(d), 250);
@@ -127,7 +131,8 @@ function wkScanned(text){
 }
 
 // turn a scanned code into a saved workout (your own exercises are matched by name, or added), then offer to start it
-async function wkImport(d){
+// from: { id, name, post } the friend whose post it came from (js/social.js)
+async function wkImport(d, from){
   // V27: names in Title Case; an own exercise you already have (same name AND same muscles, equipment, sides) is reused, never doubled
   let added = 0;
   const ownIds = d.own.map(o => {
@@ -149,7 +154,7 @@ async function wkImport(d){
   // the same workout scanned twice is kept once
   const code = wkPack(tpl, wkOwn), have = tpls.find(x => x.name === tpl.name && wkPack(x, wkOwn).split('~').slice(3).join('~') === code.split('~').slice(3).join('~'));
   const tp = have || tpl;
-  if(!have){ tpls.push(tpl); saveG('tpl'); }
+  if(!have){ if(from) tpl.from = from; tpls.push(tpl); saveG('tpl'); }
   renderAll(); Phone.haptic();
   if(await ask(t(have ? 'wsHaveQ' : 'wsSavedQ', { n: tp.name }), t('wsStart'), t('wsNotNow'))){ if(active) return openSession(); startSession(tp); }
 }

@@ -163,7 +163,7 @@ const GeminiProvider = (() => {
 const aiCfg = (id, k) => { const s = typeof settings !== 'undefined' ? settings : {}; return ((s[k] || {})[id]); };
 function aiHttpError(status, msg, extra){
   const short = String(msg || `HTTP ${status}`).slice(0, 90);
-  if(status === 401 || status === 403) return aiError('auth', t('keyBad', { e: short }), { fatal: true, status });
+  if(status === 401 || status === 403) return aiError('auth', t('keyBad', { e: short }), { fatal: true, status, ...(extra && extra.code ? { code: extra.code } : {}) });
   return aiError(status === 429 ? 'rate' : status >= 500 || status === 529 ? 'overloaded' : 'other', short, { status, ...(status === 404 ? { nomodel: true } : {}), ...(extra || {}) });
 }
 async function aiPost(url, headers, body, ms, outer){
@@ -175,7 +175,7 @@ async function aiPost(url, headers, body, ms, outer){
     throw aiError('network', (e && e.message) || 'network');
   }
   if(!r.ok){ const ra = r.headers && r.headers.get ? parseFloat(r.headers.get('retry-after')) : NaN;
-    throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null }); }
+    throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null, ...(j && j.error && typeof j.error.code === 'string' ? { code: j.error.code } : {}) }); }
   return j || {};
 }
 // New models keep arriving and each family refuses different settings, so there is no list of model names to keep up to date. A model that refuses a setting
@@ -312,7 +312,7 @@ async function claudeStream(url, headers, body, ms, outer, onText){
   try{
     let r; try{ r = await fetchT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ ...body, stream: true }) }, ms, ctl.signal); }catch(e){ throw fail(e); }
     if(!r.ok){ let j = null; try{ j = await r.json(); }catch(e){} const ra = r.headers && r.headers.get ? parseFloat(r.headers.get('retry-after')) : NaN;
-      throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null }); }
+      throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null, ...(j && j.error && typeof j.error.code === 'string' ? { code: j.error.code } : {}) }); }
     let text = '', stopReason = null, usage = null, buf = '';
     const handle = ev => { const line = ev.split('\n').find(l => l.startsWith('data:')); if(!line) return; let d = null; try{ d = JSON.parse(line.slice(5).trim()); }catch(e){ return; } if(!d) return;
       if(d.type === 'message_start' && d.message) usage = { ...(d.message.usage || {}) };
@@ -346,8 +346,31 @@ const AnthropicProvider = (() => {
   };
 })();
 
+// Shared AI: Claude through the Food Track server (js/platform/server.js), paid by the app's owner, with limits per person. Its "key" is the sign-in.
+// The same requests and answers as Claude above; the server also hears which helper asks (x-job), never keeps what is asked.
+const SharedProvider = (() => {
+  // several photos: 1200 px each, a single one (a receipt, a label) as large as Claude looks at it. One that cannot be read goes as it is.
+  const smaller = (b64, i, all) => Promise.resolve().then(() => shrink(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]), all.length > 1 ? 1200 : 1568, all.length > 1 ? .75 : .85)).catch(() => b64);
+  const S0 = () => typeof Server !== 'undefined' ? Server : null, M = AnthropicProvider.models;
+  return {
+    id: 'shared', get name(){ return t('provShared'); }, implemented: true, capabilities: AnthropicProvider.capabilities, models: M,
+    ready: () => !!(S0() && S0().sharedOk()), again: 1,   // everyday questions have only one model here: one more try when the server or Claude is busy for a moment
+    async chain(req){ return [...new Set([req.tier === 'advanced' ? M.advanced : M.default, M.default])]; },
+    timeoutFor: AnthropicProvider.timeoutFor,
+    async generate(req, model, outer){
+      if(req.search) throw aiError('unsupported', 'Shared AI: no web search', { fatal: true });
+      if((req.images || []).reduce((n, x) => n + x.length, 0) > 1.2e6) req = { ...req, images: await Promise.all(req.images.map(smaller)) };   // the server has little working time for each question
+      const from = Server.asking(), { base, key, head } = Server.ai, url = base() + '/v1/messages', h = { ...head(), 'x-api-key': key(), 'anthropic-version': '2023-06-01', ...(req.task ? { 'x-job': String(req.task).slice(0, 24) } : {}) };
+      try{ return claudeRead(typeof req.onText === 'function' ? await claudeStream(url, h, claudeBody(req, model), req.timeoutMs, outer, req.onText) : await aiPost(url, h, claudeBody(req, model), req.timeoutMs, outer)); }
+      catch(e){ throw Server.aiProblem(e, from); }
+    },
+    async listModels(){ return [M.default, M.advanced]; },
+    async testKey(){ return 0; },
+  };
+})();
+
 const AIProvider = (() => {
-  const registry = { gemini: GeminiProvider, openai: OpenAIProvider, openrouter: OpenRouterProvider, anthropic: AnthropicProvider };
+  const registry = { gemini: GeminiProvider, openai: OpenAIProvider, openrouter: OpenRouterProvider, anthropic: AnthropicProvider, shared: SharedProvider };
   // the provider in use: settings.provider. Athlete Profile H1: when nothing is picked yet, Claude (the app is built around Haiku); an older install that
   // only ever had a Gemini key keeps Gemini, so nothing stops working. Gemini stays for trying things out. Something unknown → Claude.
   const active = () => { const s = typeof settings !== 'undefined' ? settings : {};
@@ -426,7 +449,7 @@ const AIProvider = (() => {
             if(a.kind === 'rate') cool[coolKey(p, models[i])] = Date.now() + Math.min(COOL_MAX, e.retryAfterMs || COOL_DEF);
             const k = AIKinds[a.kind] || {};
             if(k.wait && !(e.retryAfterMs > 5000)){ await sleep(Math.max(0, Math.min(backoff(waits++), left() - MIN_TRY)), outer); }   // busy or offline: a short pause helps whatever comes next (not after "quota used up for N s": waiting can't help)
-            if(k.retry && again < maxRetry && a.kind !== 'rate') continue;   // opt-in same-model retry (default off); never into a 429
+            if(k.retry && again < Math.max(maxRetry, a.kind === 'overloaded' ? p.again | 0 : 0) && a.kind !== 'rate') continue;   // opt-in same-model retry (default off); never into a 429
             break;
           }
         }

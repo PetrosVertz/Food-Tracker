@@ -1,0 +1,5 @@
+js/vendor/barcode: the barcode and QR reader for phones without one of their own (iPhone). Unmodified files of
+- barcode-detector 3.2.6 (MIT, licenses/barcode-detector/LICENSE.txt): ponyfill.js, zxing-exported.js
+- zxing-wasm 3.1.9 (MIT, licenses/zxing-wasm/LICENSE.txt): zxing_reader.wasm
+The reader inside is ZXing-C++ (https://github.com/zxing-cpp/zxing-cpp), Apache License 2.0; the text of that licence is in licenses/body-muscles/LICENSE.txt.
+A newer version: replace the three files together and write the new version here. tools/check.js compares their fingerprints.

@@ -1,0 +1,55 @@
+// The general settings (changed in the control room) and the short list of events it shows.
+// Money is kept in millionths of a dollar ("micros"), so nothing is lost to rounding.
+export const DEFAULTS = {
+  signups: true, maxUsers: 50,   // new accounts allowed, and how many at most
+  aiOn: true,                    // the master switch for everybody's AI
+  aiDay: 50,                     // one person: requests a day
+  aiMonth: 500000,               // one person: $0.50 a month
+  aiTotal: 5000000,              // everybody together: $5 a month
+  aiDayTotal: 1000000,           // everybody together: $1 a day, so one bad day cannot use up the month (0 = no such limit)
+  pausedUntil: 0,                // the AI rests until this time (ms), then comes back by itself
+  aiNeedsOk: false,              // a new person gets the AI only after the owner's OK
+  smart: true,                   // the stronger, dearer models may be used; off = everybody gets the fast one
+  saverAt: 80,                   // from this % of the month's budget on, everybody gets the fast one (0 = never)
+  notice: '', noticeEl: '',      // a message shown once to everybody in the app: English, Greek
+  syncOn: true,                  // the online copy of food and workouts (src/sync.js); each person says yes to it for themselves
+  hubOn: true,                   // the Social Hub: friends, posts, comments (src/social.js); each person says yes to it for themselves
+  syncDay: 30000,                // ...and how many changes a day everybody together may copy: each costs the database 2 of its 100,000 free writes, so 40,000 stay for sign-in and the AI
+};
+export const aiIsOn = set => set.aiOn && Date.now() >= set.pausedUntil;
+
+export async function getSettings(db) {
+  const v = await db.prepare("SELECT value FROM settings WHERE key = 'general'").first('value');
+  return { ...DEFAULTS, ...(v ? JSON.parse(v) : {}) };
+}
+/** writes only what is given, in one step: two changes at the same moment both stay. A null takes a line out (json_patch) */
+export const saveSettings = (db, s, key = 'general') => db.prepare("INSERT INTO settings (key, value) VALUES (?, json_patch('{}', ?)) ON CONFLICT (key) DO UPDATE SET value = json_patch(value, ?)").bind(key, JSON.stringify(s), JSON.stringify(s));
+
+/** never throws: noting a problem must not cause another one. undo: { was, now } of a change that can be taken back */
+export async function note(env, kind, text, userId = null, undo = null) {
+  try {
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO events (at, kind, user_id, text, undo) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), kind, userId, String(text).slice(0, 300), undo && JSON.stringify(undo)),
+      env.DB.prepare('DELETE FROM events WHERE kind = ?1 AND id <= (SELECT id FROM events WHERE kind = ?1 ORDER BY id DESC LIMIT 1 OFFSET 1000)').bind(kind),   // 1,000 of each kind: what one person does cannot push the owner's own changes out
+    ]);
+  } catch (e) { console.error('note', e && e.message); }
+}
+
+export const dayNo = (t = Date.now()) => Math.floor(t / 864e5);
+export const monthOf = (t = Date.now()) => new Date(t).toISOString().slice(0, 7);
+/** what counts for this person: their own limit when set, else the general one, plus what was added for this month */
+export const limitsOf = (u, set) => ({ on: u.ai_on == null ? true : !!u.ai_on, day: u.ai_day ?? set.aiDay, month: (u.ai_month ?? set.aiMonth) + bonusOf(u) });
+export const bonusOf = u => u.ai_bonus_month === monthOf() ? u.ai_bonus : 0;
+
+/** Cloudflare's free plan has a daily amount of reading and of writing. After it the database refuses, with these words, until 00:00 UTC */
+export const usedUp = e => /exceeded D1's free tier daily/i.test((e && e.message) || '');
+
+/** one line per hour and part of the server, for the control room. Never throws. */
+export async function countTraffic(env, area, status, ms) {
+  const now = new Date();
+  try {
+    await env.DB.prepare(`INSERT INTO traffic (day, hour, area, requests, refused, errors, ms) VALUES (?, ?, ?, 1, ?, ?, ?)
+      ON CONFLICT DO UPDATE SET requests = requests + 1, refused = refused + excluded.refused, errors = errors + excluded.errors, ms = ms + excluded.ms`)
+      .bind(dayNo(), now.getUTCHours(), area, status >= 400 && status < 500 ? 1 : 0, status >= 500 ? 1 : 0, Math.max(0, ms)).run();
+  } catch (e) { console.error('traffic', e && e.message); }
+}

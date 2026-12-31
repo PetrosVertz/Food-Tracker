@@ -46,6 +46,23 @@ if (dupes.length) fail('sw.js SHELL lists twice: ' + dupes.join(', '));
 if (stale.length) fail('sw.js SHELL lists files index.html no longer loads: ' + stale.join(', '));
 if (!missing.length && !dupes.length && !stale.length) ok('sw.js SHELL matches index.html');
 
+// 2b. The server: no address without somebody to write to (privacy.html); the text people agree to has the same number on both sides
+{ const cfg = read('js/data/config.js'), at = (cfg.match(/const SERVER_URL = '([^']*)'/) || [])[1], who = cfg.match(/const PRIVACY = \{ name: '([^']*)', contact: '([^']*)' \}/);
+  if (at === undefined || !who) fail('config.js: SERVER_URL or PRIVACY not found');
+  else if (at && !(who[1].trim() && who[2].trim())) fail('SERVER_URL is set, but PRIVACY (config.js) has no name or no contact address: the privacy page would not say who is responsible');
+  else ok(at ? 'the privacy page names somebody to write to' : 'no server yet: PRIVACY (config.js) can stay empty');
+  const n = [read('js/platform/server.js').match(/AI_TEXT = (\d+)/), read('server/src/accounts.js').match(/CONSENT = (\d+)/)].map(m => m && m[1]);
+  if (!n[0] || n[0] !== n[1]) fail(`the consent text is number ${n[0]} in js/platform/server.js and ${n[1]} in server/src/accounts.js`); else ok(`consent text: number ${n[0]} on both sides`);
+  const c = [read('js/platform/server.js').match(/COPY_TEXT = (\d+)/), read('server/src/accounts.js').match(/ COPY = (\d+)/)].map(m => m && m[1]);
+  if (!c[0] || c[0] !== c[1]) fail(`the online copy's text is number ${c[0]} in js/platform/server.js and ${c[1]} in server/src/accounts.js`); else ok(`online copy text: number ${c[0]} on both sides`);
+  const h = [read('js/platform/server.js').match(/HUB_TEXT = (\d+)/), read('server/src/social.js').match(/ HUB = (\d+)/)].map(m => m && m[1]);
+  if (!h[0] || h[0] !== h[1]) fail(`the Social Hub's text is number ${h[0]} in js/platform/server.js and ${h[1]} in server/src/social.js`); else ok(`Social Hub text: number ${h[0]} on both sides`); }
+// 2c. The barcode reader is exactly the version in licenses/zxing-wasm/NOTICE.txt, and no program code comes from another website
+{ const sum = { 'ponyfill.js': '0b14c491ece7765f3f7d755c3de61d790a91f2be7d663149494e2c9a736930da', 'zxing-exported.js': '3e4f057c294b9e08675a31ff04ad039c45bf3b6b3b71939bdd5f960642aaf857', 'zxing_reader.wasm': '98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1' };
+  const other = Object.keys(sum).filter(f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'js/vendor/barcode', f))).digest('hex') !== sum[f]);
+  const far = [...scripts, 'index.html'].filter(f => fs.existsSync(path.join(root, f)) && /import\(\s*['"`]https?:|<script[^>]+src=["']https?:|['"`]https?:\/\/[^'"`\s]+\.m?js['"`?]/.test(read(f)));
+  if (other.length) fail('js/vendor/barcode differs from the known version: ' + other.join(', ')); else if (far.length) fail('program code from another website: ' + far.join(', ')); else ok('barcode reader: the known version, and no code from other websites'); }
+
 // 3. VERSION matches CACHE
 const ver = (read('js/data/config.js').match(/VERSION\s*=\s*'([^']+)'/) || [])[1];
 const cache = (sw.match(/CACHE\s*=\s*'([^']+)'/) || [])[1];
@@ -812,6 +829,13 @@ const E2E = [
   { f: 'tools/coach-actions-e2e.js', ok: 'coach actions + undo e2e', fail: 'coach actions + undo e2e', strict: false, t: 180000 },
   { f: 'tools/coach-talk-e2e.js', ok: 'coaches as a real conversation (turns, text first, streaming, corrected cards) e2e', fail: 'coach conversation e2e', strict: true, t: 180000 },
   { f: 'tools/pagetips-e2e.js', ok: 'coach page tips (dot, card, Open, restart, both languages) e2e', fail: 'coach page tips e2e', strict: true, t: 120000 },
+  { f: 'tools/account-e2e.js', ok: 'Google sign-in + shared AI (pretend Google and server, consent, limits, own key kept) e2e', fail: 'Google sign-in + shared AI e2e', strict: false, t: 120000 },
+  // needs the server's own test tools (npm ci --prefix server); on GitHub it runs in server-check.yml
+  ...(fs.existsSync(path.join(root, 'server/node_modules/miniflare')) ? [{ f: 'tools/copy-e2e.js', ok: 'online copy: two phones and the real server (join, both ways, conflicts, off, other account) e2e', fail: 'online copy e2e', strict: false, t: 180000 },
+    { f: 'tools/social-e2e.js', ok: 'Social Hub: friends on several phones and the real server (join, post, live messages, block, leave) e2e', fail: 'Social Hub e2e', strict: false, t: 180000 }] : []),
+  { f: 'tools/control-e2e.js', ok: 'control room page (demo: every page, phone + computer, controls) e2e', fail: 'control room page e2e', strict: false, t: 120000 },
+  { f: 'tools/hostile-e2e.js', ok: 'text from strangers never runs as code (every page, both languages, scanned products, AI answers) e2e', fail: 'text from strangers e2e', strict: false, t: 180000 },
+  { f: 'tools/scan-e2e.js', ok: "the app's own barcode and QR reader (iPhone) reads real pictures, also offline e2e", fail: 'barcode and QR reader e2e', strict: false, t: 90000 },
   { f: 'tools/setup-tour-e2e.js', ok: 'first setup + app tour (skip, save, Greek, tour controls, Reduce Motion, Settings) e2e', fail: 'first setup + app tour e2e', strict: true, t: 240000 },
   { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },

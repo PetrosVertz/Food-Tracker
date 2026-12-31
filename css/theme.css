@@ -2030,8 +2030,10 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 .clist{gap:22px}
 .cmsg.bot{flex-direction:column;align-items:stretch;gap:6px}
 .cmsg.bot+.cmsg.bot{margin-top:-10px}   /* back-to-back Coach messages stay together */
-.clbl{display:flex;align-items:center;gap:6px;color:var(--t-muted);font-size:12px;font-weight:var(--w-med);letter-spacing:.08em;text-transform:uppercase;line-height:1}
-.clbl .cav{flex:0 0 auto;width:auto;opacity:.9}
+/* his face, the name as a title, a faint AI Assistant under it */
+.clbl{display:flex;align-items:center;gap:var(--s2);line-height:1.2}
+.clbl .cav{flex:0 0 auto;width:auto}
+.cname b,.cname small{display:block} .cname b{color:var(--t-text);font-size:18px;font-weight:var(--w-bold)} .cname small{color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-reg)}
 .cmsg.bot .ctext{flex:none;padding-top:0;font-size:16px;line-height:1.5;white-space:normal}
 .cmsg.bot .ctext.cwork{font-size:var(--fs-label)}
 .ctext p{margin:0} .ctext p+p,.ctext p+ul,.ctext p+ol,.ctext ul+p,.ctext ol+p{margin-top:.65em}
@@ -2982,6 +2984,14 @@ body:has(#ovTour.open) .toast{visibility:hidden!important}
 .tr-back{flex:1;background:color-mix(in srgb,var(--t-bg) 10%,transparent);color:var(--t-bg)}
 .tr-back:disabled{opacity:.45;cursor:default}
 .tr-next{flex:2;background:var(--t-bg);color:var(--t-accent-ink,var(--t-accent))}
+/* Account page + shared AI (js/account.js) */
+.gbtn{display:flex;align-items:center;justify-content:center;gap:var(--s3);width:100%;margin:var(--s4) 0} .gbtn svg{flex:none}
+.accwho b,.accwho small{display:block} .accwho b{font-size:var(--fs-title,20px)} .accwho small{color:var(--t-muted)}
+.accuse{margin:var(--s3) 0} .accuse span{display:block;margin-bottom:var(--s2);color:var(--t-muted)} .accuse i{display:block;height:8px;border-radius:4px;background:var(--t-card2);overflow:hidden} .accuse b{display:block;height:100%;border-radius:4px;background:var(--t-accent)}
+.aioklist{margin:var(--s3) 0 0;padding-left:20px} .aioklist li{margin:0 0 var(--s3)}
+#accBody .hint a,:is(#aiOkMore,#copyOkMore) a{color:var(--t-accent-ink,var(--t-accent))}
+/* the coach chat says that it is an AI (js/coach.js draw, index.html #coachAi) */
+.caisay{margin:0;text-align:center} #ovCoach .ctitle .aibadge{flex:none;margin:0}
 
 /* ---------- See-through page tiles (owner 31 Dec 2026: "B but a bit less see-through") ----------
    Over a background layer (Background Icons on, or a Special Look) the tiles of every page are the card colour at 48 % with a thin edge, so the background and its
