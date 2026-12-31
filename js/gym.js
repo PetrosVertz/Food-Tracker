@@ -96,11 +96,51 @@ function tiredSet(exId, w, r, was, now){ w = +w || 0; r = +r || 0; if(!(now > wa
   if(isHold(exId)) return { w, r: Math.max(1, Math.round(r * f)) };
   const w2 = w > 0 && !gymBwDash(exId) ? Math.min(w, r25(w * f, exById(exId).e)) || w : w, k = w > 0 && !gymBwDash(exId) ? w / w2 : 1;
   return { w: w2, r: Math.max(1, Math.min(r, Math.round(30 * ((1 + r / 30) * f * k - 1)))) }; }
+// ---------- the comeback note and its window (owner, 31 Dec 2026: "a small warning on the top … if you press on it, a pop-up explains how far down your
+// weight has been taken and how many less sets you have, and you can either revert back to your normal one or keep the suggestion") ----------
+// Live only: x.cbn = the sets the saved workout asks for (on an exercise that got fewer), active.cbSeen = Keep was tapped in this workout; neither is saved with it.
+// lowest and highest part of the usual weight on screen (exercises build back at their own pace) → { p: '87' | '87–92', d: '13' | '8–13' } | null
+const cbSpan = () => { const f = cbIds().map(id => Math.round(comebackFactor(id) * 100)).filter(p => p < 100); if(!f.length){ if(comebackFactor() >= 1) return null; f.push(Math.round(comebackFactor() * 100)); }
+  const a = Math.min(...f), b = Math.max(...f); return { p: a === b ? '' + a : `${a}–${b}`, d: a === b ? '' + (100 - a) : `${100 - b}–${100 - a}` }; };
+const cbFewer = () => !!(active && !(comeback && comeback.own) && active.exercises.some(x => x.cbn));   // this workout was started with fewer sets
+const cbShow = () => comebackFactor() < 1 || (cbFewer() && !!comeback);
+const cbNote = () => `<button type="button" class="alert slim cbnote" data-cbopen>${svgIcon('warn', 22, 2)}<span><b>${esc(t('cbNoteT'))}</b><small>${esc(t(!cbSpan() ? 'cbNoteS3' : (active ? cbFewer() : cbEasy()) ? 'cbNoteS2' : 'cbNoteS', cbSpan() || {}))}</small></span>${svgIcon('chevR', 18, 2.2)}</button>`;
+const cbRows = x => x.sets.filter(s => s.type !== 'W' && !s.drop && s.side !== 'R').length;
+function openComeback(){ if(!cbShow()) return; const sp = cbSpan(), few = active ? cbFewer() : cbEasy(), rows = !active ? '' : active.exercises.map(x => { if(isCardio(x.exId)) return ''; const s = suggestFor(x.exId, x.reps), was = comeback.ref && +comeback.ref[x.exId], bits = [];
+    if(s && s.cb && was > 0 && +s.w > 0 && +s.w !== was && !(exById(x.exId) || {}).bw && (exById(x.exId) || {}).e !== 'bodyweight') bits.push(t('cbRowW', { a: fmt(was), b: fmt(+s.w) })); if(x.cbn > cbRows(x)) bits.push(t('cbRowS', { a: x.cbn, b: cbRows(x) }));
+    return bits.length ? `<div class="apro cbrow"><span>${esc(exName(x.exId))}</span><b>${bits.map(esc).join('<br>')}</b></div>` : ''; }).join('');
+  $('cbBody').innerHTML = `<p class="awlead">${esc(t(comeback.sick ? 'cbWinLeadS' : 'cbWinLead', { n: comeback.gap }))}</p>${sp ? `<div class="apro cbrow"><span>${esc(t('cbWinW'))}</span><b>${esc(t('cbWinWv', sp))}</b></div>` : ''}`
+    + (few ? `<div class="apro cbrow"><span>${esc(t('cbWinS'))}</span><b>${esc(t('cbWinSv'))}</b></div>` : '') + (rows ? `<h3 class="sect">${esc(t('cbWinToday'))}</h3>${rows}` : '') + `<p class="hint">${esc(t('cbWinHint') + (few ? ' ' + t(comeback.gap >= 21 ? 'cbWinHint2' : 'cbWinHint3') : ''))}</p>`;
+  open('ovCb'); }
+// back to the normal weights and sets, for this comeback; finished sets stay as they are. → an undo function
+function cbOwn(){ if(!comeback) return null; const added = [], plan = active && active.planned ? JSON.stringify(active.planned) : null; comeback.own = 1;
+  if(active) active.exercises.forEach(x => { const n = x.ended ? 0 : (x.cbn || 0) - cbRows(x); for(let i = 0; i < n; i++){ const a = x.uni ? uniPair() : [newSet()]; x.sets.push(...a); memTypes(x, a); a.forEach(z => added.push(z.id)); }
+    if(x.cbn && active.planned) active.planned.forEach(e => { if(e[0] === x.exId) e[1] = Math.max(e[1], x.cbn); }); });
+  const done = () => { saveG('cb'); if(active){ saveG('act'); renderSession(); } renderGym(); }; done();
+  return () => { if(!comeback) return; delete comeback.own; if(active){ if(plan) active.planned = JSON.parse(plan); active.exercises.forEach(x => { x.sets = x.sets.filter(z => z.done || !added.includes(z.id)); }); } done(); }; }
+
 function lastSessionDate(){ const s = sessions.slice().sort((a, b) => b.start.localeCompare(a.start))[0]; return s ? s.date : (profile.gymLast || null); }
 
-function comebackFactor(){ if(!comeback) return 1; const k = sessions.filter(s => s.start > comeback.at).length; return Math.min(1, comeback.base + .05 * k); }
+// comeback.own: they chose their normal weights and sets in the comeback window (cbOwn below)
+// Owner, 31 Dec 2026 ("do all the changes you recommend"): every exercise builds back on its own: +5 % each time IT was done since, at most 10 % a week (tendons and joints
+// need longer than muscle), so legs are not made heavier by push days. An exercise first done after the break has nothing to build back. Over after CB_DAYS.
+// No id = the lowest of the exercises in this workout (no workout open: of those done since the break; none yet = the start).
+const CB_DAYS = 42, cbAge = () => (Date.now() - new Date(comeback.at)) / 864e5;
+const cbIds = () => [...new Set(active ? active.exercises.map(x => x.exId) : sessions.filter(s => comeback && s.start >= comeback.at).flatMap(s => s.exercises.map(x => x.exId)))].filter(id => !isCardio(id));
+function comebackFactor(exId){ if(!comeback || comeback.own || cbAge() >= CB_DAYS) return 1;
+  if(!exId){ const ids = cbIds(); return ids.length ? Math.min(...ids.map(comebackFactor)) : active ? 1 : comeback.base; }
+  if(comeback.ref && comeback.ref[exId] === undefined) return 1;
+  const k = sessions.filter(s => s.start >= comeback.at && s.exercises.some(x => x.exId === exId && x.sets.some(z => z.done))).length;
+  return Math.min(1, Math.round((comeback.base + Math.min(.05 * k, .1 * Math.max(0, cbAge()) / 7)) * 100) / 100); }
 
-function cbBase(gap){ return gap >= 42 ? .7 : gap >= 21 ? .8 : .9; }
+// owner 31 Dec 2026: how much weight to come back with, by days without a workout: strength mostly holds for about 3 weeks, then goes slowly (trained
+// lifters: about 14% after 7 weeks, McMaster 2013), so a smooth line between these points, a little under what the studies found. Whole percent.
+const CB_PTS = [[14, 95], [21, 90], [42, 80], [84, 70]];
+function cbBase(gap){ const P = CB_PTS, n = P.length - 1; if(!(gap > P[0][0])) return P[0][1] / 100; if(gap >= P[n][0]) return P[n][1] / 100;
+  const i = P.findIndex(p => gap <= p[0]), a = P[i - 1], b = P[i]; return Math.round(a[1] + (b[1] - a[1]) * (gap - a[0]) / (b[0] - a[0])) / 100; }
+// ... and about a third fewer sets in the first 7 days back after 3+ weeks off: too much too soon is what hurts, not only the kilos
+// (sick, a shorter break: the first 4 days)
+const cbEasy = () => !!(comeback && !comeback.own && cbAge() < (comeback.gap >= 21 ? 7 : comeback.sick ? 4 : 0)), cbSets = n => Math.max(1, Math.round(n * 2 / 3));
 
 // Gym Coach intelligence: the next-session weight comes from js/gym-intel.js (double progression over comparable sessions, one weak day is not a
 // trend, breaks measured against your own rhythm), so the live workout hints and the coach always agree. Same fields as before: { w, r, last, first, est, cb, p }.
@@ -287,16 +327,21 @@ function memDropRows(x, rows, mem, sl){ if(hideM('D', x.exId)) return;
 function memDrop(x, rows){ if(atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
   rows.forEach(z => { if(!z.done && mem[sl[x.sets.indexOf(z)]]) z.w = ''; }); }
 
+// the start after `gap` days off → { base, sick, easy } | null. Sick for 3+ of those days (Away Mode): 5 % lighter than the same break in good health, and already after a week off
+function cbPlan(gap){ if(gap === null || gap < 7) return null; const td = todayKey(), from = addDays(td, -gap);
+  const sick = typeof Away !== 'undefined' && Away.list().some(e => { if(e.why !== 'sick') return false; const a = e.from > from ? e.from : from, b = e.to && e.to < td ? e.to : td; return (Date.parse(b) - Date.parse(a)) / 864e5 >= 2; });
+  return gap >= 14 || sick ? { base: Math.round(((gap >= 14 ? cbBase(gap) : 1) - (sick ? .05 : 0)) * 100) / 100, sick, easy: gap >= 21 || sick } : null; }
 function startSession(tpl){
-  const now = new Date(), gap = gapDays(), lw = lightWk();
-  if(gap !== null && gap >= 14 && !comeback){
+  const now = new Date(), gap = gapDays(), lw = lightWk(), cp = cbPlan(gap);
+  if(cp){   // also when an earlier comeback was not over yet, or its first workout was thrown away: this break counts, from the weights they last used
     const ref = {}; sessions.forEach(s => s.exercises.forEach(x => { const h = exHistory(x.exId), n = h.filter(z => !z.light); if(h.length) ref[x.exId] = +(n.length ? n : h).pop().top.w; }));
-    comeback = { at: now.toISOString(), base: cbBase(gap), gap, ref }; saveG('cb');
+    comeback = { at: now.toISOString(), base: cp.base, gap, ref, ...(cp.sick ? { sick: 1 } : {}) }; saveG('cb');
   }
+  const eb = cbEasy(), nSets = e => isCardio(e.exId) ? +e.sets || 3 : lw ? lwSets(+e.sets || 3) : eb ? cbSets(+e.sets || 3) : +e.sets || 3;   // Light Week already asks for fewer: never both cuts
   active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [], ...(lw ? { light: true } : {}),
     // what the saved workout asked for that day (a Light Week asks for fewer sets), so a skip or a set less is known, not guessed (AthleteState.habits)
-    ...(tpl && tpl.exercises.length ? { planned: tpl.exercises.map(e => [e.exId, lw && !isCardio(e.exId) ? lwSets(+e.sets || 3) : +e.sets || 3]) } : {}),
-    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: lw && !isCardio(e.exId) ? lwSets(e.sets || 3) : e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
+    ...(tpl && tpl.exercises.length ? { planned: tpl.exercises.map(e => [e.exId, nSets(e)]) } : {}),
+    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: nSets(e) }, () => newSet()), ...(eb && !lw && nSets(e) < (+e.sets || 3) ? { cbn: +e.sets || 3 } : {}), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
   active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
   active.exercises.forEach(x => { memTypes(x, x.sets); attInit(x); });   // Refinements #7 (+ the attachment remembered for the exercise, part 06): a set that was a failure set last time starts marked F (draft)
@@ -349,9 +394,8 @@ function renderSession(){
   if(!active) return;
   { const nm = active.name && active.name !== t('emptyWorkout') ? active.name : ''; $('sesName').textContent = nm; $('sesDkTitle').textContent = nm; $('sesDkTitle').title = nm; } tickClock();   // #13: the same name, faint, over the dots   // 0.7.3: blank until the workout has a name
   gymHeadRobot('sesCoach');   // 0.7.7: the Gym Coach robot, top right of the header
-  const cb = comebackFactor();
   const day = suppLog[todayKey()] || {}, sp = supps.filter(s => s.often === 'training' || (s.times || []).some(x => x === 'pre' || x === 'post'));
-  $('sesSupps').innerHTML = (cb < 1 ? `<div class="alert" style="cursor:default">${t('cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>` : '') +
+  $('sesSupps').innerHTML = (cbShow() && !active.cbSeen ? cbNote() : '') +
     (sp.length ? `<div class="slots" style="margin:0 0 10px"><small class="rmeta" style="align-self:center">${t('suppsNow')}</small>${sp.map(s => { const sl = (s.times || []).find(x => x === 'pre' || x === 'post') || (s.times || [])[0] || 'any'; const k = `${s.id}|${sl}`;
       return `<button class="slot ${day[k] ? 'taken' : ''}" data-ssup="${k}">${day[k] ? svgIcon('check', 14, 2.6) + ' ' : ''}${suppIcon(s)} ${esc(suppName(s))}</button>`; }).join('')}</div>` : '');
   if(active.clock0 === undefined) active.clock0 = active.exercises.length ? new Date(active.start).getTime() : null;   // workouts started before 0.6.0
@@ -1529,7 +1573,7 @@ const CARDIO_FIRST = ['treadmill', 'bike', 'rower', 'elliptical', 'stairs', 'wal
 function renderTodayRec(){
   const el = $('dRec'); if(el) el.innerHTML = '';
   const isToday = daysUntil(curDay) === 0, di = dayInfo(curDay), live = !!active && active.date === curDay, skipped = !!(days[curDay] && days[curDay].skipped);
-  let lab, btns = '', gym = false;
+  let lab, btns = '', gym = false, aw = false;
   if(di.type === 'gym'){ gym = true; lab = t('gdGym');
     if(isToday && live) btns = `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>`;
     else if(!live && sessions.some(s => s && s.date === curDay)) btns = `<span class="gddone">${svgIcon('check', 14, 3)}${t('gdDone')}</span>`;   // trained that day: a gold Done, nothing left to skip or start
@@ -1537,9 +1581,9 @@ function renderTodayRec(){
   else if(skipped){ lab = t('gymSkipped'); btns = `<button class="undobtn" type="button" data-unskip>${t('undo')}</button>`; }
   else{ lab = t('gdRest');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
-  if(Away.isOff(curDay) && !live && !sessions.some(s => s.date === curDay)){ gym = false; lab = t('awShort');   // Away Mode: the line says so, one tap to see or end it
+  if(Away.isOff(curDay) && !live && !sessions.some(s => s.date === curDay)){ gym = false; aw = true; lab = t('awShort');   // Away Mode: the line says so, one tap to see or end it
     btns = `<button class="undobtn" type="button" data-away>${t('awDetails')}</button>` + (isToday && !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''); }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic${aw ? ' aw' : ''}">${aw ? svgIcon('plane', 24, 2) : colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
   const sk = $('dBlocks').querySelector('[data-skipday]'), go = $('dBlocks').querySelector('[data-gymstart]');   // owner 22 Dec: both are press and hold, so a stray tap never skips or starts
   if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
   if(go) holdButton(go, 500, 'holdStart', () => gymStartToday());
@@ -1626,6 +1670,7 @@ function flameDefs(){ if(document.getElementById('flDefs')) return;
     + `<linearGradient id="flM-${k}" class="fl-${k}" ${inner}>${st(0, '--fb')}${st(0.6, '--fh')}${st(1, '--fb')}</linearGradient>`).join('');
   document.body.insertAdjacentHTML('beforeend', `<svg id="flDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${g}`
     + `<linearGradient id="flA-uv" class="fl-uv" ${body}>${st(0, '--ab')}${st(0.45, '--am')}${st(1, '--ad')}</linearGradient>`
+    + `<mask id="flOutM" maskUnits="userSpaceOnUse" x="-10" y="-10" width="84" height="100"><rect x="-10" y="-10" width="84" height="100" fill="#fff"/><path d="${flameFrames(0).o[0]}" fill="#000"/></mask>`   // streak 0: only what lies outside the flame shows
     + Array.from({ length: FLAME_NEON }, (x, i) => `<linearGradient id="flN-${i}" class="fl-n${i}" ${inner}>${st(0, '--fnh')}${st(0.45, '--fn')}${st(1, '--fnd')}</linearGradient>`).join('')   // the neon fire of each year
     + '</defs></svg>'); }
 // size = the flame's height in px. 30 px and up is the big flame (glow, embers, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
@@ -1635,7 +1680,8 @@ function flameIcon(n, size){ flameDefs();
   const layer = (k, attrs) => { const v = full ? fr[k] : fr[k].filter((x, i) => i % 2 === 0);   // small flames: every second frame is plenty
     return `<path ${attrs} d="${fr[k][0]}">${still ? '' : `<animate attributeName="d" dur="${dur}s" repeatCount="indefinite" values="${v.join(';')}"/>`}</path>`; };
   const lick = c => `<path class="fl-lk ${c}" d="M0 -9C1 -4 5 -1 5 4C5 8 3 10 0 10S-5 8 -5 4C-5 0 -1 -3 0 -9Z"/>`;   // a lick of fire that breaks off the tip, rises and burns out
-  const svg = `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true">`
+  // streak 0 (owner 31 Dec 2026: "the empty outline, but use the outline of the current streak 1 flame"): that flame's outer line only, nothing inside, no number beside it
+  const svg = out ? `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true"><path class="fl-o" mask="url(#flOutM)" d="${rest}"/></svg>` : `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true">`
     + (f.year ? layer('b', 'class="fl-nb"') : '')
     + (f.lv >= 1 && !still ? `<g transform="translate(37 14)">${lick('a')}</g>` + (f.lv >= 3 ? `<g transform="translate(16 32)">${lick('b')}</g>` : '') + (f.lv >= 4 ? `<g transform="translate(53 38)">${lick('c')}</g>` : '') : '')
     + layer('o', `class="fl-o" fill="url(#flG-${f.key})"`) + (f.sig === 'shift' ? layer('o', 'class="fl-alt" fill="url(#flA-uv)"') : '')
@@ -2462,9 +2508,8 @@ function renderGym(){
   const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
   $('gStart').textContent = active ? t('resume', { m: Math.floor((Date.now() - new Date(active.start)) / 60000) }) : tp ? t('startToday', { n: tp.name }) : t('startAny');
   $('gStart').classList.toggle('hide', !!sec);   // 0.6.1: no Start button inside the Library
-  const gap = gapDays(), cb = comebackFactor();
-  $('gBanner').innerHTML = sec ? '' : Away.now() ? Away.banner() : cb < 1 ? `<div class="alert" style="cursor:default">${t('cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>`
-    : gap !== null && gap >= 14 && !active ? `<div class="alert slim"><span><b>${t('breakT', { n: gap })}</b><small>${t('breakTxt', { p: Math.round(cbBase(gap) * 100) })}</small></span></div>` : '';
+  const gap = gapDays(), cp = cbPlan(gap);
+  $('gBanner').innerHTML = sec ? '' : Away.now() ? Away.banner() : cp && !active ? `<div class="alert slim"><span><b>${t('breakT', { n: gap })}</b><small>${t(cp.easy ? 'breakTxtS' : 'breakTxt', { p: Math.round(cp.base * 100) })}</small></span></div>` : cbShow() ? cbNote() : '';
   hubHead('pgGym', 'gDate', !sec);   // 0.8: bento home header (ui.js)
   { const shown = !$('pgGym').classList.contains('hide'), st = !sec && shown ? 'hub' : 'away', fresh = st === 'hub' && renderGym.st !== 'hub'; renderGym.st = st;
     if(st === 'hub') renderGymHub(fresh); else ghRecStop(); }   // drawn only while it shows (renderAll runs on every page)

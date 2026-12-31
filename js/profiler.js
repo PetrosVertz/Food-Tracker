@@ -311,6 +311,7 @@ const Profiler = (() => {
     try{ r.scorecard = typeof AthleteScore !== 'undefined' ? AthleteScore.summary() : null; }catch(e){ r.scorecard = null; }
     r.workouts = o && o.brief ? null : att(workoutLog, null); r.logging = att(loggingQuality, null); r.foodDetail = o && o.brief ? null : att(foodDetail, null); r.supplements = att(supplements, null);
     r.learned = o && o.brief ? null : att(learned, null);   // what the app concluded about the person and from what, so a wrong line can be traced from this file
+    r.usage = att(() => typeof UsageProfile !== 'undefined' ? UsageProfile.profile() : null, null);   // how they record things (js/athlete/usage.js), read by Away Mode
     r.log = { opensPerDay: m.opens, errors: errorKinds(m.errors), workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };

@@ -76,6 +76,9 @@
 .hbmoreb{width:100%;margin:0 0 8px}.hbwait{text-align:center;padding:40px 0}
 .hbnone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 20px;text-align:center;color:var(--t-muted)}.hbnone b{color:var(--t-text);font-size:var(--fs-title)}.hbnone p{margin:0 0 8px;font-size:var(--fs-body);line-height:1.4;max-width:300px}.hbnone .btn{min-width:200px}
 
+/* see-through like the tiles of the other pages (css/theme.css, --tileA) */
+html.bgfx section.page :is(.hbpost,.hbtile){background-color:color-mix(in srgb,var(--t-card) var(--tileA),transparent)}
+
 /* joining */
 .hbwel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:14px 6px}
 .hbwel img{border-radius:24px;box-shadow:var(--t-shadow)}.hbwel h2{margin:8px 0 0;font-size:26px;font-weight:800;line-height:1.15}.hbwel>p{margin:0;color:var(--t-muted);font-size:var(--fs-body);line-height:1.4}
