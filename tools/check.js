@@ -823,6 +823,8 @@ const E2E = [
   { f: 'tools/coach-talk-e2e.js', ok: 'coaches as a real conversation (turns, text first, streaming, corrected cards) e2e', fail: 'coach conversation e2e', strict: true, t: 180000 },
   { f: 'tools/pagetips-e2e.js', ok: 'coach page tips (dot, card, Open, restart, both languages) e2e', fail: 'coach page tips e2e', strict: true, t: 120000 },
   { f: 'tools/account-e2e.js', ok: 'Google sign-in + shared AI (pretend Google and server, consent, limits, own key kept) e2e', fail: 'Google sign-in + shared AI e2e', strict: false, t: 120000 },
+  // needs the server's own test tools (npm ci --prefix server); on GitHub it runs in server-check.yml
+  ...(fs.existsSync(path.join(root, 'server/node_modules/miniflare')) ? [{ f: 'tools/copy-e2e.js', ok: 'online copy: two phones and the real server (join, both ways, conflicts, off, other account) e2e', fail: 'online copy e2e', strict: false, t: 180000 }] : []),
   { f: 'tools/control-e2e.js', ok: 'control room page (demo: every page, phone + computer, controls) e2e', fail: 'control room page e2e', strict: false, t: 120000 },
   { f: 'tools/hostile-e2e.js', ok: 'text from strangers never runs as code (every page, both languages, scanned products, AI answers) e2e', fail: 'text from strangers e2e', strict: false, t: 180000 },
   { f: 'tools/scan-e2e.js', ok: "the app's own barcode and QR reader (iPhone) reads real pictures, also offline e2e", fail: 'barcode and QR reader e2e', strict: false, t: 90000 },

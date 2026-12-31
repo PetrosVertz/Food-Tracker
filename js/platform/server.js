@@ -1,15 +1,17 @@
-// The Food Track server (server/README.md): Google sign-in, the shared AI and the owner's message. Nothing else is sent: food, workouts and settings stay on the phone.
+// The Food Track server (server/README.md): Google sign-in, the shared AI, the online copy of food and workouts (js/platform/online-copy.js) and the owner's message.
 // Food Track · Gym Buddy — plain browser script (no build step). Off while SERVER_URL (js/data/config.js) is empty: no request, and nothing about it on screen.
 // What this phone remembers is Store name 'account' (this phone only, never in a backup): { id, provider, name, token, expiresAt,
 //   aiOk: when the person agreed to the shared AI (the server keeps it too), untold: the server does not know yet that they stopped, owed: { id, token } the same after signing out (settle), before: the AI provider used until then, me: the last answer of /v1/me, seen: the last message read,
 //   pending: { state, nonce, at } while the person is at Google }
-// The screens are in js/account.js.
+// Settings, keys and chats never leave the phone; food, workouts and body data only after a yes to the online copy. The screens are in js/account.js.
 
 const Server = (() => {
   const AI_TEXT = 1;   // the version of what the person agrees to (strings.js shC1 …) = CONSENT in server/src/accounts.js: +1 on both when its meaning changes
+  const COPY_TEXT = 1;   // the same for the online copy (cpC1 …) = COPY there
   const on = () => typeof SERVER_URL === 'string' && !!SERVER_URL, base = () => SERVER_URL.replace(/\/+$/, '');
   const acc = () => Store.load('account', null) || {}, put = p => Store.save('account', { ...acc(), ...p });
   const young = () => typeof profile !== 'undefined' && +profile.age > 0 && +profile.age < 18;   // the shared AI is for adults (Anthropic's rules for apps, and the law on health data)
+  const under16 = () => typeof profile !== 'undefined' && +profile.age > 0 && +profile.age < 16;   // the online copy: 16 is old enough to say yes for oneself everywhere in the EU
   const signedIn = () => on() && !!acc().token, sharedOk = () => signedIn() && !!acc().aiOk && !young();
   /** the server has a yes of this person, given here or on another phone, whatever AI this phone uses now */
   const agreed = () => signedIn() && !acc().untold && !!(acc().aiOk || (acc().me && acc().me.ai && acc().me.ai.agreed));
@@ -31,21 +33,24 @@ const Server = (() => {
 
   // ---------- Google sign-in: a whole-page trip to Google and back (pop-ups are not reliable in an iPhone Home Screen app) ----------
   const word = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-  async function google(){
-    const c = await call('GET', '/v1/config'); if(!c.google) throw fail('provider_off');
-    const p = { state: word(), nonce: word(), at: Date.now() };
+  let conf = null;   // { google, ai, copy }: what this server offers, asked for once per start
+  const config = async () => conf || (conf = await call('GET', '/v1/config'));
+  /** why: 'ai' | 'join' | 'acc', where the person came from; finish() gives it back */
+  async function google(why){
+    const c = await config(); if(!c.google) throw fail('provider_off');
+    const p = { state: word(), nonce: word(), at: Date.now(), why };
     if(!put({ pending: p })) throw fail('server');   // the phone is full: Store already said so
     Phone.goGoogle({ client: c.google, state: p.state, nonce: p.nonce });
   }
   // coming back: Google puts its answer after the # of the address. It is taken away at once (this file loads before the pages read the address).
   let back = null;
   { const h = location.hash || ''; if(/[#&]state=/.test(h) && /[#&](id_token|error)=/.test(h)){ back = new URLSearchParams(h.slice(1)); history.replaceState(null, '', location.pathname + location.search); } }
-  /** after start-up: finishes a sign-in that began before. → null (there was none) or { isNew } */
+  /** after start-up: finishes a sign-in that began before. → null (there was none) or { isNew, why } */
   async function finish(){
     if(!back || !on()) return null; const b = back, p = acc().pending; back = null; put({ pending: undefined });
     if(b.get('error')) throw fail('cancelled');
     if(!p || b.get('state') !== p.state || Date.now() - p.at > 15 * 60e3) throw fail('bad_token');   // not the answer to a question this phone asked
-    return signIn('google', b.get('id_token'), p.nonce);
+    return { ...await signIn('google', b.get('id_token'), p.nonce), why: p.why };
   }
   /** idToken: from Google's page, or from the phone's own Google / Apple window in the Capacitor app */
   async function signIn(provider, idToken, nonce){
@@ -68,8 +73,18 @@ const Server = (() => {
   async function settle(){ const o = acc().owed; if(!on() || !o || !o.token) return;
     try{ await call('POST', '/v1/me/consent', { yes: false }, o.token); await call('POST', '/v1/auth/signout', {}, o.token).catch(() => {}); put({ owed: undefined }); }catch(e){ if(e.code === 'signed_out') put({ owed: { id: o.id } }); } }
   async function erase(){ await call('DELETE', '/v1/me'); forget('gone'); }
-  /** everything the server keeps about this person, as a file to save */
-  const mine = async () => new Blob([JSON.stringify(await call('GET', '/v1/me/data'), null, 2)], { type: 'application/json' });
+  /** everything the server keeps about this person, as a file to save: about the account, and every record of the online copy */
+  async function mine(){ const d = await call('GET', '/v1/me/data'), savedInTheApp = []; let since = 0, r;
+    do { r = await call('GET', '/v1/me/records?since=' + since); savedInTheApp.push(...r.changes); since = r.next; } while(r.more);
+    return new Blob([JSON.stringify({ ...d, savedInTheApp }, null, 2)], { type: 'application/json' }); }
+
+  // ---------- the online copy (js/platform/online-copy.js) ----------
+  const copy = {
+    pull: since => call('GET', `/v1/sync/pull?since=${since}&schema=${Store.SCHEMA}`),
+    push: changes => call('POST', '/v1/sync/push', { schema: Store.SCHEMA, changes }),
+    async agree(yes){ const tok = acc().token; turn++; const r = await call('POST', '/v1/me/copy', yes ? { yes, adult: true, text: COPY_TEXT } : { yes }); turn++; if(tok !== acc().token) throw fail('signed_out');
+      const me = acc().me; if(me && me.copy) put({ me: { ...me, copy: { ...me.copy, since: r.since } } }); return r; },
+  };
 
   // ---------- the shared AI (ai-provider.js SharedProvider) ----------
   const said = yes => { const me = acc().me; return me && me.ai ? { me: { ...me, ai: { ...me.ai, agreed: yes } } } : {}; };
@@ -88,5 +103,7 @@ const Server = (() => {
     if(c === 'server') return aiError('overloaded', words('server'), { plain: true, code: c, status: e.status, retryAfterMs: e.retryAfterMs });   // a hiccup: worth another try
     return aiError(/limit|paused|busy|total|slow|large|used/.test(c) ? 'cap' : 'auth', words(c), { fatal: true, plain: true, code: c, status: e.status }); }
 
-  return { on, signedIn, sharedOk, young, agreed, account: acc, google, finish, signIn, refresh, settle, signOut, erase, mine, useShared, stopShared, heal, asking, aiProblem, ai: { base: () => base() + '/ai', key: () => acc().token || '', head }, seen: x => put({ seen: x }) };
+  /** what the server offers, once it is known */
+  const offers = () => conf;
+  return { on, signedIn, sharedOk, young, under16, config, offers, copy, agreed, account: acc, google, finish, signIn, refresh, settle, signOut, erase, mine, useShared, stopShared, heal, asking, aiProblem, ai: { base: () => base() + '/ai', key: () => acc().token || '', head }, seen: x => put({ seen: x }) };
 })();

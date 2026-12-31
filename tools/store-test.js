@@ -837,6 +837,37 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!('settings' in JSON.parse(Store.backup ? J(Store.backup()) : '{}')), 'coach model: stays on the device (not in a backup)');
 }
 
+// ---------- the online copy (Store.copy; js/platform/online-copy.js) ----------
+{
+  const day = '2026-12-30', init = { 'ft.schema': '2', 'ft.foods.v1': J([{ id: 'a', name: 'Rice' }, { id: 'b', name: 'Oats' }]), 'ft.log.v1': J({ [day]: [{ id: 'e1', kcal: 100 }, { id: 'e2', kcal: 200 }] }), 'ft.weights.v1': J({ [day]: 80, '': 1, ['x'.repeat(301)]: 2 }), 'ft.profile.v1': J({ sex: 'f' }), 'ft.gym.active': J({ id: 'w', exercises: [] }), 'ft.settings.v1': J({ geminiKey: 'secret' }) };
+  const { Store, ls } = boot(init), C = Store.copy, all = () => J(C.names().map(n => C.rows(n)));
+  check(!C.names().includes('active') && !C.names().includes('settings') && !C.names().includes('account') && C.names().length === Store.dataNames().length - 1, 'online copy: every saved list but the running workout; never settings, keys or the sign-in');
+  check(J(C.rows('foods').map(r => r[0])) === '["a","b"]' && J(C.rows('dayLog').map(r => r[0])) === J([day + '/e1', day + '/e2']) && J(C.rows('profile')) === '[["_",{"sex":"f"},0]]', 'online copy: records are read with the same keys as the change table');
+  check(J(C.rows('weights')) === J([[day, 80, 0]]), 'online copy: a key the server cannot take (empty, or longer than 300 letters) stays on the phone');
+  const heard = []; Store.onChange((n, ch, how) => heard.push(n + ' ' + how));
+  const foodsBefore = ls.getItem('ft.foods.v1');
+  const ok = C.take({ foods: [['b', { id: 'b', name: 'Oat Flakes' }, 500], ['c', { id: 'c', name: 'Feta' }, 600], ['a', undefined, 700]], dayLog: [[day + '/e1', undefined, 5], ['2026-12-29/z', { id: 'z', kcal: 1 }, 6]], weights: [[day, 79.5, 9]], profile: [['_', { sex: 'f', age: 30 }, 10]] });
+  check(ok === true && ls.getItem('ft.foods.v1') === J([{ id: 'b', name: 'Oat Flakes' }, { id: 'c', name: 'Feta' }]), 'take: a changed record keeps its place, a new one comes last, a deleted one goes');
+  check(J(Store.load('dayLog')) === J({ [day]: [{ id: 'e2', kcal: 200 }], '2026-12-29': [{ id: 'z', kcal: 1 }] }) && Store.load('weights')[day] === 79.5 && Store.load('weights')['x'.repeat(301)] === 2 && Store.load('profile').age === 30, 'take: diary days, lists by date and single values; what was not named stays');
+  check(C.when('foods', 'b') === 500 && C.when('foods', 'a') === 700 && C.when('dayLog', day + '/e1') === 5 && C.gone('foods', 'a') && !C.gone('foods', 'b'), 'take: the other phone\'s change times are kept, so nothing goes back as new');
+  check(heard.length === 4 && heard.every(x => / import$/.test(x)), 'take: the app hears it as an import, once per list'); check(!ls.getItem('ft.journal.v1'), 'take: no journal left behind');
+  // the next change here must count as newer, even on a phone whose clock is behind
+  const future = Date.now() + 9e6; C.take({ foods: [['b', { id: 'b', name: 'From A Phone Ahead' }, future]] }); Store.save('foods', [{ id: 'b', name: 'Mine Again' }, { id: 'c', name: 'Feta' }]);
+  check(C.when('foods', 'b') === future + 1, 'a change here is newer than the one it replaces, whatever this phone\'s clock says'); Store.save('foods', [{ id: 'c', name: 'Feta' }]); check(C.when('foods', 'b') === future + 2 && C.gone('foods', 'b'), '... a delete too');
+  check(J(C.build({ foods: [['a', { id: 'a' }], ['b', undefined]], dayLog: [[day + '/x', { id: 'x' }]], weights: [[day, 80]], targets: [['_', { k: 1 }]], ui: [['_', {}]], streak: [] })) === J({ foods: [{ id: 'a' }], dayLog: { [day]: [{ id: 'x' }] }, weights: { [day]: 80 }, targets: { k: 1 } }), 'build: the same lists from records alone');
+  C.take({ sessions: [['s9', { id: 's9', start: '2026-03-02T10:00:00Z', exercises: [] }, 5], ['s8', { id: 's8', start: '2026-03-01T10:00:00Z', exercises: [] }, 6]] });
+  { const l = Store.load('sessions', []), st = l.map(s => String(s.start)); check(J(st) === J(st.slice().sort()) && l.some(s => s.id === 's9'), 'workouts from the copy stand in the order they were done (the last one is "last time")', st); }
+  // all or nothing
+  const was = all(); ls.failKeys.add('ft.weights.v1'); check(C.take({ foods: [['q', { id: 'q', name: 'Q' }, 1]], weights: [[day, 70, 1]] }) === false && all() === was && !C.when('foods', 'q'), 'take: when one list cannot be written, none is'); ls.failKeys.clear();
+  // nonsense from outside never gets in
+  C.take({ foods: [['n1', 'text', 1], ['n2', { id: 'other' }, 1], ['n3', null, 1]], dayLog: [['nodate/x', { id: 'x' }, 1], [day + '/y', 7, 1]], settings: [['_', { geminiKey: 'stolen' }, 1]], active: [['_', { id: 'x' }, 1]], nothing: [['a', 1, 1]] });
+  check(all() === was && Store.load('settings').geminiKey === 'secret' && Store.load('active').id === 'w', 'take: records of the wrong shape, phone-only names and unknown names are left out');
+  // a list that is gone without having been deleted (damaged storage) is not a delete
+  const hurt = boot({ ...init, 'ft.foods.v1': '[{"id":"a","na' }); check(!hurt.Store.copy.rows('foods').length && !hurt.Store.copy.gone('foods', 'a'), 'a damaged list does not look like deleted records'); hurt.Store.save('foods', []); check(!hurt.Store.copy.gone('foods', 'a'), '... not even after the app saved an empty list over it');
+  check(hurt.Store.copy.take({ foods: [['a', { id: 'a', name: 'Rice' }, 3]] }) && hurt.Store.load('foods')[0].name === 'Rice', '... and the online copy can put it back');
+  check(Store.deviceNames().includes('copy') && !J(Store.snapshot()).includes('copy:'), 'online copy: its own notes stay on this phone, never in a backup');
+}
+
 setTimeout(() => {
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);

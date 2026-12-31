@@ -1,15 +1,15 @@
 // Food Track server (Cloudflare Worker + D1). What it does and how to put it online: server/README.md
 import { ApiError, json, list } from './http.js';
-import { consent, deleteAccount, me, mine, requireUser, signIn, signOut } from './accounts.js';
-import { pull, push } from './sync.js';
+import { consent, copyConsent, deleteAccount, me, mine, requireUser, signIn, signOut } from './accounts.js';
+import { myRecords, pull, push } from './sync.js';
 import { aiError, messages, models } from './ai.js';
 import { control } from './control.js';
-import { countTraffic, note, usedUp } from './settings.js';
+import { countTraffic, getSettings, note, usedUp } from './settings.js';
 import { tidy } from './tidy.js';
 import { tell } from './alerts.js';
 import { brake, lineOf, seldom } from './brakes.js';
 
-const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'POST /v1/auth/signout', 'POST /v1/me/consent'];   // a blocked person may still take back their yes (not give it), take their data and go
+const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'GET /v1/me/records', 'POST /v1/auth/signout', 'POST /v1/me/consent', 'POST /v1/me/copy'];   // a blocked person may still take back a yes (not give it), take their data and go
 
 // /v1 stays as it is for good: app-store versions on people's phones keep calling it. A breaking change becomes /v2 next to it.
 async function route(req, env, url, ctx, from) {
@@ -17,13 +17,15 @@ async function route(req, env, url, ctx, from) {
   await brake(env, room ? 'BRAKE_DOOR' : at === 'POST /v1/auth/signin' ? 'BRAKE_SIGNIN' : 'BRAKE_ADDRESS', from);
   if (at === 'GET /v1/health') { await env.DB.prepare('SELECT seq FROM users LIMIT 1').first(); return json({ ok: true }); }
   // what the app needs before anybody is signed in. The first Google id is the website's.
-  if (at === 'GET /v1/config') return json({ google: list(env.GOOGLE_CLIENT_IDS)[0] || null, ai: !!env.ANTHROPIC_API_KEY });
+  if (at === 'GET /v1/config') return json({ google: list(env.GOOGLE_CLIENT_IDS)[0] || null, ai: !!env.ANTHROPIC_API_KEY, copy: (await getSettings(env.DB)).syncOn });
   if (at === 'POST /v1/auth/signin') return signIn(req, env, ctx);
   if (room) return control(req, env, url);
   const signedIn = {
     'GET /v1/me': u => me(u, env),
     'GET /v1/me/data': u => mine(u, env),
+    'GET /v1/me/records': u => myRecords(url, u, env),
     'POST /v1/me/consent': u => consent(req, u, env),
+    'POST /v1/me/copy': u => copyConsent(req, u, env),
     'DELETE /v1/me': u => deleteAccount(u, env),
     'POST /v1/auth/signout': u => signOut(u, env),
     'POST /v1/sync/push': u => push(req, u, env),

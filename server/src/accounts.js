@@ -10,6 +10,10 @@ export const DECIDED = 365 * 864e5;   // how long a block or a limit outlives a 
 // The version of the shared AI's consent text (js/data/strings.js shC1 …). When the text changes in meaning: +1 here and AI_TEXT in
 // js/platform/server.js, and everybody is asked again.
 export const CONSENT = 1;
+// The same for the online copy of food and workouts (strings.js cpC1 …) = COPY_TEXT in js/platform/server.js
+export const COPY = 1;
+/** since when this person has the online copy, or null. A phone that knows another time starts afresh: the copy was deleted in between */
+export const copySince = u => u.copy_to === COPY ? u.copy_at : null;
 
 // the app may say what it is (header x-app: web/0.8.2, ios/0.9, android/0.9); anything else is ignored
 const appOf = req => (/^(web|ios|android)\/[\w.-]{1,24}$/.exec(req.headers.get('x-app') || '') || [null])[0];
@@ -76,7 +80,7 @@ export async function requireUser(req, env, evenBlocked) {
 export async function me(user, env) {
   const set = await getSettings(env.DB), lim = limitsOf(user, set);
   const micros = await env.DB.prepare('SELECT micros FROM ai_month WHERE month = ? AND user_id = ?').bind(monthOf(), user.id).first('micros');
-  return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, seq: user.seq,
+  return json({ user: { id: user.id, name: user.name, createdAt: user.created_at }, schema: user.schema, copy: { open: set.syncOn, since: copySince(user), seq: user.seq },
     ai: { ready: !!env.ANTHROPIC_API_KEY && aiIsOn(set), on: lim.on, waiting: !!user.waiting, agreed: user.agreed_to === CONSENT, today: user.ai_used_day === dayNo() ? user.ai_used : 0, day: lim.day, month: lim.month > 0 ? Math.min(1, (micros || 0) / lim.month) : 1 },
     notice: set.notice || set.noticeEl ? { en: set.notice || set.noticeEl, el: set.noticeEl || set.notice } : null });
 }
@@ -86,19 +90,36 @@ export async function signOut(user, env) {
   return json({ ok: true });
 }
 
+const yesOrNo = v => { if (typeof v !== 'boolean') throw new ApiError(400, 'bad_value'); return v; };
+// a no is always taken; a yes only from somebody who is not blocked, who saw the text in force, and while there are not twenty changes in a day already, so nobody can fill the database with them
+async function mayAgree(body, user, env, text) {
+  if (user.blocked) throw new ApiError(403, 'blocked');
+  if (body.adult !== true) throw new ApiError(400, 'bad_value');
+  if (body.text !== text) throw new ApiError(409, 'update_app');   // the phone showed another text than the one in force
+  return async () => { if (await env.DB.prepare("SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'person' AND at > ?").bind(user.id, Date.now() - 864e5).first('n') >= 20) throw new ApiError(429, 'slow_down'); };
+}
 /** the person's yes to the shared AI (their health data goes to Anthropic), or taking it back. Kept with its time, so it can be shown later */
 export async function consent(req, user, env) {
-  const { body } = await readJson(req, 1024), yes = body.yes === true;
-  if (!yes && body.yes !== false) throw new ApiError(400, 'bad_value');
-  if (yes && user.blocked) throw new ApiError(403, 'blocked');   // a blocked person may only take it back
-  if (yes && body.adult !== true) throw new ApiError(400, 'bad_value');
-  if (yes && body.text !== CONSENT) throw new ApiError(409, 'update_app');   // the phone showed another text than the one in force
+  const { body } = await readJson(req, 1024), yes = yesOrNo(body.yes), few = yes && await mayAgree(body, user, env, CONSENT);
   if (yes ? user.agreed_to === CONSENT : user.agreed_to == null) return json({ ok: true });   // nothing new: the first time stays
-  // a no is always taken; a yes only while there are not twenty changes in a day already, so nobody can fill the database with them
-  if (yes && await env.DB.prepare("SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'person' AND at > ?").bind(user.id, Date.now() - 864e5).first('n') >= 20) throw new ApiError(429, 'slow_down');
+  if (yes) await few();
   await env.DB.prepare('UPDATE users SET agreed_at = ?, agreed_to = ? WHERE id = ?').bind(yes ? Date.now() : null, yes ? CONSENT : null, user.id).run();
   await note(env, 'person', yes ? `Agreed to the shared AI, 18 or older (text ${CONSENT})` : 'Took back the yes to the shared AI', user.id);
   return json({ ok: true });
+}
+/** the same for the online copy (their health data is kept here). Taking it back deletes the copy at once; what is on the phone stays */
+export async function copyConsent(req, user, env) {
+  const { body } = await readJson(req, 1024), yes = yesOrNo(body.yes), few = yes && await mayAgree(body, user, env, COPY), had = copySince(user);
+  if (yes && had) return json({ since: had });   // another phone of the same person, or the same one again
+  if (!yes && user.copy_at == null) return json({ since: null });
+  if (yes) { if (!(await getSettings(env.DB)).syncOn) throw new ApiError(403, 'sync_off'); await few(); }
+  const since = yes ? Math.max(Date.now(), user.copy_at + 1) : null;   // after a new text: the old copy stays, with the new yes
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET copy_at = ?1, copy_to = ?2, stored = CASE WHEN ?1 IS NULL THEN 0 ELSE stored END WHERE id = ?3').bind(since, yes ? COPY : null, user.id),
+    ...(yes ? [] : [env.DB.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id)]),
+  ]);
+  await note(env, 'person', yes ? `Agreed to the online copy, 16 or older (text ${COPY})` : 'Took back the yes to the online copy: it is deleted', user.id);
+  return json({ since });
 }
 
 const day = d => new Date(d * 864e5).toISOString().slice(0, 10), time = t => t ? new Date(t).toISOString() : null, dollars = m => m == null ? null : m / 1e6;
@@ -110,13 +131,13 @@ export async function mine(user, env) {
     all('SELECT * FROM ai_usage WHERE user_id = ? ORDER BY day'), all('SELECT month, requests, micros FROM ai_month WHERE user_id = ? ORDER BY month'), all('SELECT at, text, undo FROM events WHERE user_id = ? ORDER BY id'), all('SELECT count(*) AS n FROM records WHERE user_id = ?'), all('SELECT count(*) AS n FROM ai_holds WHERE user_id = ?'),
   ])).map(r => r.results);
   return json(JSON.stringify({
-    about: 'Everything the Food Track server keeps about you. What the app saves on your phone is not here: Settings, Your Data, Download.', made: time(Date.now()),
+    about: 'Everything the Food Track server keeps about you. What only your phone keeps is not here: Settings, Your Data, Download.', made: time(Date.now()),
     account: { id, name: user.name, created: time(user.created_at), lastUsed: time(user.last_seen), blocked: !!user.blocked, nameTheOwnerGaveYou: user.label, noteByTheOwner: user.memo, signInWith: who.map(w => ({ provider: w.provider, theirIdForYou: w.subject })) },
     sharedAI: { agreed: time(user.agreed_at), agreedToText: user.agreed_to, allowed: user.ai_on == null ? 'general setting' : !!user.ai_on, waitsForTheOwner: !!user.waiting, ownLimitPerDay: user.ai_day, ownLimitPerMonthInDollars: dollars(user.ai_month), extraThisMonthInDollars: dollars(bonusOf(user)), questionsBeingAnsweredNow: running[0].n,
       months: months.map(m => ({ month: m.month, requests: m.requests, dollars: dollars(m.micros) })),
       days: use.map(u => ({ day: day(u.day), model: u.model, helper: u.job, requests: u.requests, failed: u.failed, stoppedByALimit: u.refused, tokensIn: u.tok_in, tokensOut: u.tok_out, dollars: dollars(u.micros) })) },
     devices: devices.map(d => ({ app: d.app, signedIn: time(d.created_at), lastUsed: time(d.used_at), signedInUntil: time(d.expires_at) })), daysYouUsedTheApp: days.map(d => day(d.day)),
-    history: events.map(e => ({ at: time(e.at), what: e.text, ...(e.undo ? (u => ({ before: u.was, after: u.now }))(JSON.parse(e.undo)) : {}) })), syncedRecords: records[0].n,
+    history: events.map(e => ({ at: time(e.at), what: e.text, ...(e.undo ? (u => ({ before: u.was, after: u.now }))(JSON.parse(e.undo)) : {}) })), onlineCopy: { agreed: time(user.copy_at), agreedToText: user.copy_to, records: records[0].n },
   }, null, 2));
 }
 

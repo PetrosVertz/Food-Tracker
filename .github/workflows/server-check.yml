@@ -2,7 +2,7 @@
 name: server-check
 on:
   pull_request:
-    paths: ['server/**', 'js/platform/store.js', 'js/platform/server.js', 'js/platform/ai-provider.js', '.github/workflows/server-*.yml']
+    paths: ['server/**', 'js/platform/**', 'js/account.js', 'js/wire/08-settings-boot.js', 'tools/copy-e2e.js', '.github/workflows/server-*.yml']
 permissions:
   contents: read
 jobs:
@@ -22,3 +22,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  # the app on two pretend phones against this server: what one phone saves, the other one gets
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --prefix server
+      - run: npm install --no-save --no-package-lock playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: node tools/copy-e2e.js

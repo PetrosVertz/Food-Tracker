@@ -6,6 +6,7 @@
 //  • Schema-versioned: SCHEMA goes up with every change to the data shape; MIGRATIONS bring old data (and old backups) up to date.
 //  • Sync-ready: list records always have an id; every save notes which records changed (last-changed time) and which
 //    were deleted (a tombstone), in one side table — so two devices can merge later without losing or reviving things.
+//  • Store.copy: what the online copy (js/platform/online-copy.js) reads and writes; nothing else uses it.
 
 const Account = {
   // who is the user: this phone, or the signed-in person (js/platform/server.js fills Store name 'account')
@@ -33,6 +34,7 @@ const Store = (() => {
     coachChat: ['ft.coachchat.v1', 'one', 0],   // Food Coach 2.0: the Food Coach chat kept 7 days (last 200 messages) + answer times (js/food-coach.js); this device only, never in backups
     profiler: ['ft.profiler.v1', 'one', 0],   // beta profiler: opens, saved RECOVERY+ forecasts, caught errors (js/profiler.js); this device only, never in backups
     aiUsage: ['ft.aiusage.v1', 'one', 0],   // Athlete OS step 1: AI request counts, tokens and timings (js/platform/ai-usage.js); this device only, no message text
+    copy: ['ft.copy.v1', 'one', 0],   // the online copy: whose it is and how far this phone is (js/platform/online-copy.js); this phone only, never in backups
     settings: ['ft.settings.v1', 'one', 0], ui: ['ft.ui.v1', 'one', 0], models: ['ft.models.v1', 'one', 0], account: ['ft.account.v1', 'one', 0],
   };
   const BY_KEY = Object.fromEntries(Object.entries(C).map(([n, c]) => [c[0], n]));
@@ -86,9 +88,10 @@ const Store = (() => {
   // returns what changed, record by record: { added, changed, removed } as [record key, fingerprint] pairs (Athlete OS events read this)
   function commit(name, d){
     const now = Date.now(), m = M(), upd = m.upd[name] = m.upd[name] || {}, tomb = m.tomb[name] = m.tomb[name] || {};
+    const at = k => Math.max(now, (upd[k] || tomb[k] || 0) + 1);   // always newer than the change it replaces: that one may come from a phone whose clock is ahead
     let changed = false; const ch = { added: [], changed: [], removed: [] }, want = subs.length > 0;
-    d.cur.forEach((h, k) => { const p = d.prev.get(k); if(p !== h){ upd[k] = now; changed = true; if(want) (p === undefined ? ch.added : ch.changed).push([k, fp(h)]); } if(tomb[k]){ delete tomb[k]; changed = true; } });
-    d.prev.forEach((h, k) => { if(!d.cur.has(k)){ tomb[k] = now; delete upd[k]; changed = true; if(want) ch.removed.push([k, fp(h)]); } });
+    d.cur.forEach((h, k) => { const p = d.prev.get(k); if(p !== h){ upd[k] = at(k); changed = true; if(want) (p === undefined ? ch.added : ch.changed).push([k, fp(h)]); } if(tomb[k]){ delete tomb[k]; changed = true; } });
+    d.prev.forEach((h, k) => { if(!d.cur.has(k)){ tomb[k] = at(k); delete upd[k]; changed = true; if(want) ch.removed.push([k, fp(h)]); } });
     seen[name] = d.cur;
     if(changed && !metaTimer) metaTimer = setTimeout(flushMeta, 400);
     return ch;
@@ -182,6 +185,44 @@ const Store = (() => {
     if(subs.length) items.forEach((it, i) => notify(it.n, chs[i], 'import'));
     return true;
   }
+  // ---------- the online copy (js/platform/online-copy.js) ----------
+  const copyNames = () => Object.keys(C).filter(n => C[n][2] && n !== 'active');   // = NAMES in server/src/sync.js. Not the running workout: it belongs to the phone it runs on
+  const travels = k => k.length > 0 && k.length <= 300;   // longer keys (a whole typed sentence in Quick Log) are refused by the server and stay here
+  const right = (shape, k, v) => shape === 'one' ? k === '_' && v !== null : shape === 'map' || (!!v && typeof v === 'object' && !Array.isArray(v) && !!v.id && (shape === 'list' ? String(v.id) === k : /^\d{4}-\d{2}-\d{2}\//.test(k) && String(v.id) === k.slice(11)));
+  // rows put into a list, a diary (days), a map or a single value; undefined takes a record out
+  function lay(shape, v, rows){
+    if(shape === 'one') return rows.length ? rows[rows.length - 1][1] : undefined;
+    if(shape === 'list'){ v = Array.isArray(v) ? v : []; const at = new Map(v.map((o, i) => [o && String(o.id), i])), out = new Set();
+      rows.forEach(([k, x]) => { const i = at.get(k); if(x === undefined){ if(i !== undefined) out.add(i); } else if(i !== undefined){ v[i] = x; out.delete(i); } else { at.set(k, v.length); v.push(x); } }); return v.filter((_, i) => !out.has(i)); }
+    if(!v || typeof v !== 'object' || Array.isArray(v)) v = {};
+    if(shape === 'map'){ rows.forEach(([k, x]) => { if(x === undefined) delete v[k]; else v[k] = x; }); return v; }
+    const days = {}; rows.forEach(([k, x]) => (days[k.slice(0, 10)] = days[k.slice(0, 10)] || []).push([k.slice(11), x]));
+    Object.entries(days).forEach(([d, l]) => { v[d] = lay('list', v[d], l); if(!v[d].length) delete v[d]; }); return v;
+  }
+  const copy = {
+    names: copyNames,
+    /** the records of one list as they are saved now: [[key, value, changed at (0 = not known)]] */
+    rows: n => records(C[n][1], read(C[n][0])).map(([k, v]) => [String(k), v, copy.when(n, String(k))]).filter(([k, v]) => v !== undefined && travels(k) && right(C[n][1], k, v)),
+    /** the records of a list that is not saved here: [[key, value]] */
+    split: (n, v) => records(C[n][1], v).map(([k, x]) => [String(k), x]).filter(([k, x]) => x !== undefined && travels(k) && right(C[n][1], k, x)),
+    /** when a record was changed or deleted here (ms), 0 = not known; and whether it was deleted here */
+    when: (n, k) => { const m = M(); return (m.upd[n] || {})[k] || (m.tomb[n] || {})[k] || 0; },
+    gone: (n, k) => !!(M().tomb[n] || {})[k],
+    /** lists made of nothing but these records: { name: [[key, value]] } → { name: list } */
+    build: byName => Object.fromEntries(Object.entries(byName).filter(([n]) => copyNames().includes(n)).map(([n, rows]) => [n, lay(C[n][1], null, rows.filter(([k, v]) => v !== undefined && travels(k) && right(C[n][1], k, v)))]).filter(([, v]) => v !== undefined)),
+    /** records from the online copy: { name: [[key, value | undefined = deleted, changed at]] }. All or nothing, with their own change times, so they are not sent back as new */
+    take(byName){
+      const next = {}, marks = [];
+      Object.entries(byName).forEach(([n, rows]) => { if(!copyNames().includes(n)) return; const shape = C[n][1];
+        rows = rows.filter(([k, v]) => travels(k) && (v === undefined || right(shape, k, v))); if(!rows.length) return;
+        next[n] = lay(shape, read(C[n][0]), rows); if(n === 'sessions') next[n].sort((a, b) => String(a.start).localeCompare(String(b.start)));   // the app takes the last one as "last time"
+        rows.forEach(([k, x, at]) => marks.push([n, k, x === undefined, at])); });
+      if(!marks.length) return true;
+      if(!saveMany(next)) return false;
+      const m = M(); marks.forEach(([n, k, del, at]) => { const u = m.upd[n] = m.upd[n] || {}, t_ = m.tomb[n] = m.tomb[n] || {}; if(del){ t_[k] = at; delete u[k]; } else { u[k] = at; delete t_[k]; } });
+      flushMeta(); return true;
+    },
+  };
   // an import (saveMany) that the app was closed in the middle of: put every key back the way it was before it started
   (function recover(){
     const j = read(JOURNAL_KEY); if(!j || !j.old || typeof j.old !== 'object') return;
@@ -245,6 +286,6 @@ const Store = (() => {
       muscleFlags: g('muscleFlags'), rechist: big.list('rechist:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
   }
 
-  return { SCHEMA, big, load, save, saveMany, onChange, snapshot, upgradeBackup, backupTooNew, newId, meta: M, flush: flushMeta, problems: () => problems.slice(),
+  return { SCHEMA, big, copy, load, save, saveMany, onChange, snapshot, upgradeBackup, backupTooNew, newId, meta: M, flush: flushMeta, problems: () => problems.slice(),
     dataNames: () => Object.keys(C).filter(n => C[n][2]), deviceNames: () => Object.keys(C).filter(n => !C[n][2]) };
 })();

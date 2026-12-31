@@ -1,7 +1,7 @@
 // The control room's data and buttons (page: public/control). One password, CONTROL_KEY; it is not a user account.
 // It shows how much each person uses, never what they saved, ate, trained or asked.
 import { ApiError, json, list, readJson } from './http.js';
-import { DECIDED, hash, mine, wipe } from './accounts.js';
+import { copySince, DECIDED, hash, mine, wipe } from './accounts.js';
 import { aiIsOn, bonusOf, dayNo, getSettings, limitsOf, monthOf, note, saveSettings, usedUp } from './settings.js';
 import { countLost, FAST } from './ai.js';
 import { KEEP } from './tidy.js';
@@ -18,7 +18,7 @@ async function requireOwner(req, env) {
 
 const whole = max => v => Number.isInteger(v) && v >= 0 && v <= max, flag = v => typeof v === 'boolean', orNull = f => v => v === null || f(v);
 const text = max => v => typeof v === 'string' && v.length <= max;
-const SETTINGS = { signups: flag, maxUsers: whole(10000), aiOn: flag, aiDay: whole(100000), aiMonth: whole(1e9), aiTotal: whole(1e10), aiDayTotal: whole(1e10), syncOn: flag,
+const SETTINGS = { signups: flag, maxUsers: whole(10000), aiOn: flag, aiDay: whole(100000), aiMonth: whole(1e9), aiTotal: whole(1e10), aiDayTotal: whole(1e10), syncOn: flag, syncDay: whole(1e6),
   pausedUntil: whole(4e12), aiNeedsOk: flag, smart: flag, saverAt: whole(100), notice: text(300), noticeEl: text(300) };
 const PERSON = { label: orNull(v => typeof v === 'string' && v.trim().length > 0 && v.length <= 60), memo: orNull(text(500)), blocked: flag, aiOn: orNull(flag), aiDay: orNull(whole(100000)), aiMonth: orNull(whole(1e9)) };
 const COLUMN = { label: 'label', memo: 'memo', blocked: 'blocked', aiOn: 'ai_on', aiDay: 'ai_day', aiMonth: 'ai_month', waiting: 'waiting' };
@@ -28,7 +28,7 @@ async function changes(req, rules) {
   return body;
 }
 // what really changed, in plain words, for the Activity list
-const LABEL = { signups: 'new accounts', maxUsers: 'most accounts', aiOn: 'AI', aiDay: 'AI requests a day', aiMonth: 'AI cost a month', aiTotal: 'AI cost a month, everybody', aiDayTotal: 'AI cost a day, everybody', syncOn: 'sync', label: 'your name for them', blocked: 'blocked', memo: 'your note',
+const LABEL = { signups: 'new accounts', maxUsers: 'most accounts', aiOn: 'AI', aiDay: 'AI requests a day', aiMonth: 'AI cost a month', aiTotal: 'AI cost a month, everybody', aiDayTotal: 'AI cost a day, everybody', syncOn: 'online copy', syncDay: 'online copy, changes a day', label: 'your name for them', blocked: 'blocked', memo: 'your note',
   pausedUntil: 'AI pause', aiNeedsOk: 'new people wait for your OK', smart: 'smart AI models', saverAt: 'budget saver', notice: 'message to everybody', noticeEl: 'message in Greek' };
 const usd = v => '$' + (v / 1e6).toFixed(2);
 const say = (k, v) => k === 'memo' ? (v ? 'changed' : 'removed') : k === 'notice' || k === 'noticeEl' ? (v ? `"${v.slice(0, 80)}"` : 'removed') : v === null ? (k === 'label' ? 'removed' : 'general') : k === 'aiDayTotal' && !v ? 'no limit' : k === 'aiMonth' || k === 'aiTotal' || k === 'aiDayTotal' ? usd(v)
@@ -66,7 +66,7 @@ async function overview(env, days, since) {
   let stuck = false; try { await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('opened', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(String(Date.now())).run(); await countLost(env); } catch (e) { stuck = usedUp(e) ? 'used' : true; console.error('stuck', e && e.message); }
   const db = env.DB, today = dayNo(), now = Date.now(), set = await getSettings(db), from = today - 2 * days;
   const last = new Date(now); last.setUTCDate(0);
-  const [users, usage, months, events, devices, active, traffic, problems, held, news] = await db.batch([
+  const [users, usage, months, events, devices, active, traffic, problems, held, news, copied] = await db.batch([
     db.prepare(`SELECT u.*, CASE WHEN u.ai_used_day = ?1 THEN u.ai_used ELSE 0 END AS today,
       (SELECT group_concat(provider) FROM identities i WHERE i.user_id = u.id) AS via, coalesce(m.requests, 0) AS requests, coalesce(m.micros, 0) AS micros
       FROM users u LEFT JOIN ai_month m ON m.month = ?2 AND m.user_id = u.id ORDER BY micros DESC, u.last_seen DESC LIMIT 1000`).bind(today, monthOf()),
@@ -79,14 +79,15 @@ async function overview(env, days, since) {
     db.prepare("SELECT count(*) AS n FROM events WHERE kind = 'error' AND at > ?").bind(now - 864e5),
     db.prepare('SELECT count(*) AS n, coalesce(sum(micros), 0) AS micros FROM ai_holds'),
     db.prepare("SELECT kind, count(*) AS n FROM events WHERE at > ? AND kind != 'control' AND text NOT LIKE '%AI budget is used%' GROUP BY kind").bind(since || now),
+    db.prepare('SELECT changes FROM copy_days WHERE day = ?').bind(today),
   ]);
   const of = m => { const r = months.results.find(x => x.month === m); return { requests: r ? r.requests : 0, micros: r ? r.micros : 0 }; };
   return json({
     now, today, days, month: monthOf(), settings: set, aiIsOn: aiIsOn(set), stuck, fastModel: FAST, ready: ready(env),
     dbBytes: (users.meta && users.meta.size_after) || 0, problems: problems.results[0].n,
-    held: held.results[0], news: news.results, total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
+    held: held.results[0], copied: (copied.results[0] || {}).changes || 0, news: news.results, total: of(monthOf()), lastMonth: of(last.toISOString().slice(0, 7)),
     usage: usage.results, active: active.results, traffic: traffic.results, events: events.results, devices: devices.results,
-    users: users.results.map(u => ({ id: u.id, name: u.label || u.name, realName: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
+    users: users.results.map(u => ({ id: u.id, name: u.label || u.name, realName: u.name, via: u.via, createdAt: u.created_at, lastSeen: u.last_seen, blocked: !!u.blocked, waiting: !!u.waiting, memo: u.memo, agreedAt: u.agreed_at, copyAt: copySince(u), today: u.today, requests: u.requests, micros: u.micros, bonus: bonusOf(u),
       own: { aiOn: u.ai_on == null ? null : !!u.ai_on, aiDay: u.ai_day, aiMonth: u.ai_month, label: u.label }, limits: limitsOf(u, set) })),
   });
 }
@@ -127,7 +128,7 @@ async function safety(env) {
   const [door, slow, people, gone, tidied, shut] = await db.batch([
     db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'door' AND day > ? GROUP BY day").bind(today - 30),
     db.prepare("SELECT day, sum(refused) AS n FROM traffic WHERE area = 'signin' AND day > ? GROUP BY day").bind(today - 30),
-    db.prepare('SELECT count(agreed_at) AS agreed, count(*) - count(agreed_at) AS notAgreed, coalesce(sum(max(last_seen, created_at) < ?), 0) AS unused FROM users').bind(now - 365 * 864e5),
+    db.prepare('SELECT count(agreed_at) AS agreed, count(*) - count(agreed_at) AS notAgreed, count(copy_at) AS copies, coalesce(sum(max(last_seen, created_at) < ?), 0) AS unused FROM users').bind(now - 365 * 864e5),
     db.prepare('SELECT count(*) AS n, coalesce(sum(blocked), 0) AS blocked FROM gone'), db.prepare("SELECT value FROM settings WHERE key = 'tidy'"),
     db.prepare('SELECT substr(who, 1, 16) AS id, until FROM gone WHERE blocked = 1 AND until > ? ORDER BY until DESC LIMIT 50').bind(now),
   ]);

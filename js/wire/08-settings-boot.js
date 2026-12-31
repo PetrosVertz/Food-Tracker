@@ -117,6 +117,19 @@ $('exportJson').addEventListener('click', () => { Phone.download(backupBlob(), `
 
 $('importBtn').addEventListener('click', () => { $('importInput').value=''; $('importInput').click(); });
 
+// saved lists changed underneath the screens (Import, the online copy): read them again the way start-up does, then draw
+function reloadLists(names){
+  const from = { foods: () => { foods = Store.load('foods', []).map(normFood); }, meals: () => { meals = Store.load('meals', []); }, supps: () => { supps = Store.load('supps', []); }, suppLog: () => { suppLog = Store.load('suppLog', {}); },
+    fridge: () => { fridge = Store.load('fridge', []); }, groc: () => { groc = Store.load('groc', []); }, dayLog: () => { dayLog = Store.load('dayLog', {}); }, days: () => { days = Store.load('days', {}); }, plans: () => { plans = Store.load('plans', {}); },
+    targets: () => { targets = Store.load('targets', null); }, weights: () => { weights = Store.load('weights', {}); }, sleepLog: () => { sleepLog = Store.load('sleepLog', {}); }, combos: () => { combos = Store.load('combos', []); },
+    logPhr: () => { logPhr = Store.load('logPhr', {}); }, foodFix: () => { logFix = Store.load('foodFix', {}); }, profile: () => { profile = Store.load('profile', {}); railAvatar(); }, sessions: () => { sessions = Store.load('sessions', []); }, tpls: () => { tpls = Store.load('tpls', []); },
+    exCustom: () => { exCustom = cxRestore(Store.load('exCustom', [])); }, gymPlan: () => { gymPlan = Store.load('gymPlan', {}); }, active: () => { active = Store.load('active', null); }, exGear: () => { exGear = Store.load('exGear', {}); }, comeback: () => { comeback = Store.load('comeback', null); },
+    muscleFlags: () => { injFlags = Store.load('muscleFlags', []); }, athleteMem: () => { if(typeof AthleteMemory !== 'undefined') AthleteMemory._reset(); } };   // the coaches read their memories again
+  names.forEach(n => from[n] && from[n]());
+  if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate();
+  renderAll(); if(location.hash === '#profile' && typeof renderProfile === 'function') renderProfile();
+}
+
 // Import (V3 hardening): read → check → plan on copies (Backup.plan) → save every changed list at once (Store.saveMany: all or nothing)
 // → only then put the new values on screen. A failed save changes nothing, in storage or in memory, and shows no success.
 $('importInput').addEventListener('change', async e => {
@@ -128,14 +141,9 @@ $('importInput').addEventListener('change', async e => {
     sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null), muscleFlags: injFlags }, data); }catch(err){ console.error('import', err); toast(t('badBackup'), undefined, undefined, 'file-error'); return; }
   if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup'), undefined, undefined, 'file-error'); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
-  const n = p.next;
-  foods = n.foods; meals = n.meals; supps = n.supps; suppLog = n.suppLog; fridge = n.fridge; groc = n.groc; dayLog = n.dayLog; days = n.days; plans = n.plans; targets = n.targets;
-  weights = n.weights; sleepLog = n.sleepLog || {}; combos = n.combos; logPhr = n.logPhr; logFix = n.foodFix; profile = n.profile; sessions = n.sessions; tpls = n.tpls; exCustom = n.exCustom; gymPlan = n.gymPlan; active = n.active; exGear = n.exGear || {};
-  if(p.changed.includes('muscleFlags')){ injFlags = n.muscleFlags; if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }   // Athlete Profile part 2: marks from the file
-  if(p.changed.includes('athleteMem') && typeof AthleteMemory !== 'undefined') AthleteMemory._reset();   // Coaches 2.0: memories from the file are read again
   if(Array.isArray(data.rechist) && typeof AthleteRecHist !== 'undefined') AthleteRecHist.importAll(data.rechist);   // part 2: recovery history, days you lack only
   if(Array.isArray(data.chats) && typeof AthleteChats !== 'undefined') AthleteChats.importAll(data.chats).catch(e => console.warn('chat import', e));   // the chat archive goes to the large store (additive)
-  renderAll(); toast(t('imported', { a: p.added, u: p.updated }), undefined, undefined, 'import'); AchUI.afterImport();   // achievements found in the restored history: one summary
+  reloadLists(p.changed); toast(t('imported', { a: p.added, u: p.updated }), undefined, undefined, 'import'); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
 });
 
@@ -220,6 +228,7 @@ addEventListener('hashchange', () => setTimeout(syncFab2, 0));
 setTimeout(async () => {
   if(!ui.setupDone || ui.bkRemindOff || document.querySelector('.overlay.open')) return;   // Dec 2026: the reminder can be turned off (first setup, Settings › Your Data)
   const hasData = foods.length || Object.keys(dayLog).length || sessions.length; if(!hasData) return;
+  if(OnlineCopy.fresh()) return;   // everything it would save is online already
   const last = ui.lastBackup ? new Date(ui.lastBackup).getTime() : 0, days3 = Date.now() - last >= 3 * 864e5;
   if(!days3 || ui.bkAsked === todayKey()) return; ui.bkAsked = todayKey(); saveUI();
   if(await ask(t(last ? 'bkAskOld' : 'bkAskNever', { d: last ? Math.floor((Date.now() - last) / 864e5) : 0 }), t('bkYes'), t('later'))) backupNow();

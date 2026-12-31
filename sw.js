@@ -13,6 +13,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/platform/backup.js',
   'js/platform/phone.js',
   'js/platform/server.js',
+  'js/platform/online-copy.js',
   'js/platform/ai-provider.js',
   'js/platform/ai-usage.js',
   'js/platform/ai.js',

@@ -208,6 +208,18 @@
   <div class="pop-bd scrl fade"><p data-t="shCIntro"></p><ul class="aioklist" id="aiOkList"></ul><div id="aiOkMore"></div></div>
   <div class="pop-ft actions"><button class="btn primary" type="button" data-acc="agree" data-t="shAgree"></button></div>
 </div></div>
+<!-- the online copy: what the person agrees to (js/account.js) -->
+<div class="overlay" id="ovCopyOk"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="cpT"></h2></div>
+  <div class="pop-bd scrl fade"><div id="copyOkTop"></div><p data-t="cpIntro"></p><ul class="aioklist" id="copyOkList"></ul><div id="copyOkMore"></div></div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" data-acc="copy" data-t="cpAgree"></button></div>
+</div></div>
+<!-- people who use the app without an account are asked to connect one (js/account.js askSelf) -->
+<div class="overlay" id="ovJoin"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="joinT"></h2></div>
+  <div class="pop-bd scrl fade"><p id="joinMsg"></p><p class="hint" data-t="joinLater"></p></div>
+  <div class="pop-ft actions" id="joinGo"></div>
+</div></div>
 <!-- a message from the app's owner to everybody signed in -->
 <div class="overlay" id="ovNotice"><div class="sheet pop ps">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="noticeT"></h2></div>
@@ -1076,6 +1088,7 @@
 <script src="js/platform/backup.js"></script>
 <script src="js/platform/phone.js"></script>
 <script src="js/platform/server.js"></script>
+<script src="js/platform/online-copy.js"></script>
 <script src="js/platform/ai-provider.js"></script>
 <script src="js/platform/ai-usage.js"></script>
 <script src="js/platform/ai.js"></script>

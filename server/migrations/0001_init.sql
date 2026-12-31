@@ -24,6 +24,8 @@ CREATE TABLE users (
   memo        TEXT,                            -- the owner's own note about this person
   agreed_at   INTEGER,                         -- when they said yes to the shared AI (health data goes to Anthropic); NULL = not, or taken back
   agreed_to   INTEGER,                         -- ...and to which version of the text (src/accounts.js CONSENT)
+  copy_at     INTEGER,                         -- when they said yes to the online copy of their food and workouts; NULL = not, or taken back (then their records are gone)
+  copy_to     INTEGER,                         -- ...and to which version of that text (src/accounts.js COPY)
   stored      INTEGER NOT NULL DEFAULT 0       -- bytes of synced records: may be too high, never too low (src/sync.js)
 );
 
@@ -47,7 +49,7 @@ CREATE TABLE sessions (
 ) WITHOUT ROWID;
 CREATE INDEX sessions_user ON sessions(user_id);
 
--- the synced records: same names and record keys as ft.sync.v1 in js/platform/store.js
+-- the online copy: same names and record keys as ft.sync.v1 in js/platform/store.js
 CREATE TABLE records (
   user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name       TEXT NOT NULL,
@@ -58,6 +60,13 @@ CREATE TABLE records (
   PRIMARY KEY (user_id, name, key)
 ) WITHOUT ROWID;
 CREATE INDEX records_seq ON records(user_id, seq);
+
+-- how much everybody together copied on one UTC day: the free day of the database belongs to sign-in and the AI too (src/sync.js)
+CREATE TABLE copy_days (
+  day     INTEGER PRIMARY KEY,
+  changes INTEGER NOT NULL,
+  bytes   INTEGER NOT NULL
+) WITHOUT ROWID;
 
 -- the days a person used the app (UTC day numbers), for "active people" in the control room
 CREATE TABLE active_days (

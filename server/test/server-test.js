@@ -5,10 +5,11 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { Miniflare, Response as MfResponse, convertV4MiniflareOptions } from 'miniflare';
-import { NAMES, DAY_CHANGES, MAX_STORED } from '../src/sync.js';
+import { NAMES, DAY_CHANGES, MAX_STORED, push as rawPush } from '../src/sync.js';
 import { costOf, countLost, jobOf } from '../src/ai.js';
 import { b64 as b64u, lock, raw } from '../src/alerts.js';
 import { addressIn, after, before, report } from '../tools/deploy-check.mjs';
+import { COPY } from '../src/accounts.js';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
@@ -76,8 +77,8 @@ try {
   // ---------- names match the app ----------
   const ctx = { localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null }, addEventListener() {}, document: {}, console, setTimeout, clearTimeout };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(dir, '../js/platform/store.js'), 'utf8') + '\n;this.names = Store.dataNames();', ctx);
-  ok('the server accepts exactly the names the app marks as synced', [...ctx.names].sort().join() === [...NAMES].sort().join(), { app: [...ctx.names], server: [...NAMES] });
+  vm.runInContext(fs.readFileSync(path.join(dir, '../js/platform/store.js'), 'utf8') + '\n;this.names = Store.copy.names();', ctx);
+  ok('the server accepts exactly the names the app copies online', [...ctx.names].sort().join() === [...NAMES].sort().join(), { app: [...ctx.names], server: [...NAMES] });
 
   // ---------- the app's own code (js/platform/server.js + ai-provider.js) talks to this server ----------
   {
@@ -137,7 +138,11 @@ try {
 
   // ---------- sync ----------
   const owner = 'a-long-control-password', settings = v => call('PATCH', '/control/api/settings', { token: owner, body: v });
-  ok('sync is shut until the app has it', (await push(A, [{ name: 'foods', key: 'x', at: 1, value: 1 }])).code === 'sync_off' && (await pull(A)).code === 'sync_off'); await settings({ syncOn: true });
+  const bit = [{ name: 'foods', key: 'x', at: 1, value: 1 }], copy = (token, yes, o) => call('POST', '/v1/me/copy', { token, body: { yes, adult: true, text: COPY, ...o } }), has = async token => (await call('GET', '/v1/me', { token })).data.copy;
+  ok('no online copy without a yes to it, whatever they said to the AI', (await push(A, bit)).code === 'sync_consent' && (await pull(A)).code === 'sync_consent' && (await has(A)).since === null && (await has(A)).open === true);
+  ok('the yes needs 16 or older, and the text in force', (await copy(A, true, { adult: undefined })).code === 'bad_value' && (await copy(A, true, { text: COPY + 1 })).code === 'update_app' && (await copy(A, 'yes')).code === 'bad_value' && (await copy(A, false)).data.since === null);
+  await settings({ syncOn: false }); ok('the owner shut it: no new yes, no copying, and the app is told before anybody signs in', (await copy(A, true)).code === 'sync_off' && (await push(A, bit)).code === 'sync_off' && (await pull(A)).code === 'sync_off' && (await call('GET', '/v1/config')).data.copy === false); await settings({ syncOn: true });
+  { const y = await copy(A, true), again = await copy(A2, true); ok('a yes, and the other phone of the same person has the same one', y.data.since > Date.now() - 5000 && again.data.since === y.data.since && (await has(A2)).since === y.data.since && (await call('GET', '/v1/config')).data.copy === true, [y.data, again.data]); await copy(B, true); }
   const T = Date.now() - 1e6;
   const values = { obj: { n: 'Φέτα "150 g"', x: [1, null, 0.1], __q: { d: '\u2028😀' } }, num: 80.5, str: '80', yes: true, nul: null, arr: [] };
   const p1 = await push(A, Object.entries(values).map(([k, value]) => ({ name: 'weights', key: k, at: T, value })));
@@ -168,13 +173,13 @@ try {
   ok('a phone with a future clock does not win forever', (await pull(A)).data.changes.find(c => c.name === 'targets').value === 'now');
 
   // ---------- refused pushes save nothing ----------
-  const before = (await call('GET', '/v1/me', { token: A })).data.seq, good = { name: 'foods', key: 'g', at: T, value: 1 };
+  const before = (await has(A)).seq, good = { name: 'foods', key: 'g', at: T, value: 1 };
   for (const [k, c] of Object.entries({ 'phone-only data (settings)': { name: 'settings', key: '_', at: T, value: 1 }, 'no key': { ...good, key: '' }, 'no time': { ...good, at: undefined }, 'value and delete': { ...good, deleted: true }, 'neither': { name: 'foods', key: 'x', at: T }, 'not a record': null }))
     ok('refused: ' + k, (await push(A, [good, c])).code === 'bad_change');
   ok('refused: too many at once', (await push(A, Array(501).fill(good))).code === 'bad_changes');
   ok('refused: too big', (await push(A, [{ ...good, value: 'x'.repeat(600000) }])).status === 413);
   ok('refused: not JSON', (await call('POST', '/v1/sync/push', { token: A, body: '{' })).code === 'bad_json');
-  ok('a refused push saved nothing', (await call('GET', '/v1/me', { token: A })).data.seq === before);
+  ok('a refused push saved nothing', (await has(A)).seq === before);
 
   // ---------- old app versions ----------
   ok('a newer app moves the account on', (await push(A, [good], 3)).status === 200);
@@ -194,6 +199,21 @@ try {
   let last = null, more = 0; for (; more < 30; more++) { last = await push(B, [{ name: 'tpls', key: 'fill' + more, at: T, value: 'ω'.repeat(230000) }]); if (last.status !== 200) break; }
   ok('one account cannot fill the database', last.code === 'store_full' && last.status === 413 && more > 7 && await kept() <= MAX_STORED && await kept() > MAX_STORED - 6e5, { more, code: last.code, n: await kept() });
   await db.prepare("DELETE FROM records WHERE key LIKE 'fill%' OR key = 'same'").run(); ok('… and has room again when something goes', (await push(B, [good])).status === 200);
+
+  // ---------- taking the yes back, and what a push costs ----------
+  { const C = (await signIn('changes her mind')).data.token, rec = (k, value = { n: k }) => ({ name: 'foods', key: k, at: T, value }), id = (await call('GET', '/v1/me', { token: C })).data.user.id, left = () => db.prepare('SELECT count(*) AS n FROM records WHERE user_id = ?').bind(id).first('n');
+    const y = (await copy(C, true)).data.since; await push(C, ['a', 'b', 'c'].map(k => rec(k))); const row = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+    const file = async () => (await call('GET', '/v1/me/records?since=0', { token: C })).data.changes.map(c => c.key).join('');
+    await settings({ syncOn: false }); ok('Get My Data gives the records too, also while the copy is shut', await file() === 'abc'); await settings({ syncOn: true });
+    await call('PATCH', '/control/api/users/' + id, { token: owner, body: { blocked: true } }); ok('a blocked person gets their records, can add none, and can take the yes back, not give it', await file() === 'abc' && (await push(C, bit)).code === 'blocked' && (await copy(C, true)).code === 'blocked' && (await copy(C, false)).data.since === null && await left() === 0);
+    await call('PATCH', '/control/api/users/' + id, { token: owner, body: { blocked: false } }); ok('taken back: the copy is gone at once, and nothing goes in any more', (await push(C, bit)).code === 'sync_consent' && await file() === '');
+    const late = await rawPush(new Request('https://x', { method: 'POST', body: JSON.stringify({ schema: 2, changes: [rec('late')] }) }), row, { DB: db }).then(() => 'in', e => e.code); ok('a push that was already on its way when the yes was taken back leaves nothing behind', late === 'sync_consent' && await left() === 0, { late, n: await left() });
+    ok('a new yes has a new time, so a phone starts afresh', (await copy(C, true)).data.since > y);
+    const cost = []; const spy = { prepare: x => db.prepare(x), batch: async l => { const x = await db.batch(l); cost.push(x[0].meta.rows_written / 100); return x; } }, now = async () => db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first(), hundred = at => new Request('https://x', { method: 'POST', body: JSON.stringify({ schema: 2, changes: Array.from({ length: 100 }, (_, i) => ({ ...rec('r' + i), at })) }) });
+    await rawPush(hundred(T), await now(), { DB: spy }); await rawPush(hundred(T + 1), await now(), { DB: spy }); await rawPush(hundred(T + 1), await now(), { DB: spy }); ok('what one change costs the database: 2 writes, none when it is the same', cost.join() === '2,2,0', cost);
+    const { DEFAULTS } = await import('../src/settings.js'); ok('... so everybody\'s copies leave at least 40,000 of the 100,000 free writes a day for sign-in and the AI', DEFAULTS.syncOn === true && DEFAULTS.syncDay * Math.max(...cost) <= 60000);
+    const used = await db.prepare('SELECT changes FROM copy_days').first('changes'); await settings({ syncDay: used + 2 }); ok('the room everybody shares for one day', (await push(C, [rec('x1'), rec('x2'), rec('x3')])).code === 'copy_busy' && (await push(C, [rec('x1'), rec('x2')])).status === 200 && (await push(C, [rec('x3')])).code === 'copy_busy' && (await pull(C)).status === 200); await settings({ syncDay: 30000 });
+    await call('DELETE', '/v1/me', { token: C }); ok('deleting the account takes the copy with it', await left() === 0); }
 
   // ---------- limits, sign-out, delete ----------
   await db.prepare('UPDATE users SET day_changes = ? WHERE id = (SELECT user_id FROM identities WHERE subject = ?)').bind(DAY_CHANGES, 'friend').run();
@@ -320,7 +340,7 @@ try {
   // what the app is told
   await settings({ notice: 'Back at 20:00', noticeEl: 'Επιστροφή στις 20:00' }); const meB = (await call('GET', '/v1/me', { token: B })).data;
   ok('the app gets its limits and the message to everybody', meB.notice.el === 'Επιστροφή στις 20:00' && meB.ai.ready && meB.ai.on && meB.ai.day === 50 && meB.ai.month > 0 && meB.ai.month < 1 && meB.user.name === 'Γιώργος', meB);
-  const cf = await call('GET', '/v1/config', { origin: 'https://petrosvertz.github.io' }); ok('public address: the website\'s Google id, nothing secret', cf.data.google === 'web-id' && cf.data.ai === true && Object.keys(cf.data).length === 2 && !!cf.headers.get('access-control-allow-origin'), cf.data);
+  const cf = await call('GET', '/v1/config', { origin: 'https://petrosvertz.github.io' }); ok('public address: the website\'s Google id, nothing secret', cf.data.google === 'web-id' && cf.data.ai === true && cf.data.copy === true && Object.keys(cf.data).length === 3 && !!cf.headers.get('access-control-allow-origin'), cf.data);
   // the demo (public/control/demo.js) must look like the real thing: same fields everywhere
   const { api: fake } = await import('../public/control/demo.js'), shape = x => Array.isArray(x) ? [x.length ? shape(x[0]) : null] : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, shape(x[k])])) : 0;
   const differs = (a, b, at = '') => a === null || b === null ? [] : typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) ? [at] : typeof a !== 'object' ? [] : Array.isArray(a) ? differs(a[0], b[0], at + '[]') : [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap(k => k in a && k in b ? differs(a[k], b[k], at + '.' + k) : [at + '.' + k]);

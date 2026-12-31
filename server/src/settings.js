@@ -12,7 +12,8 @@ export const DEFAULTS = {
   smart: true,                   // the stronger, dearer models may be used; off = everybody gets the fast one
   saverAt: 80,                   // from this % of the month's budget on, everybody gets the fast one (0 = never)
   notice: '', noticeEl: '',      // a message shown once to everybody in the app: English, Greek
-  syncOn: false,                 // copying food and workouts to the server: shut until the app can do it
+  syncOn: true,                  // the online copy of food and workouts (src/sync.js); each person says yes to it for themselves
+  syncDay: 30000,                // ...and how many changes a day everybody together may copy: each costs the database 2 of its 100,000 free writes, so 40,000 stay for sign-in and the AI
 };
 export const aiIsOn = set => set.aiOn && Date.now() >= set.pausedUntil;
 

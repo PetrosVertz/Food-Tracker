@@ -9,7 +9,7 @@ export async function tidy(env) {
   const db = env.DB, now = Date.now();
   await countLost(env).catch(e => note(env, 'error', 'Unfinished AI questions could not be counted yet: ' + (e && e.message)));   // the clean-up goes on without it
   await db.batch([
-    db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now), db.prepare('DELETE FROM gone WHERE until < ?').bind(now), db.prepare('DELETE FROM traffic WHERE day < ?').bind(dayNo() - KEEP.traffic),
+    db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now), db.prepare('DELETE FROM gone WHERE until < ?').bind(now), ...['traffic', 'copy_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.traffic)),
     ...['active_days', 'ai_usage', 'ai_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.counts)),
     db.prepare('DELETE FROM events WHERE at < ?').bind(now - KEEP.counts * 864e5),
   ]);
