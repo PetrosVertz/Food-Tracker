@@ -1,5 +1,6 @@
 # The undo button (GitHub › Actions › server-undo › Run workflow). "program": the server's program as it was before the last deploy; nothing saved is touched.
-# "database": everything saved goes back to a moment of the last 7 days; phones with the online copy fill in what is newer by themselves. server/README.md
+# "database": everything saved goes back to a moment of the last 7 days;
+# phones with the online copy fill in what is newer by themselves, and what people deleted since then is deleted again (server/tools/undo.mjs).
 name: server-undo
 on:
   workflow_dispatch:
@@ -45,26 +46,4 @@ jobs:
           WHAT: ${{ inputs.what }}
           WHEN: ${{ inputs.when }}
           SURE: ${{ inputs.sure }}
-        run: |
-          set -euo pipefail
-          say() { echo "$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
-          if [ "$SURE" != "UNDO" ]; then say "Nothing was changed: type UNDO in the last field."; exit 1; fi
-          if [ "$WHAT" = "program" ]; then
-            npx wrangler rollback --name food-track-api --yes --message "server-undo"
-            say "The server's program is the one from before the last deploy. What is saved was not touched."
-            exit 0
-          fi
-          if ! [[ "$WHEN" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$ ]] || ! T=$(date -u -d "$WHEN" +%s 2>/dev/null); then say "Nothing was changed: the moment must look like 2027-01-31T18:00:00Z (UTC, two hours behind Greece in winter and three in summer)."; exit 1; fi
-          NOW=$(date -u +%s)
-          if [ "$T" -ge "$NOW" ] || [ "$T" -lt "$((NOW - 7 * 86400))" ]; then say "Nothing was changed: the moment must lie within the last 7 days."; exit 1; fi
-          ID=$(npx wrangler d1 list --json | node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write((l.find(d=>d.name==="food-track")||{}).uuid||"")')
-          if [ -z "$ID" ]; then say "Nothing was changed: there is no database."; exit 1; fi
-          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.jsonc
-          npx wrangler d1 time-travel restore food-track --timestamp="$WHEN" --json < /dev/null | tee back.json
-          # every phone with the online copy sees that its copy is another one now, compares everything again and sends what is newer
-          for i in 1 2 3 4 5; do
-            if npx wrangler d1 execute food-track --remote --yes --command "UPDATE users SET copy_at = copy_at + 1 WHERE copy_at IS NOT NULL"; then break; fi
-            if [ "$i" = 5 ]; then say "The database went back, but the phones could not be told. Tell Claude."; exit 1; fi
-            sleep 5
-          done
-          say "The database is as it was at $WHEN. Accounts deleted since then are back: delete them again in the control room. To take this back too, tell Claude; this run's log holds the bookmark from just before."
+        run: node tools/undo.mjs

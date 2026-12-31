@@ -3,7 +3,7 @@ import { wipe } from './accounts.js';
 import { countLost } from './ai.js';
 import { dayNo, note } from './settings.js';
 
-export const KEEP = { counts: 400, traffic: 100, unused: 730 };   // days; unused = an account nobody opened the app with
+export const KEEP = { counts: 400, traffic: 100, unused: 730, undo: 8 };   // days; unused = an account nobody opened the app with
 
 export async function tidy(env) {
   const db = env.DB, now = Date.now();
@@ -12,6 +12,7 @@ export async function tidy(env) {
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now), db.prepare('DELETE FROM gone WHERE until < ?').bind(now), ...['traffic', 'copy_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.traffic)),
     ...['active_days', 'ai_usage', 'ai_days'].map(t => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(dayNo() - KEEP.counts)),
     db.prepare('DELETE FROM events WHERE at < ?').bind(now - KEEP.counts * 864e5),
+    db.prepare('UPDATE events SET user_id = NULL WHERE user_id IS NOT NULL AND at < ? AND user_id NOT IN (SELECT id FROM users)').bind(now - KEEP.undo * 864e5),   // numbers of deleted accounts: only as long as the database can go back
   ]);
   const old = (await db.prepare('SELECT id FROM users WHERE max(last_seen, created_at) < ? LIMIT 50').bind(now - KEEP.unused * 864e5).all()).results;
   for (const u of old) await wipe(u.id, env);

@@ -193,7 +193,7 @@ export async function control(req, env, url) {
   else if (req.method === 'PATCH') {
     const c = await changes(req, PERSON); for (const k of ['label', 'memo']) if (typeof c[k] === 'string') c[k] = c[k].trim();
     await change(env, u, 'aiOn' in c && u.waiting ? { ...c, waiting: false } : c);   // yes or no: they no longer wait
-  } else if (req.method === 'DELETE') { await wipe(id, env); await note(env, 'control', 'An account was deleted'); }
+  } else if (req.method === 'DELETE') { await wipe(id, env); await note(env, 'control', 'An account was deleted', id); }
   else throw new ApiError(404, 'not_found');
   return json({ ok: true });
 }

@@ -89,7 +89,7 @@ const OnlineCopy = (() => {
   const calm = async my => { try{ while(!ui_.quiet()){ if(!wait){ wait = true; ui_.paint(); } await new Promise(r => setTimeout(r, 1500)); same(my); } }finally{ wait = false; } };   // nothing on screen may change under the person's fingers
   async function read(my){
     let next = st().next || 0, got = [], r;
-    do { r = await Server.copy.pull(next); same(my); got.push(...r.changes); next = r.next; } while(r.more);
+    do { r = await Server.copy.pull(next); same(my); if(r.made && r.made !== st().since){ afresh(r.made); again = 'start'; same(my); } got.push(...r.changes); next = r.next; } while(r.more);
     if(st().first){
       const some = got.some(c => !c.deleted); let kept = false;
       if(some) do { await calm(my); kept = await Store.big.putCold('copy:before', { at: Date.now(), data: Store.snapshot() }); same(my); } while(!ui_.quiet());   // put aside first, then joined in the same breath
@@ -151,10 +151,12 @@ const OnlineCopy = (() => {
   /** the yes is taken back: the server deletes the copy, this phone keeps everything. Without a connection it throws, and nothing changes */
   async function unlink(){ await Server.copy.agree(false); drop(); }
   function drop(){ turn++; H = null; touched = {}; prog = null; clearTimeout(timer); timer = null; Store.save('copy', null); Store.big.del('copy:have'); Store.big.del('copy:profile'); }
+  // the copy was made afresh, or the server went back in time: compare everything, the newer change wins
+  function afresh(made){ turn++; H = {}; keep(); Store.big.del('copy:profile'); put({ since: made, next: 0, err: undefined, full: undefined }); }
   /** what the server said about the copy (/v1/me), at every start */
   function heard(c){ if(!c || !linked()) return; const s = st();
     if(!c.since){ drop(); ui_.gone(); return; }   // taken back on another phone, or a new text to agree to
-    if(c.since !== s.since || (!busy && !readAt && c.seq < (s.next || 0))){ turn++; H = {}; keep(); Store.big.del('copy:profile'); put({ since: c.since, next: 0, err: undefined, full: undefined }); }   // made afresh, or the server went back in time: compare everything, the newer change wins
+    if(c.since !== s.since || (!busy && !readAt && c.seq < (s.next || 0)))afresh(c.since);
     run('start'); }
   const state = () => { const s = st(); return !linked() ? null : { at: s.at || 0, err: s.err || null, busy, wait, first: !!s.first, prog, open: open(), before: s.before || 0 }; };
   /** what was on this phone before it was joined, as a backup file (Settings › Import takes it) */

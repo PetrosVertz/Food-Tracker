@@ -52,7 +52,9 @@ if (!missing.length && !dupes.length && !stale.length) ok('sw.js SHELL matches i
   else if (at && !(who[1].trim() && who[2].trim())) fail('SERVER_URL is set, but PRIVACY (config.js) has no name or no contact address: the privacy page would not say who is responsible');
   else ok(at ? 'the privacy page names somebody to write to' : 'no server yet: PRIVACY (config.js) can stay empty');
   const n = [read('js/platform/server.js').match(/AI_TEXT = (\d+)/), read('server/src/accounts.js').match(/CONSENT = (\d+)/)].map(m => m && m[1]);
-  if (!n[0] || n[0] !== n[1]) fail(`the consent text is number ${n[0]} in js/platform/server.js and ${n[1]} in server/src/accounts.js`); else ok(`consent text: number ${n[0]} on both sides`); }
+  if (!n[0] || n[0] !== n[1]) fail(`the consent text is number ${n[0]} in js/platform/server.js and ${n[1]} in server/src/accounts.js`); else ok(`consent text: number ${n[0]} on both sides`);
+  const c = [read('js/platform/server.js').match(/COPY_TEXT = (\d+)/), read('server/src/accounts.js').match(/ COPY = (\d+)/)].map(m => m && m[1]);
+  if (!c[0] || c[0] !== c[1]) fail(`the online copy's text is number ${c[0]} in js/platform/server.js and ${c[1]} in server/src/accounts.js`); else ok(`online copy text: number ${c[0]} on both sides`); }
 // 2c. The barcode reader is exactly the version in licenses/zxing-wasm/NOTICE.txt, and no program code comes from another website
 { const sum = { 'ponyfill.js': '0b14c491ece7765f3f7d755c3de61d790a91f2be7d663149494e2c9a736930da', 'zxing-exported.js': '3e4f057c294b9e08675a31ff04ad039c45bf3b6b3b71939bdd5f960642aaf857', 'zxing_reader.wasm': '98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1' };
   const other = Object.keys(sum).filter(f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'js/vendor/barcode', f))).digest('hex') !== sum[f]);

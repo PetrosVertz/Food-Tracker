@@ -143,12 +143,14 @@ export async function mine(user, env) {
 
 /** Delete My Account: everything, at once (the app stores require this inside the app). */
 export async function deleteAccount(user, env) {
-  await wipe(user.id, env); await note(env, 'person', 'Somebody deleted their own account');
+  await wipe(user.id, env); await note(env, 'person', 'Somebody deleted their own account', user.id);   // the number that is left leads to nobody; for a week server-undo needs it, to delete them again (tidy.js)
   return json({ ok: true });
 }
 
 // a fingerprint of the sign-in: enough to know somebody who comes back, not who they are
 const printOf = (provider, subject) => hash('gone:' + provider + ':' + subject);
+/** the tables with something about one person */
+export const OWNED = ['records', 'sessions', 'identities', 'active_days', 'ai_usage', 'ai_month', 'events'];
 /** Removes an account. If it was limited or used the AI this month, only that stays, under a fingerprint: deleting must not be a way around a limit. */
 export async function wipe(id, env) {
   const db = env.DB, month = monthOf(), next = new Date(); next.setUTCMonth(next.getUTCMonth() + 1, 1); next.setUTCHours(0, 0, 0, 0);
@@ -160,7 +162,7 @@ export async function wipe(id, env) {
   await db.batch([
     ...prints.map(p => db.prepare('INSERT OR REPLACE INTO gone (who, until, month, requests, micros, used_day, used, blocked, ai_on, ai_day, ai_month) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(p, decided ? Date.now() + DECIDED : +next, month, used.requests, used.micros, u.ai_used_day, u.ai_used, u.blocked, off ? 0 : null, u.ai_day, u.ai_month)),
-    ...['records', 'sessions', 'identities', 'active_days', 'ai_usage', 'ai_month', 'events'].map(t => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
+    ...OWNED.map(t => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)),
     db.prepare('DELETE FROM users WHERE id = ?').bind(id),
   ]);
 }

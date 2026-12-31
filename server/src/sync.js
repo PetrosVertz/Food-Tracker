@@ -75,7 +75,7 @@ async function page(url, user, env) {
   // the values are JSON text already: joined as they are, not read and written again
   const changes = results.map(r => `{"name":${JSON.stringify(r.name)},"key":${JSON.stringify(r.key)},"at":${r.updated_at},${r.value === null ? '"deleted":true' : `"value":${r.value}`}}`);
   // the last page ends at the account's own number, which was read before the records: a phone that just pushed does not get its own changes back
-  return json(`{"changes":[${changes.join(',')}],"next":${Math.max(since, results.length ? results[results.length - 1].seq : 0, more ? 0 : user.seq)},"more":${more}}`);
+  return json(`{"changes":[${changes.join(',')}],"next":${Math.max(since, results.length ? results[results.length - 1].seq : 0, more ? 0 : user.seq)},"more":${more},"made":${copySince(user)}}`);   // made: which copy this is. A phone that knows another one compares everything again
 }
 
 // GET /v1/sync/pull?since=<next of the last pull, 0 = everything>&schema=<Store.SCHEMA>

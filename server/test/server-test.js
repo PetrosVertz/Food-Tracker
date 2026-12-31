@@ -362,6 +362,10 @@ try {
   await (await mf.getWorker()).scheduled({ cron: '17 3 * * *' }); await settle();
   ok('… and accounts nobody used for two years', (await db.prepare("SELECT group_concat(id) AS x FROM users WHERE id IN ('unused', 'used')").first('x')) === 'used' && (await room()).data.events[0].text === 'An account that nobody used for two years was deleted' && await db.prepare("SELECT count(*) AS n FROM gone WHERE who = 'old'").first('n') === 0, (await room()).data.events[0]);
   await db.prepare("DELETE FROM users WHERE id = 'used'").run();
+  // a deleted account leaves its number in the list of events for 8 days (server-undo needs it for 7), then not even that
+  { const D = (await signIn('leaves soon')).data, id = D.user.id, num = () => db.prepare('SELECT count(*) AS n FROM events WHERE user_id = ?').bind(id).first('n'), night = async () => { await (await mf.getWorker()).scheduled({ cron: '17 3 * * *' }); await settle(); };
+    await call('DELETE', '/v1/me', { token: D.token }); await night(); const fresh = await num(); await db.prepare('UPDATE events SET at = ? WHERE user_id = ?').bind(Date.now() - 9 * 864e5, id).run(); const others = () => db.prepare('SELECT count(*) AS n FROM events WHERE user_id IN (SELECT id FROM users)').first('n'), n = await others(); await night();
+    ok('a deleted account: its number stays for a week, for server-undo, then goes', fresh === 1 && await num() === 0 && n > 0 && await others() === n, [fresh, await num(), n]); }
 
   // ---------- money: nobody gets past a limit ----------
   {

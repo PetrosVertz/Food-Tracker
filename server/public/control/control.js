@@ -350,7 +350,7 @@ const RULES = [
   ['google', 'Google Knows the App', 'The sign-in screen in Google Cloud has the address of the privacy page and is published.'],
   ['contracts', 'The Data Protection Terms of Cloudflare and Anthropic', 'Both work with people\'s data for you. Read their terms for this and keep a copy.'],
   ['records', 'A Page About What You Do With Data', 'What is kept, why, where and for how long. The privacy page has most of it (GDPR article 30).'],
-  ['risk', 'The Risks Are Written Down', 'Health data goes to an AI: write down what could go wrong and what protects people (GDPR article 35).'],
+  ['risk', 'The Risks Are Written Down', 'Health data goes to an AI and, with the online copy, is kept here: write down what could go wrong and what protects people (GDPR article 35).'],
   ['breach', 'You Know What to Do When Data Gets Out', '72 hours to tell the authority. The steps are at the end of this page.'],
   ['requests', 'You Answer Within a Month', 'When somebody asks for a copy, a change or to be deleted. The buttons are on the page of each person.'],
   ['medical', 'The App Stays No Doctor', 'Never say that it finds or treats an illness: that would make it a medical device with its own rules.'],

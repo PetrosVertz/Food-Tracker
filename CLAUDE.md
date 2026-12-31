@@ -7,6 +7,7 @@ The owner (Petros) is not a programmer: explain results in plain words, no code 
 ## Finding your way (read this before opening big files)
 - Feature → owner → files/functions → saved data → tests: `docs/architecture/module-map.md`. Open only the named files, then `rg -n` for callers.
 - Stable seams (Store, import, AI deadline, offline cache, persistence inventory) and the **Planned** list (RECOVERY+, Athlete OS, rank v0.4, coaches, integrations — not to be built early): `docs/architecture/contracts.md`.
+- The server (sign-in, online copy, shared AI, control room), going online and connecting the app: `server/README.md` and `server/CLAUDE.md`.
 - Coaches 2.0 + Athlete OS 2.0 project (plan, owner notes, tracker): `docs/coaches-v2/PLAN.md`.
 - Coaches 3.0 (natural coaches + the app learns the user; work list in order): `docs/coaches-v3/PLAN.md`.
 - Coaches 4.0 (a real conversation: turns, text first, streaming, Coach Model): `docs/coaches-v4/PLAN.md`.
