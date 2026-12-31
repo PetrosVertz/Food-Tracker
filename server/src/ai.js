@@ -18,7 +18,7 @@ const PRICES = {
 };
 export const FAST = 'claude-haiku-5-5';   // what everybody gets when the stronger models are off or the budget runs low
 // which helper of the app asks (header x-job, the app's own task names); anything else is counted as 'other'
-const JOBS = ['coach-food', 'coach-gym', 'coach-gym-live', 'coach-exam', 'coachkw', 'food-coach', 'food-suggest', 'food-meal', 'food-web', 'food-coach-photo', 'fridge', 'ai-test'];
+const JOBS = ['coach-food', 'coach-gym', 'coach-gym-live', 'coach-exam', 'coachkw', 'food-coach', 'food-suggest', 'food-meal', 'food-web', 'food-coach-photo', 'scan-photo', 'fridge', 'ai-test'];
 // (a second try, a look into the app's own data and a correction belong to the helper that started them)
 export const jobOf = name => { const j = String(name || '').toLowerCase().replace(/(-(tools|retry|fix))+$/, ''); return JOBS.includes(j) ? j : 'other'; };
 const headers = env => ({ 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' });
