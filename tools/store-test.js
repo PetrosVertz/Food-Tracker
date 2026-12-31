@@ -16,10 +16,10 @@ const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg)
 function fakeStorage(init) {
   const m = new Map(Object.entries(init || {}));
   const s = {
-    failKeys: new Set(), failAfter: Infinity, writes: 0,
+    failKeys: new Set(), failAfter: Infinity, writes: 0, room: Infinity,   // room: so many letters in all, like a real phone
     getItem: k => (m.has(k) ? m.get(k) : null),
     setItem(k, v) {
-      if (s.failKeys.has(k) || s.writes >= s.failAfter) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; }
+      if (s.failKeys.has(k) || s.writes >= s.failAfter || [...m].reduce((n, [q, x]) => n + (q === k ? 0 : x.length), String(v).length) > s.room) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; }
       s.writes++; m.set(k, String(v));
     },
     removeItem: k => { m.delete(k); },
@@ -201,6 +201,17 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
     const { ls, Store } = boot(half);
     check(ls.getItem('ft.foods.v1') === init['ft.foods.v1'] && ls.getItem('ft.journal.v1') === null, 'interrupted saveMany: next start restores the old data and clears the journal');
     check(Store.problems().some(p => p.kind === 'rolledBack'), 'interrupted saveMany: reported as rolled back');
+  }
+  // a storage with no room left: one list gets shorter, the next one longer, the third does not fit. Put back one after the other, the first would not fit
+  // any more (the second still holds its new text) and would be gone for good
+  {
+    const long = c => J([{ id: c, name: c.repeat(400) }]), was = { 'ft.schema': '2', 'ft.foods.v1': long('a'), 'ft.meals.v1': '[{"id":"m"}]', 'ft.supps.v1': '[{"id":"s"}]' };
+    const { Store, ls } = boot(was); ls.room = Object.values(ls.dump()).reduce((n, v) => n + v.length, 0) + 40;
+    const r = Store.saveMany({ foods: [], meals: JSON.parse(long('m')), supps: JSON.parse(long('s')) });
+    check(r === false && ['foods', 'meals', 'supps'].every(n => ls.getItem(`ft.${n}.v1`) === was[`ft.${n}.v1`]), 'saveMany on a full phone: every list is put back, none is lost');
+    // the same when the app was closed in the middle of it
+    const cut = boot({ ...was, 'ft.foods.v1': '[]', 'ft.meals.v1': long('m'), 'ft.journal.v1': J({ at: 1, old: { 'ft.foods.v1': was['ft.foods.v1'], 'ft.meals.v1': was['ft.meals.v1'] } }) }, { prep: l => { l.room = Object.values({ ...was, j: l.getItem('ft.journal.v1') }).reduce((n, v) => n + v.length, 0) + 5; } });   // the journal fitted next to the old lists when it was written
+    check(['foods', 'meals'].every(n => cut.ls.getItem(`ft.${n}.v1`) === was[`ft.${n}.v1`]) && cut.ls.getItem('ft.journal.v1') === null, 'interrupted saveMany on a full phone: the next start puts every list back');
   }
   {
     // a key that did not exist before is removed again by the roll-back

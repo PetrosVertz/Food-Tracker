@@ -405,6 +405,11 @@ $('login').addEventListener('submit', async e => {
 $('find').append(icon('search', 22)); $('refresh').append(icon('refresh', 22)); $('leave').append(icon('leave', 22));
 $('find').addEventListener('click', openFinder); $('refresh').addEventListener('click', reload); $('leave').addEventListener('click', async () => { if (DEMO) { location.search = ''; return; } if (told) await tellHere(false).catch(() => {}); signOut(); });
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (data && e.data && typeof e.data.go === 'string') go(e.data.go); });   // a message was tapped while the page is open
-setInterval(() => { if (data && !DEMO && kept('auto') !== 'off' && document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !(page && page.busy && page.busy())) reload(); }, 60000);
+// it refreshes itself every minute, but only while somebody is there: a page left open all day would use up the database's free reading, and with it the app's
+let there = Date.now(); const HERE = 10 * 60e3;
+const renew = () => { if (data && !DEMO && kept('auto') !== 'off' && document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !(page && page.busy && page.busy())) reload(); };
+const here = () => { const away = Date.now() - there > HERE; there = Date.now(); if (away) renew(); };
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(e => addEventListener(e, here, { passive: true })); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') here(); });
+setInterval(() => { if (Date.now() - there < HERE) renew(); }, 60000);
 look(); $('demo').hidden = !DEMO;
 if (key || DEMO) load().catch(e => { $('login').hidden = false; $('login-msg').textContent = e.message; }); else $('login').hidden = false;

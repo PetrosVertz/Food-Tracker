@@ -157,7 +157,7 @@ CREATE TABLE owner_devices (
   created_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 
--- what happened: problems, people joining, limits reached, changes made in the control room; the newest 1000 of each kind are kept
+-- what happened: problems, people joining, limits reached, changes made in the control room; about the newest 1000 of each kind are kept
 CREATE TABLE events (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   at      INTEGER NOT NULL,
@@ -166,3 +166,4 @@ CREATE TABLE events (
   text    TEXT NOT NULL,
   undo    TEXT                      -- for "Undo" in the control room: what was changed, { was, now }; NULL = nothing to undo
 );
+CREATE INDEX events_kind ON events(kind, at);

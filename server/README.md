@@ -65,11 +65,13 @@ Counts are kept 400 days, traffic 100 days, accounts nobody uses 2 years; a nigh
 |---|---|
 | 100,000 requests a day | the server answers with errors until midnight UTC; the app keeps working on the phone |
 | 100,000 rows written a day | signing in and the AI stop until midnight UTC; the app keeps working on the phone |
+| 5,000,000 rows read a day | the same: nothing that needs the database works until midnight UTC; the app keeps working on the phone |
 | 500 MB database, 7 days of undo (Time Travel) | saving to the server stops; phones keep their data |
 | 10 ms of work per request | big uploads are split: 500 records / 512 KB a time |
 
 Our own brakes: 50 accounts (control room). So many requests a minute from one internet address and from one person, checked before anything is read or written (`src/brakes.js`, numbers in `wrangler.jsonc`): they stop password guessing and keep a small flood from using up the day; they cannot stop a really big one.
 The online copy: 10,000 changes / 20 MB a day and 8 MB in all per person, and 30,000 changes a day for everybody together (`syncDay`; each costs 2 of the 100,000 free writes, so 40,000 stay for sign-in and the AI). When a day is used up the rest is copied the next day. A year of careful logging is roughly 4,000 records, so about 7 people can bring a whole year on the same day.
+What each action costs is measured by `npm test` (`test/cost-test.mjs`, with 50 people and a year of data) and has a ceiling there: opening the app reads about 5 rows and waits for the database once, a question to the AI about 70, the control room about 4,000 (90 days: 11,000). The control room refreshes itself every minute only while you use it, and rests after 10 minutes without a touch; a page left open all day would otherwise use up the day's reading for everybody.
 Not free: the shared AI key (above) and the app stores (Apple's yearly fee, Google's one-time fee).
 
 ## Ready for the Capacitor app
@@ -137,5 +139,5 @@ The app's side is `js/platform/online-copy.js` (its first lines explain it), the
 ```bash
 cd server && npm ci && npm test
 ```
-`npm test` runs the real server in Cloudflare's own engine with a pretend Google and a pretend Claude (nothing is paid), then a dress rehearsal of the GitHub buttons server-deploy and server-undo with the real wrangler against a pretend Cloudflare. `node tools/copy-e2e.js` (from the top folder) runs the app on two pretend phones against the real server. Never edit a file in `migrations/` that was deployed; add the next number.
+`npm test` runs the real server in Cloudflare's own engine with a pretend Google and a pretend Claude (nothing is paid), measures what every action costs, then does a dress rehearsal of the GitHub buttons server-deploy and server-undo with the real wrangler against a pretend Cloudflare. `node tools/copy-e2e.js` (from the top folder) runs the app on two pretend phones against the real server; `node tools/copy-fuzz.js` lets up to four pretend phones do thousands of random things to the online copy and compares everything at the end. Never edit a file in `migrations/` that was deployed; add the next number.
 The GitHub jobs name their helpers by exact version (a long number), because the deploy holds the keys. To update one: take the number of the new release from its own page.

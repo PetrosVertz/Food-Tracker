@@ -5,9 +5,9 @@
 // No question, answer or photo is ever stored or logged.
 import { ApiError, readJson } from './http.js';
 import { tell } from './alerts.js';
-import { CONSENT } from './accounts.js';
+import { CONSENT, whoIs } from './accounts.js';
 import { seldom } from './brakes.js';
-import { aiIsOn, dayNo, getSettings, limitsOf, monthOf, note } from './settings.js';
+import { aiIsOn, dayNo, limitsOf, monthOf, note } from './settings.js';
 
 // dollars per million tokens = micros per token: [input, output, reused from cache, stored in cache for 5 minutes]. Checked 28 Dec 2026.
 // Only these models can be used. A new one needs its price here first.
@@ -68,12 +68,16 @@ function clean(body, size) {
 // ---------- limits ----------
 // ?1 month, ?2 person, ?3 day, ?4 what began before this is lost
 const HELD = 'coalesce(sum(CASE WHEN at > ?4 THEN micros ELSE coalesce(seen, micros) END), 0)';
-const SPENT = `SELECT coalesce((SELECT micros FROM ai_month WHERE month = ?1 AND user_id = ?2), 0) AS mine, coalesce((SELECT micros FROM ai_month WHERE month = ?1 AND user_id = ''), 0) AS everybody,
-  (SELECT coalesce(sum(micros), 0) FROM ai_days WHERE day = ?3) AS today, (SELECT count(*) FROM ai_holds WHERE user_id = ?2 AND at > ?4) AS running,
-  (SELECT ${HELD} FROM ai_holds WHERE month = ?1 AND user_id = ?2) AS mine_held, (SELECT ${HELD} FROM ai_holds WHERE month = ?1) AS everybody_held, (SELECT ${HELD} FROM ai_holds WHERE day = ?3) AS today_held`;
+// used: today's questions
+const spentBy = who => `SELECT coalesce((SELECT micros FROM ai_month WHERE month = ?1 AND user_id = ${who}), 0) AS mine, coalesce((SELECT micros FROM ai_month WHERE month = ?1 AND user_id = ''), 0) AS everybody,
+  (SELECT coalesce(sum(micros), 0) FROM ai_days WHERE day = ?3) AS today, (SELECT count(*) FROM ai_holds WHERE user_id = ${who} AND at > ?4) AS running,
+  (SELECT ai_used FROM users WHERE id = ${who} AND ai_used_day = ?3) AS used, (SELECT ${HELD} FROM ai_holds WHERE month = ?1 AND user_id = ${who}) AS mine_held, (SELECT ${HELD} FROM ai_holds WHERE month = ?1) AS everybody_held, (SELECT ${HELD} FROM ai_holds WHERE day = ?3) AS today_held`, SPENT = spentBy('?2');
+export const aiAlso = (db, session) => db.prepare(spentBy(whoIs(2))).bind(monthOf(), session, dayNo(), Date.now() - LOST);
 const fits = (k, limit) => `(n.${k} < ${limit} AND n.${k} + n.${k}_held + ?5 <= ${limit} + ${SLACK})`;
 const SET_ASIDE = `WITH n AS (${SPENT}) INSERT INTO ai_holds (id, user_id, month, day, model, job, micros, at)
-  SELECT ?6, ?2, ?1, ?3, ?7, ?8, ?5, ?9 FROM n WHERE n.running < ${AT_ONCE} AND ${fits('mine', '?10')} AND ${fits('everybody', '?11')} AND (?12 = 0 OR ${fits('today', '?12')}) RETURNING id`;
+  SELECT ?6, ?2, ?1, ?3, ?7, ?8, ?5, ?9 FROM n WHERE n.running < ${AT_ONCE} AND ${fits('mine', '?10')} AND ${fits('everybody', '?11')} AND (?12 = 0 OR ${fits('today', '?12')}) AND coalesce(n.used, 0) < ?13 RETURNING id`;
+// ...and one of today's questions, only together with it
+const TAKE_ONE = `UPDATE users SET ai_used = CASE WHEN ai_used_day = ?1 THEN ai_used ELSE 0 END + 1, ai_used_day = ?1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM ai_holds WHERE id = ?3) RETURNING ai_used`;
 
 /** Claude's own counter (free): how many tokens this question really has. null = it did not answer */
 async function realSize(env, w, model) {
@@ -84,19 +88,22 @@ async function realSize(env, w, model) {
     return n > 0 ? sizeOf(Math.ceil(n * 1.02), w.photos, w.out.messages.length) : null;
   } catch { return null; }
 }
-/** sets the most this question can cost aside. → null, or [status, code, message, seconds to wait] */
+/** sets the most this question can cost aside and takes one of today's questions, in one step: many requests at the same moment cannot pass a limit together.
+ * → null, or [status, code, message, seconds to wait] */
 async function setAside(env, w) {
   const db = env.DB, { set, lim } = w, now = Date.now(), at = [w.month, w.user.id, w.day, now - LOST], spent = () => db.prepare(SPENT).bind(...at).first();
-  let x = await spent(), size = sizeOf(w.text, w.photos, w.out.messages.length); const safe = size, saving = !set.smart || (set.saverAt && x.everybody >= set.aiTotal * set.saverAt / 100);
+  let x = w.user.also[0], size = sizeOf(w.text, w.photos, w.out.messages.length); const safe = size, saving = !set.smart || (set.saverAt && x.everybody >= set.aiTotal * set.saverAt / 100);
   const over = (k, limit, most) => x[k] >= limit || x[k] + x[k + '_held'] + most > limit + SLACK;
   const why = tokens => { const most = mostOf(FAST, tokens, w.maxOut);
     return x.running >= AT_ONCE ? [429, 'ai_busy', 'Too many questions at the same time', 5]
       : over('everybody', set.aiTotal, most) ? [429, 'ai_total_limit', "This month's AI budget is used up", nextUtcDay()]
       : set.aiDayTotal && over('today', set.aiDayTotal, most) ? [429, 'ai_total_day', "Today's AI budget is used up", nextUtcDay()]
-      : over('mine', lim.month, most) ? [429, 'ai_month_limit', 'Your AI limit for this month is reached', nextUtcDay()] : null; };
+      : over('mine', lim.month, most) ? [429, 'ai_month_limit', 'Your AI limit for this month is reached', nextUtcDay()]
+      : (x.used || 0) >= lim.day ? [429, 'ai_day_limit', 'Your AI limit for today is reached', nextUtcDay()] : null; };
   const hold = async (model, tokens) => { const id = crypto.randomUUID();
-    if (!await db.prepare(SET_ASIDE).bind(...at, mostOf(model, tokens, w.maxOut), id, model, w.job, now, lim.month, set.aiTotal, set.aiDayTotal).first()) return false;
-    w.model = model; w.hold = id; return true; };
+    const [, took] = await db.batch([db.prepare(SET_ASIDE).bind(...at, mostOf(model, tokens, w.maxOut), id, model, w.job, now, lim.month, set.aiTotal, set.aiDayTotal, lim.day), db.prepare(TAKE_ONE).bind(w.day, w.user.id, id)]);
+    if (!took.results.length) return false;
+    w.model = model; w.hold = id; w.used = took.results[0].ai_used; return true; };
   const hopeless = why(leastOf(w.text));
   if (!hopeless) for (const model of new Set([saving ? FAST : w.model, FAST])) {   // too dear for what is left: the fast model answers instead
     if (await hold(model, safe)) return null;
@@ -186,7 +193,7 @@ export async function messages(req, user, env, ctx) {
   if (!env.ANTHROPIC_API_KEY) return aiError(503, 'ai_off', 'The AI is not set up on the server yet');
   const { body, size } = await readJson(req, MAX_BODY), db = env.DB;
   if (!Object.hasOwn(PRICES, body.model)) return aiError(400, 'bad_model', 'This model is not available here');
-  const { out, text, photos } = clean(body, size), set = await getSettings(db);
+  const { out, text, photos } = clean(body, size), set = user.set;
   const w = { user, set, lim: limitsOf(user, set), model: body.model, job: jobOf(req.headers.get('x-job')), month: monthOf(), day: dayNo(), start: Date.now(), out, text, photos, maxOut: out.max_tokens };
   const stop = (status, code, message, wait) => { ctx.waitUntil(seldom(env, user.id).then(yes => yes && db.batch(daily(env, w, [0, 0, 1, 0, 0, 0, 0]))).catch(e => console.error('usage', e && e.message))); return aiError(status, code, message, wait); };
   if (!aiIsOn(set)) return stop(403, 'ai_paused', 'The AI is switched off for now');
@@ -195,11 +202,7 @@ export async function messages(req, user, env, ctx) {
   const why = await setAside(env, w), full = why && { ai_total_limit: 'month', ai_total_day: 'day' }[why[1]];
   if (full) ctx.waitUntil(tell(env, full));
   if (why) return stop(...why);
-  // taken in one step, so many requests at the same moment cannot pass the limit together
-  const slot = await db.prepare(`UPDATE users SET ai_used = CASE WHEN ai_used_day = ?1 THEN ai_used ELSE 0 END + 1, ai_used_day = ?1
-    WHERE id = ?2 AND CASE WHEN ai_used_day = ?1 THEN ai_used ELSE 0 END < ?3 RETURNING ai_used`).bind(w.day, user.id, w.lim.day).first();
-  if (!slot) { await db.prepare('DELETE FROM ai_holds WHERE id = ?').bind(w.hold).run(); return stop(429, 'ai_day_limit', 'Your AI limit for today is reached', nextUtcDay()); }
-  if (slot.ai_used === w.lim.day) ctx.waitUntil(note(env, 'person', `Used all ${w.lim.day} AI requests of today`, user.id));
+  if (w.used === w.lim.day) ctx.waitUntil(note(env, 'person', `Used all ${w.lim.day} AI requests of today`, user.id));
   const reply = answer(env, w, { ...out, model: w.model }, ctx);
   ctx.waitUntil(reply.catch(() => {}));   // goes on for a while when the phone hangs up, so the cost is known
   return reply;

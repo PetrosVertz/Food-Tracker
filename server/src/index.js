@@ -1,8 +1,8 @@
 // Food Track server (Cloudflare Worker + D1). What it does and how to put it online: server/README.md
 import { ApiError, json, list } from './http.js';
-import { consent, copyConsent, deleteAccount, me, mine, requireUser, signIn, signOut } from './accounts.js';
-import { myRecords, pull, push } from './sync.js';
-import { aiError, messages, models } from './ai.js';
+import { consent, copyConsent, deleteAccount, me, meAlso, mine, requireUser, signIn, signOut } from './accounts.js';
+import { myRecords, pageAlso, pull, push, pushAlso } from './sync.js';
+import { aiAlso, aiError, messages, models } from './ai.js';
 import { control } from './control.js';
 import { countTraffic, getSettings, note, usedUp } from './settings.js';
 import { tidy } from './tidy.js';
@@ -23,18 +23,19 @@ async function route(req, env, url, ctx, from) {
   const signedIn = {
     'GET /v1/me': u => me(u, env),
     'GET /v1/me/data': u => mine(u, env),
-    'GET /v1/me/records': u => myRecords(url, u, env),
+    'GET /v1/me/records': u => myRecords(url, u),
     'POST /v1/me/consent': u => consent(req, u, env),
     'POST /v1/me/copy': u => copyConsent(req, u, env),
     'DELETE /v1/me': u => deleteAccount(u, env),
     'POST /v1/auth/signout': u => signOut(u, env),
     'POST /v1/sync/push': u => push(req, u, env),
-    'GET /v1/sync/pull': u => pull(url, u, env),
+    'GET /v1/sync/pull': u => pull(url, u),
     'POST /ai/v1/messages': u => messages(req, u, env, ctx),
     'GET /ai/v1/models': () => models(),
   };
   if (!Object.hasOwn(signedIn, at)) throw new ApiError(404, 'not_found');
-  const u = await requireUser(req, env, FOR_BLOCKED.includes(at));
+  const also = { 'GET /v1/me': meAlso, 'GET /v1/me/records': pageAlso(url), 'GET /v1/sync/pull': pageAlso(url), 'POST /v1/sync/push': pushAlso, 'POST /ai/v1/messages': aiAlso };   // what they need to read goes along with "who is this?"
+  const u = await requireUser(req, env, ctx, FOR_BLOCKED.includes(at), also[at]);
   await brake(env, 'BRAKE_PERSON', u.id);
   return signedIn[at](u);
 }
