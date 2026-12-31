@@ -131,7 +131,14 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(Math.abs(r.a - want) < .02, `Background Icons ${icons}: page tiles ${Math.round(r.a * 100)} % solid`);
     ok(r.inRow && r.clear && r.fits && r.name, 'My Food Log: the date with arrows is in the title row, centred; the page name stays for screen readers'); 
     await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(200);
-    ok(await page.evaluate(() => { const l = document.getElementById('dLabel'); const d = document.querySelector('#pgToday .daynav').getBoundingClientRect(); return Math.abs(d.left + d.right - innerWidth) < 3 && l.scrollWidth <= l.clientWidth; }), 'My Food Log on a 320 px phone: the date still fits, centred'); await ctx.close(); }
+    ok(await page.evaluate(() => { const l = document.getElementById('dLabel'); const d = document.querySelector('#pgToday .daynav').getBoundingClientRect(); return Math.abs(d.left + d.right - innerWidth) < 3 && l.scrollWidth <= l.clientWidth; }), 'My Food Log on a 320 px phone: the date still fits, centred');
+    // the date is written in full: every day of a year must fit, English and Greek, on every phone width
+    for(const w of [320, 360, 390, 430]){ await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(100);
+      const bad = await page.evaluate(() => { const l = document.getElementById('dLabel'), keep = l.textContent, out = [];
+        for(const loc of ['en-GB', 'el-GR']){ document.documentElement.lang = loc.slice(0, 2); for(let i = 0; i < 365; i++){ l.textContent = new Date(2026, 0, 1 + i, 12).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }); if(l.scrollWidth > l.clientWidth) out.push(l.textContent); } }
+        l.textContent = keep; document.documentElement.lang = 'el'; return out; });
+      ok(!bad.length, `My Food Log at ${w} px: every full date of the year fits` + (bad.length ? `, not ${bad.length}: ${bad[0]}` : '')); }
+    await ctx.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

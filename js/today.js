@@ -752,8 +752,8 @@ function landNext(){ LAND.tm = 0;
 function renderToday(){
   const d = curDay, di = dayInfo(d), tg = targetFor(d), entries = (dayLog[d] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
   const diff = daysUntil(d);
-  $('dLabel').textContent =   // 0.6.3: just the date
-    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  $('dLabel').textContent =   // just the date, day and month in full (owner 31 Dec 2026)
+    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   setSeg('#dType', di.type); $('gymBox').classList.toggle('hide', di.type !== 'gym'); setSeg('#dWork', di.work || ''); $('dTime').value = di.time || ''; syncClocks();
   landSeen(d, entries);   // owner 17 Dec (#3): which foods are new and wait to land
   todayBars(d, tg);
