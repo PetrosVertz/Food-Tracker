@@ -66,7 +66,7 @@ const Social = (() => {
     let next = 60; try{ const l = live(), had = N.got || [], r = await Server.hub.beat({ ...(l || N.live ? { live: l } : {}), got: had }, hubOpen() || !N.people ? (N.people && N.mark) || '' : null); if(!!l !== !!N.live) keep({ live: !!l }); bad = 0; next = Math.min(900, Math.max(15, +r.every || 60));
       if(r.msgs.length || had.length) keep({ got: r.msgs.map(m => m.id) }); if(r.msgs.length){ r.msgs.forEach(m => LINE.push(m)); wantFaces(r.msgs.map(m => m.from)); nextMsg(); }
       NEWS = r.news; let ch = false; if('people' in r || hubOpen()) ch = take(r); else if(r.asks !== people().filter(p => p.state === 'waiting').length) ch = await pull(); dot(r.asks); if(ch) patch(); askNow();
-      if(Date.now() - cardAt > 6e5 || !N.card){ await pushCard(); cardAt = Date.now(); }
+      if(Date.now() - cardAt > (N.card ? 6e5 : 6e4)){ cardAt = Date.now(); await pushCard(); }
       if(NEWS && atFeed()) await loadFeed(); }
     catch(e){ if(e.code === 'hub_join'){ Server.hub.out(); sync(); } bad++; next = ['day_used', 'hub_off', 'blocked'].includes(e.code) ? 900 : Math.min(900, 30 * 2 ** Math.min(bad, 5)); }   // no connection, or the server has enough: longer and longer pauses
     busy = false; plan(next * 1000); }
