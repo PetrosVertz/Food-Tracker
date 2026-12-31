@@ -107,6 +107,9 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(n[0].includes(n[1]) && n[2] === n[1], `Greek names (${n[1]})`); await ctx.close(); }
   // moving textures (owner 31 Dec 2026): running on every look, transform only, loops without a jump (whole tiles), never fully gone, still under Reduce Motion
   for(const l of looks){ const { page, ctx } = await open({ preset: l.id });
+    // the pattern is really painted: a drawing in it loads
+    ok(await page.evaluate(() => { const u = [...getComputedStyle(document.querySelector('#bgfx .bgtex b')).backgroundImage.matchAll(/url\("(.*?)"\)/g)].map(m => m[1]), any = getComputedStyle(document.querySelector('#bgfx .bgtex b')).backgroundImage !== 'none';
+      return any && Promise.all(u.map(s => new Promise(f => { const i = new Image(); i.onload = () => f(i.width > 0); i.onerror = () => f(false); i.src = s; }))).then(x => x.every(Boolean)); }), `${l.id}: the texture's drawing loads (nothing broken or empty)`);
     const r = await page.evaluate(() => { const an = document.getAnimations().filter(a => a.effect.target && a.effect.target.closest && a.effect.target.closest('#bgfx')), cs = getComputedStyle(document.documentElement), n = k => parseFloat(cs.getPropertyValue(k)) || 0;
       const b = document.querySelector('#bgfx .bgtex b'), m = getComputedStyle(document.querySelector('#bgfx .bgtex')).maskImage, [w, h] = getComputedStyle(b).backgroundSize.split(' ').map(parseFloat);
       return { n: an.filter(a => a.playState === 'running').length, props: [...new Set(an.flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k))))].filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).join(),
