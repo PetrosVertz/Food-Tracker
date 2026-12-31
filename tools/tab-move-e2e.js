@@ -51,6 +51,8 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebK
   ok(s.order.split(',').sort().join() === 'food,gym,profile,today' && s.seen === s.order && s.saved === s.order && !s.left && s.knob < 1.5, `two fast moves in a row leave the bar tidy: ${s.order}`);
   // the phone takes the touch: nothing moves
   const was = s.order, [t0, , t2] = was.split(','); a = await at(p, t0); b = await at(p, t2); await touch(p, 'touchStart', a.x, a.y); await slide(p, a, b); await touch(p, 'touchCancel'); await sleep(700); s = await st(p); ok(s.order === was && s.seen === was && !s.left, 'a touch the phone takes away moves nothing');
+  // a tap on a tab does nothing, they keep shaking
+  a = await at(p, 'food'); await p.touchscreen.tap(a.x, a.y); await sleep(500); s = await st(p); ok(s.edit && s.hash === '#gym' && s.order === was, 'a tap on one of the 4 tabs opens nothing and they keep shaking');
   // a tap outside ends it, and does nothing else
   const tile = await p.evaluate(() => { const r = $('ghLib').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await p.touchscreen.tap(tile.x, tile.y); await sleep(500); s = await st(p); ok(!s.edit && s.hash === '#gym' && s.shake === 'none', 'a tap outside ends it and opens nothing');
