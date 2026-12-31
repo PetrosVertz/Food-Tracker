@@ -73,13 +73,16 @@ const AthleteState = (() => {
   // the usual complete day (last 28 days, before today): days they confirmed, or at / above the line; 7+ needed → { kcal, last (minutes) | null, n }
   // Away Mode (js/away.js): days away never count for averages; look-backs reach further so a trip does not empty them
   const AWM = () => typeof Away !== 'undefined' ? Away : null, offDay = d => { const A = AWM(); return !!A && A.isOff(d); }, reach = n => { const A = AWM(); return A ? A.reach(n) : n; };
+  // what was recorded away counts a quarter (Away.weight), what is missing there counts nothing (owner, 31 Dec 2026)
+  const wOf = d => { const A = AWM(); return A && A.weight ? A.weight(d) : 1; };
+  const wmed = a => { if(!a.length) return null; if(a.every(x => x[1] === 1)) return med(a.map(x => x[0])); const s = a.slice().sort((x, y) => x[0] - y[0]), T = s.reduce((n, x) => n + x[1], 0) / 2; let c = 0; for(const x of s){ c += x[1]; if(c >= T) return x[0]; } return s[s.length - 1][0]; };
   let usualC = null;
   function usualDay(){ const dl = g('dayLog') || {}, said = (g('profile') || {}).dayFull || {}, t = today(); let sig = t;
-    const ds = []; for(let i = 1, R = reach(28); i <= R; i++){ const d = addD(t, -i), l = dl[d] || []; if(!l.length || offDay(d)) continue; const k = kcalOf(l); sig += '|' + l.length + ':' + Math.round(k) + ':' + (said[d] == null ? '' : said[d]); ds.push([d, l, k]); }
+    const ds = []; for(let i = 1, R = reach(28); i <= R; i++){ const d = addD(t, -i), l = dl[d] || []; if(!l.length) continue; const k = kcalOf(l); sig += '|' + (offDay(d) ? 'a' : '') + l.length + ':' + Math.round(k) + ':' + (said[d] == null ? '' : said[d]); ds.push([d, l, k]); }
     if(usualC && usualC.sig === sig) return usualC.v;
     const ok = ds.filter(([d, l, k]) => { if(said[d] === 1) return true; if(said[d] === 0) return false; const tg = tgOf(d); return k >= (tg && tg.k > 0 ? tg.k * LOW : LOW_NO_TARGET); });
-    const ls = ok.map(([, l]) => lastMin(l)).filter(v => v != null);
-    const v = ok.length >= 7 ? { kcal: Math.round(med(ok.map(x => x[2]))), last: ls.length >= 5 ? med(ls) : null, n: ok.length } : null;
+    const n = ok.reduce((a, x) => a + wOf(x[0]), 0), ls = ok.map(([d, l]) => [lastMin(l), wOf(d)]).filter(v => v[0] != null);
+    const v = n >= 7 ? { kcal: Math.round(wmed(ok.map(x => [x[2], wOf(x[0])]))), last: ls.reduce((a, x) => a + x[1], 0) >= 5 ? wmed(ls) : null, n: Math.round(n) } : null;
     usualC = { sig, v }; return v; }
   function readDay(d){ const l = ((g('dayLog') || {})[d]) || []; if(!l.length) return { st: 'none' }; if(d >= today()) return { st: 'open' };
     const said = ((g('profile') || {}).dayFull || {})[d]; if(said === 1) return { st: 'full' }; if(said === 0) return { st: 'part' };
@@ -92,6 +95,7 @@ const AthleteState = (() => {
   function dayStatus(d){ return readDay(d).st; }
   const dayDoubt = d => !!readDay(d).doubt;
   const counts = d => { if(offDay(d)) return false; const s = dayStatus(d); return s === 'full' || s === 'ok'; };   // the days averages and maintenance may use
+  const dayWeight = d => { const s = dayStatus(d); return s === 'full' || s === 'ok' ? wOf(d) : 0; };   // the same days for the profile's habits: a complete day away counts a quarter
   // the trend weight: a daily moving average (each day 10% of the new weigh-in, gaps filled in a straight line) over the last 90 days.
   // kg = the trend at the last weigh-in; kgPerWeek = the fitted rate over the last 28 days (see below); swing = last weigh-in − trend.
   function trendWeight(w, n){ w = w || {}; const v = d => { const x = w[d]; return num(x && typeof x === 'object' ? x.kg : x); };
@@ -359,9 +363,9 @@ const AthleteState = (() => {
       const rk = Object.entries(gain).filter(([, v]) => v.length >= 2).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length, v.length]).sort((a, b) => b[1] - a[1]), best = rk[0];
       if(best && best[1] > 0 && best[2] >= 3 && rk.length >= 2) out.reps.push({ id, name: nm(id), range: best[0] }); });
     // real vs planned training days (last 8 weeks, at least 4 workouts)
-    const s8 = ss.filter(s => s.date >= addD(today(), -reach(56)) && s.date < today() && !offDay(s.date)), first = s8.map(s => s.date).sort()[0], plan = g('gymPlan') || {};
+    const s8 = ss.filter(s => s.date >= addD(today(), -reach(56)) && s.date < today()), hm8 = s8.filter(s => !offDay(s.date)), first = hm8.map(s => s.date).sort()[0], plan = g('gymPlan') || {};
     const pl = [0, 1, 2, 3, 4, 5, 6].filter(d => plan[d] && plan[d].tpl && plan[d].tpl !== 'rest').length; if(pl) out.plan = pl;
-    if(s8.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((ago(first) - (AWM() ? AWM().count(first, addD(today(), -1)) : 0)) / 7) || 1)); out.real = r1_(new Set(s8.map(s => s.date)).size / wks); }
+    if(hm8.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((ago(first) - (AWM() ? AWM().count(first, addD(today(), -1)) : 0)) / 7) || 1)); const D8 = [...new Set(s8.map(s => s.date))].filter(d => d >= first), aw = D8.filter(d => offDay(d)).length * .25; out.real = r1_((D8.reduce((a, d) => a + wOf(d), 0)) / (wks + aw / 7)); }
     // Athlete Profile part 4 (one recovery-speed answer): RECOVERY+'s own personal speed (learned per muscle group from their workouts and ratings) when it
     // has learned 3+ groups; the profiler's early retests below only when RECOVERY+ has not learned enough yet
     try{ const R = g('RecoveryPlus'), pg = R && R.snapshot ? ((R.snapshot() || {}).personal || {}).groups || {} : {}, fs = Object.values(pg).filter(x => x && x.basis !== 'start').map(x => +x.f).filter(isFinite);
@@ -531,5 +535,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, dayDoubt, usualDay, counts, trendWeight, maintenance, outcomes, habits, lifts, foodTiming, gaps, experience, setBand, foodPrefs, strengthGoals, strengthEta, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, dayWeight, dayDoubt, usualDay, counts, trendWeight, maintenance, outcomes, habits, lifts, foodTiming, gaps, experience, setBand, foodPrefs, strengthGoals, strengthEta, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

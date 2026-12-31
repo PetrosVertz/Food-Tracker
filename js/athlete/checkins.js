@@ -35,7 +35,8 @@ const AthleteCheckins = (() => {
     // Away Mode (owner, 22 Dec 2026: "the gym coach should give a notification when he sees a routine broken through multiple days and suggest a
     // pause"): 2+ days with the usual routine broken → "Are you away?" with Travelling / Sick / Just A Break; the same card after 14 days away asks
     // whether they still are. It is the day's one question about them. The notification itself: Away.notify().
-    { key: 'away', coach: 'gym', now: true, alert: true, test(){ const A = AW(); if(!A || asked()) return null; const s = A.suspect(), v = s ? null : A.review(); if(!s && !v) return null;
+    { key: 'away', coach: 'gym', now: true, alert: true, test(){ const A = AW(); if(!A || asked()) return null; const s = A.suspect(), h = s ? null : A.home(), v = s || h ? null : A.review(); if(!s && !h && !v) return null;
+      if(h) return { key: h.key, away: { from: h.from, days: h.days, rev: 1, last: h.last }, text: T_(h.any ? 'awHomeAnyQ' : 'awHomeQ'), ask: T_('awTitle') };
       return s ? { key: s.key, away: { from: s.from, days: s.days }, text: T_('awAskQ', { n: s.days }) + ' ' + T_('awSub'), ask: T_('awTitle') }
         : { key: v.key, away: { from: v.from, days: v.days, rev: 1 }, text: T_('awReviewQ', { n: v.days }), ask: T_('awTitle') }; } },
     // owner 8 Dec 2026 (items 5-6): an odd jump in a workout finished today (GymIntel.odd) → asked once: Recalibrate / Keep As Is; comes first, with a "!" on the coach
