@@ -1,0 +1,30 @@
+# Athlete Tree: the coaches' score, step by step
+
+Measured with `LIST=1 node tools/coach-know-e2e.js`: a made-up person who logged everything for five months, 40 everyday questions (24 Gym Coach, 16 Food Coach),
+90 facts a right answer needs, each worked out from the app's own records. The score is the share of those facts the AI already holds when it starts to
+answer, without asking for more.
+
+What it is NOT: how well the answer is written. That needs the real AI: Settings › AI › Test The Coaches, on the owner's phone (this build machine has no AI key).
+
+| When | Score | Questions complete | Letters, Gym Coach | Letters, Food Coach |
+|---|---|---|---|---|
+| Step 1, 1 Jan 2027 (the fact sheet, before the tree) | **77%** (69 of 90) | 27 of 40 | 27,640 | 35,020 |
+
+## What was missing at the start
+| Question | Not in the AI's hands |
+|---|---|
+| Is my bench stuck? | where it began |
+| What about my biceps? | the biceps' own recovery |
+| How much did I curl when I started? | the first weight and its day |
+| Check my last pull workout | the sets of all four exercises |
+| My seat setting on the hack squat | the saved machine positions |
+| Was I away this summer? | the July trip |
+| What achievements do I have? | their names |
+| Did the changes you gave me work? | what those changes were |
+| What can I cook with what I have? | the Kitchen list |
+| What is on my shopping list? | the list |
+| How did I sleep this week? | the nights one by one |
+| Did I miss any supplements? | which ones, on which days |
+| How much rice did I correct you on? | the correction |
+
+Some of these the AI could look up today, but each look-up is a whole new request (slower, paid again, at most two).
