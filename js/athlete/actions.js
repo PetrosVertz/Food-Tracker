@@ -89,6 +89,23 @@ const AthleteActions = (() => {
         if(off) delete P2.goalWeight; else P2.goalWeight = { kg, at: typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA') };
         if(g('saveProfile')() === false){ if(was) P2.goalWeight = was; else delete P2.goalWeight; return null; } redraw();
         return () => { if(was) P2.goalWeight = was; else delete P2.goalWeight; g('saveProfile')(); redraw(); }; } }; } },
+    // Athlete Tree step 4: what they say in the chat that belongs in a log (weigh-in, last night's sleep, how hard a workout felt)
+    logWeight: { coach: 'both', desc: 'save a weigh-in the user tells you {kg (convert lb to kg), day: "YYYY-MM-DD" (default today)}; only a weight they say they measured, never a guess or a goal', check(a){
+      const W0 = g('weights'), td = g('todayKey')(), day = a.day == null || a.day === '' ? td : a.day, kg = r1(+a.kg); if(!W0) return { error: 'bad' }; if(!DAY.test(day) || day > td || day < back(366)) return { error: 'day' };
+      if(!(kg > 30 && kg < 300)) return { error: 'amount' }; if(+W0[day] === kg) return { error: 'have' };
+      const ds = Object.keys(W0).filter(d => DAY.test(d) && +W0[d] > 30 && d !== day).sort(), last = ds[ds.length - 1], put = v => { const X = g('weights'), tg = g('targets'); if(v == null) delete X[day]; else X[day] = v; Store.save('weights', X);
+        const n = Object.keys(X).filter(d => DAY.test(d) && +X[d] > 30).sort().pop(); if(tg && n){ tg.bw = +X[n]; Store.save('targets', tg); } profRedraw(); };   // the same two places the weigh-in window writes
+      return { title: T('actWeigh', { w: W(kg), d: day === td ? T('actToday') : dShow(day) }), sub: W0[day] != null ? T('actWas', { x: W(+W0[day]) }) : last ? T('whyWeight', { w: W(+W0[last]), d: dShow(last) }) : '', ref: `${kg} kg ${day}`,
+        apply(){ const X = g('weights'), was = X[day] == null ? null : X[day], tg = g('targets'), bw = tg && tg.bw; put(kg); return () => { put(was); const t2 = g('targets'); if(t2 && bw !== undefined){ t2.bw = bw; Store.save('targets', t2); } }; } }; } },
+    logSleep: { coach: 'both', desc: 'save the hours they slept, when they say it {hours, day: "YYYY-MM-DD" = the morning they woke up (default today)}', check(a){
+      if(typeof sleepPut !== 'function') return { error: 'bad' }; const td = g('todayKey')(), day = a.day == null || a.day === '' ? td : a.day, h = Math.round(+a.hours * 2) / 2; if(!DAY.test(day) || day > td || day < back(60)) return { error: 'day' };
+      if(!(h >= 2 && h <= 16)) return { error: 'amount' }; const was = sleepLog[day]; if(was != null && +was === h) return { error: 'have' };
+      return { title: T('actSleep', { h, d: day === td ? T('actLastNight') : dShow(day) }), sub: was != null ? T('actWas', { x: T('actHours', { h: was }) }) : '', ref: `${h} h ${day}`, apply(){ const w = sleepPut(day, h); profRedraw(); return () => { sleepPut(day, w); profRedraw(); }; } }; } },
+    logEffort: { coach: 'gym', desc: 'rate how hard a finished workout felt, when they say it {level: "low" | "medium" | "high" | "very high" | "max", date: "YYYY-MM-DD" (default their last workout)}', check(a){
+      const S = g('sessions'); if(!Array.isArray(S) || typeof effortPut !== 'function') return { error: 'bad' }; const i = ['low', 'medium', 'high', 'very high', 'max'].indexOf(String(a.level || '').toLowerCase().replace(/[_-]/g, ' ').trim()); if(i < 0) return { error: 'amount' };
+      const day = s => s.date || String(s.start || '').slice(0, 10), l = S.filter(s => s && (!DAY.test(a.date || '') || day(s) === a.date)).sort((x, y) => String(x.start || day(x)).localeCompare(String(y.start || day(y)))), s = l[l.length - 1]; if(!s) return { error: 'entry' };
+      const was = RecoveryCore.effortOf(s), v = (i + 1) * 2; if(was && RecoveryCore.effortWord(was) === i + 1) return { error: 'have' };
+      return { title: T('actEffort', { n: clean(s.name, 40) || T('tabGym'), l: T(EFFORT_KEYS[i]) }), sub: dShow(day(s)) + (was ? ' · ' + T('actWas', { x: T(efWordKey(was)) }) : ''), ref: `${a.level} ${day(s)}`, apply(){ const w = effortPut(s.id, v); if(!w) return null; profRedraw(); return () => { effortPut(s.id, w); profRedraw(); }; } }; } },
     // Away Mode (js/away.js): the user says they are travelling, on holiday or sick (or were, or are back)
     awayMode: { coach: 'both', desc: 'pause the normal routine when the user says they are travelling / on holiday / away from home (why: "travel") or sick (why: "sick") {why, from: "YYYY-MM-DD" (first day, today or earlier; ask or use today), to: "YYYY-MM-DD" (last day, only when it is already over)}; {back: true} when they say they are home / well again. Missed workouts, supplements and food in that time then never count against their profile', check(a){
       if(typeof Away === 'undefined') return { error: 'bad' }; const td = g('todayKey')(), cur = Away.now();
@@ -255,7 +272,7 @@ const AthleteActions = (() => {
     changeFood: a => why.diary(a), deleteFood: a => why.diary(a), moveFood: a => why.diary(a),
     addShopping: () => [T('whyShop', { n: (g('groc') || []).filter(x => !x.done).length })],
     addAllergy: () => { const f = (g('profile') || {}).foodPrefs || {}, s = [f.allergyText, f.avoidText].filter(Boolean).join(', '); return [...why.said(), s ? T('whyRules', { x: clean(s, 120) }) : T('whyRulesNone')]; },
-    setGoalWeight: () => [...why.said(), ...why.weight()], awayMode: () => why.said(),
+    setGoalWeight: () => [...why.said(), ...why.weight()], logWeight: () => [...why.said(), ...why.weight()], logSleep: () => why.said(), logEffort: () => why.said(), awayMode: () => why.said(),
     setTargets: () => [...why.targets(), ...why.intake(), ...why.weight(), ...why.workouts()],
     logSupplement: a => { const day = DAY.test(a.day || '') ? a.day : (g('todayKey') ? g('todayKey')() : back(0)), sp = g('supps') || [], d = (g('suppLog') || {})[day] || {};
       return sp.length ? [T('whySupp', { d: dShow(day), n: sp.filter(s => d.takes && (d.takes[s.id] || []).length).length, m: sp.length })] : []; },
@@ -272,7 +289,7 @@ const AthleteActions = (() => {
   // the tools the coach looked up for this answer → plain names (unknown ones are left out)
   const TOOLW = { workouts: 'whyTWk', exerciseHistory: 'whyTEx', weekPlan: 'whyTPlan', savedWorkouts: 'whyTSaved', diary: 'whyTDiary', targets: 'whyTTg', weightTrend: 'whyTW', supplements: 'whyTSupp', supplementAdvice: 'whyTSupp',
     fridge: 'whyTFridge', shopping: 'whyTShop', savedMeals: 'whyTMeals', foodLibrary: 'whyTFoods', weeklyDigest: 'whyTWeeks', muscleFlags: 'whyTFlags', memories: 'whyTMem', chatSearch: 'whyTChats',
-    recoveryFull: 'whyTRec', recoveryForecast: 'whyTRec', recoveryWhatIf: 'whyTRec', nextWorkoutCheck: 'whyTRec', recoveryHistory: 'whyTRec', recoverySupport: 'whyTRec' };
+    recoveryFull: 'whyTRec', recoveryForecast: 'whyTRec', recoveryWhatIf: 'whyTRec', nextWorkoutCheck: 'whyTRec', recoveryHistory: 'whyTRec', recoverySupport: 'whyTRec', open: 'whyTOpen' };
   function basis(id, args, tools){ let out = []; try{ out = BASIS[id] ? BASIS[id](args || {}) : []; }catch(e){ out = []; }
     const tw = [...new Set((Array.isArray(tools) ? tools : []).map(x => TOOLW[x]).filter(Boolean))].map(k => T(k));
     out = out.filter(Boolean).slice(0, 5); if(tw.length) out.push(T('whyLooked', { x: tw.join(', ') })); return out; }

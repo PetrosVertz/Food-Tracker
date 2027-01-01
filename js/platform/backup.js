@@ -117,7 +117,9 @@ const Backup = (() => {
       const items = mine.items.slice();
       data.athleteMem.items.forEach(raw => { if(!isObj(raw) || !KINDS.includes(raw.kind) || typeof raw.text !== 'string' || !raw.text.trim() || raw.text.length > 300 || BAD.test(raw.text)) return;
         if(ids.has(raw.id) || (raw.key && keys.has(raw.key))) return;
-        const x = clone(raw); if(!goodId(x.id)) x.id = newId(); items.push(x); ids.add(x.id); if(x.key) keys.add(x.key); });
+        const x = clone(raw); if(!goodId(x.id)) x.id = newId();
+        if('was' in x){ const w = (Array.isArray(x.was) ? x.was : []).filter(z => isObj(z) && typeof z.t === 'string' && z.t.trim() && z.t.length <= 300 && !BAD.test(z.t) && /^\d{4}-\d{2}-\d{2}$/.test(z.d || '')).slice(-5); if(w.length) x.was = w; else delete x.was; }   // what a changed fact was before
+        items.push(x); ids.add(x.id); if(x.key) keys.add(x.key); });
       const led = [...(Array.isArray(mine.ledger) ? mine.ledger : []), ...(Array.isArray(data.athleteMem.ledger) ? data.athleteMem.ledger.filter(l => isObj(l) && isFinite(+l.at)) : [])];
       const seenL = new Set(), ledger = led.filter(l => { const k = JSON.stringify(l); if(seenL.has(k)) return false; seenL.add(k); return true; }).sort((a, b) => a.at - b.at).slice(-100);
       next.athleteMem = { ...clone(mine), v: 2, items, ledger };

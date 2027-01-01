@@ -157,17 +157,18 @@ const AthleteMemory = (() => {
         if(x && x.kind === 'injury' && x.open !== false){ x.open = false; x.closedAt = now; x.closedRef = ref.mid || null; out.closed.push(x); } else if(x && x.kind === 'context'){ out.dropped.push(...m.items.splice(i, 1)); } return; }
       const kind = KINDS.includes(r.kind) ? r.kind : null, text = clean(r.text);
       if(!kind || !key || key.length < 2 || !safe(text)){ out.refused.push(r); return; }
-      const topic = ['food', 'gym', 'all'].includes(r.topic) ? r.topic : 'all';
+      const topic = ['food', 'gym', 'all'].includes(r.topic) ? r.topic : 'all'; let before = null;
       if(i > -1){ const was = m.items[i];
         if(nm(was.text) === nm(text)){ was.n = (was.n || 1) + 1; was.last = now; if(kind === 'injury' && was.open === false){ was.open = true; delete was.closedAt; } save(); return; }   // said again: more confident
         if(said){ if(!gate('replace', was, { kind, topic, key, text, days: r.days })) return; }   // batch 1: the user's own words decide, else a Yes / Keep It card
         else if(r.replace !== true){ out.conflicts.push({ was, now: text }); return; }   // a contradiction: the coach asks first, never a silent overwrite
+        if((kind === 'profile' || kind === 'preference') && was.kind === kind) before = [...(Array.isArray(was.was) ? was.was : []), { t: was.text, d: was.day || dayOf(was.at) }].slice(-5);   // Athlete Tree step 4: one current fact, what it was before under it
         out.dropped.push(...m.items.splice(i, 1)); }
       const same = i < 0 ? m.items.find(x => covers(x, { kind, text })) : null; if(same){ same.n = (same.n || 1) + 1; same.last = now; save(); return; }   // told again under another name: more confident, not a second note
       const days = Math.max(1, Math.min(60, Math.round(+r.days) || (kind === 'reported' ? 3 : 7)));
       const it = { id: Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7), kind, topic, key, text, src: 'ai', sp: String(sp || '').slice(0, 12), at: now, day: dayOf(now),
         mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1,
-        ...(kind === 'reported' && isFinite(+r.score) && /^[a-z_]{2,20}$/.test(r.group || '') ? { score: Math.max(0, Math.min(10, Math.round(+r.score))), group: r.group } : {}), until: kind === 'context' || kind === 'reported' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}) };
+        ...(kind === 'reported' && isFinite(+r.score) && /^[a-z_]{2,20}$/.test(r.group || '') ? { score: Math.max(0, Math.min(10, Math.round(+r.score))), group: r.group } : {}), until: kind === 'context' || kind === 'reported' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}), ...(before ? { was: before } : {}) };
       m.items.push(it); out.added.push(it);
     });
     if(out.added.length || out.dropped.length || out.closed.length){ trim(m); save(); }
