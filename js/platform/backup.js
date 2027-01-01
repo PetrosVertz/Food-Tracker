@@ -21,6 +21,7 @@
 //   NEW athleteMem (Coaches 2.0): yours win (by id / key), the file adds the memories you lack; bad or instruction-like items skipped.
 //   NEW muscleFlags (Athlete Profile part 2): yours win; the file adds the marks you lack that are still in force.
 //   NEW rechist (part 2): the recovery history goes to the large store after the import (AthleteRecHist.importAll, days you lack only).
+//   NEW treeLearn (Athlete Tree step 9): which branches a kind of question needs, counts only (AthleteTree.learnImport, what this phone lacks).
 //   NEW chats (Coaches 2.0): the chat archive goes to the large store after the import (AthleteChats.importAll, additive by coach + day).
 //   NEW sessions[].effort (Finished Workout slider, old 1-6) / effort10 (1-10, Dec 2026): the file fills a workout here that has no rating; yours win; a broken one is left out.
 //   NEW bad records are skipped, not fatal: non-objects, sessions without a start time, diary days that are not dates.

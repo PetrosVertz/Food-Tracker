@@ -92,8 +92,11 @@ Never: a guess of the AI saved as a fact; a log changed without a tap; removing 
    point to the coach.
 7. **Smarter:** what changed since the last chat, links between branches, learning which branches a kind of question needs (design point 8), the profiler export reads the tree.
 8. **Compare and switch:** the questions of step 1 again, old against new. The tree becomes the only way only if it wins; then the old sheet code goes.
+9. **The weak points** (agreed with the owner, 1 Jan 2027: "yeah, do the fixes as well"): what stands out opens by itself and the answer is checked against what was closed (redone once);
+   unclear wording = a small AI step picks the branches, "that's not what I asked" opens wider and is remembered; why / how much / what to do learn apart; the branches the
+   coach names count first, numbers are the backup; what was learned is in the backup; Test The Coaches shows what was opened and what was missing.
 
-**Status (1 Jan 2027):** steps 0 to 8 built, each in its own pull request; what the tree knows against the old sheet: `SCORE.md`. Not measured here: how well the real AI writes
+**Status (1 Jan 2027):** steps 0 to 9 built, each in its own pull request; what the tree knows against the old sheet: `SCORE.md`. Not measured here: how well the real AI writes
 with it (no AI key on the build machine): Settings › AI › Test The Coaches, on the owner's phone.
 
 Stop conditions: an answer gets worse than in step 1, a normal answer needs more than one look-up, saved data would have to change shape (then: a failing case in

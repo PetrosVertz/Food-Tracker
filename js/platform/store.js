@@ -291,7 +291,7 @@ const Store = (() => {
       targets: g('targets'), plans: g('plans'), weights: g('weights'), sleepLog: g('sleepLog'), profile: g('profile') || {},
       gym: { custom: g('exCustom'), tpl: g('tpls') || [], plan: g('gymPlan'), sessions: g('sessions'), comeback: g('comeback'), active: g('active'), gear: g('exGear') },
       combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), athleteMem: load('athleteMem', null), chats: big.list('chat:').map(k => mirror.get(k)).filter(Boolean),
-      muscleFlags: g('muscleFlags'), rechist: big.list('rechist:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
+      muscleFlags: g('muscleFlags'), ...(mirror.get('tree:learn') ? { treeLearn: mirror.get('tree:learn') } : {}), rechist: big.list('rechist:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
   }
 
   return { SCHEMA, big, copy, load, save, saveMany, onChange, snapshot, upgradeBackup, backupTooNew, newId, meta: M, flush: flushMeta, problems: () => problems.slice(),

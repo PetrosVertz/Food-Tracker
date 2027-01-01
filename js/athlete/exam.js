@@ -105,19 +105,21 @@ const CoachExam = (() => {
   async function askOne(q, signal){ const sp = q.coach === 'gym' ? 'gym' : 'chef', topic = sp === 'gym' ? 'gym' : 'food';
     // the Athlete Tree, like the chat: the branches this question opens + the Map (its own memory of follow-ups, nothing learned from it)
     if(typeof AthleteTree !== 'undefined' && AthleteTree._clear) AthleteTree._clear('exam');
+    if(typeof AthleteTree !== 'undefined' && AthleteTree.guess) await AthleteTree.guess(q.q, { coach: sp === 'gym' ? 'gym' : 'chef', chat: 'exam', signal });
     const K = typeof Supervisor !== 'undefined' && Supervisor.tree ? Supervisor.tree(sp, q.q, { chat: 'exam', exam: true }) : null, ctx = K ? (sp === 'chef' ? FoodCoach.facts(K.ids) : '') + K.text : typeof Supervisor !== 'undefined' ? Supervisor.context(topic, sp) : '', voice = typeof AI !== 'undefined' && AI.voice ? AI.voice(sp) : '';
     const prompt = `${voice}${ctx}\n\nThe user asks: "${q.q}"\nAnswer from their records above, in ${L() === 'el' ? 'Greek' : 'English'}, in a few sentences. If the records do not have it, say so; never make a number up.`;
     return Supervisor.ask(sp, prompt, null, { quiet: true, signal, task: 'coach-exam' }); }
 
   // the whole exam, one question at a time (so the daily cap and a Stop work between them). onStep(i, n) before each.
-  async function run(o){ o = o || {}; const list = questions().concat(corrections()), fails = []; let ok = 0, done = 0;
+  async function run(o){ o = o || {}; const list = questions().concat(corrections()), fails = [], trees = [], nm = l => [...new Set(l.map(x => AthleteTree.title(x)))]; let ok = 0, done = 0;
     for(let i = 0; i < list.length; i++){ if(o.signal && o.signal.aborted) break; if(o.onStep) try{ o.onStep(i, list.length); }catch(e){}
       let r = null, err = null; try{ r = await askOne(list[i], o.signal); }catch(e){ err = e; }
       if(err && (err.cancelled || (o.signal && o.signal.aborted))) break;
       if(err && (err.kind === 'cap' || err.nokey || err.kind === 'auth')) return { n: done, ok, fails, stop: err };
+      if(r && r.tree) trees.push({ q: list[i].q, open: nm(r.tree.open), need: nm(r.tree.need) });
       const s = err ? { ok: false, why: T_('exFailed') } : score(list[i], r); done++;
       if(s.ok) ok++; else fails.push({ q: list[i].q, why: s.why, fix: !!list[i].fix }); }
-    return { n: done, ok, fails, total: list.length }; }
+    return { n: done, ok, fails, trees, total: list.length }; }
 
   return { questions, corrections, score, run, ask: askOne, nums, _isLang: isLang };
 })();
