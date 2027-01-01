@@ -97,6 +97,7 @@ const Supervisor = (() => {
   }
   // Athlete Tree (js/athlete/tree-open.js): the branches this message opens, as one block that replaces the old sheet in the coach's prompt. null = this
   // coach is not on the tree (or something failed): the old sheet is used. ask() adds the Map to the fixed rules, where Claude keeps it.
+  const N0 = { workouts: 'workouts', timeline: 'timeline', chatSearch: 'chats' };   // a look-up that says which branch was missing
   const TR = {}, TREE_MS = 45000, TREE_TOOLS = ['open', 'workouts', 'exerciseHistory', 'timeline', 'chatSearch', 'foodLibrary', 'recoveryWhatIf'];
   function tree(id, text, o){ const s = spec(id); delete TR[id]; if(!s || typeof AthleteTree === 'undefined' || !AthleteTree.use || !AthleteTree.use(id)) return null;
     try{ const g = s.topic === 'gym', k = AthleteTree.packet(text, { ...(o || {}), coach: g ? 'gym' : 'chef', chat: g ? 'gym' : 'chef' }), c = cur && Date.now() - cur.at < 120e3 ? cur : null; k.text += c ? follow(s) : '';
@@ -162,7 +163,7 @@ const Supervisor = (() => {
     const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list(tr ? TREE_TOOLS : null) : '';
     return `\n${GUIDE}${LISTEN}${TONE}${QUIET}${SENSITIVE}${ASK()}\n\n${talk ? 'Extra optional fields for the <app> block:' : 'Extra optional JSON fields (add them to the same JSON object):'}
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
-"fix": {"wrong": "what you or the app had wrong, in a few words", "right": "what is true, in the user's words", "lasting": true | false} — ONLY when their last message corrects you or the app; lasting = true when it stays true for the future (e.g. "my EZ bar is 10 kg", "I count one dumbbell", "my day starts at noon"), so neither coach gets it wrong again; false for a one-time slip. Still do the correction itself in this answer (the card or the corrected list). null otherwise.
+${tr ? '"used": ["sleep", "progress"] — the ids of the branches (open ones or Map lines) this answer really rests on; [] when none. The app learns from it what to open first.\n' : ''}"fix": {"wrong": "what you or the app had wrong, in a few words", "right": "what is true, in the user's words", "lasting": true | false} — ONLY when their last message corrects you or the app; lasting = true when it stays true for the future (e.g. "my EZ bar is 10 kg", "I count one dumbbell", "my day starts at noon"), so neither coach gets it wrong again; false for a one-time slip. Still do the correction itself in this answer (the card or the corrected list). null otherwise.
 "options": ["short answer", …] — when you ask them a question with clear choices, 2-4 tappable answers (a few words each); else omit.
 "reuse": true — only when your reply is general advice that would be the same for this person on any day (no numbers from their log, nothing about today or a running workout); else omit.
 "handoff": "${other(id)}" — only when the whole message is clearly for the ${other(id) === 'gym' ? 'Gym Coach (training, exercises, workouts)' : 'Food Coach (food, diet, logging meals)'} — never for sleep or recovery (both coaches answer those); then "reply" is one short friendly line saying you pass it on. A mixed question you answer yourself with the shared facts. null otherwise.${typeof AthleteActions !== 'undefined' ? `
@@ -264,7 +265,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       // Athlete Tree: the Map goes last, its own cached block (o.cacheMap); one time limit for the whole answer, look-ups and a second try included
       let tr = coach && TR[s.id] && prompt.includes(TR[s.id].text) ? TR[s.id] : null; const rules = (q, n) => { const a = q + protocol(s.id, tr ? 0 : n, talk, tr); if(coach) o.cacheFrom = q.length; if(tr && tr.head){ o.cacheMap = a.length; return a + tr.head; } delete o.cacheMap; return a; };
       const end = t0 + TREE_MS, left = () => end - Date.now(), cap = o.deadlineMs || TREE_MS, clock = () => { if(tr) o.deadlineMs = Math.min(cap, Math.max(12000, left())); };
-      let p = coach ? rules(prompt, 0) : prompt, r = null, round = 0, esc = false; clock();
+      let p = coach ? rules(prompt, 0) : prompt, r = null, round = 0, esc = false; const asked = []; clock();
       // Athlete Profile H1 (o.cacheFrom): the rules after the facts are the same every time (Claude reuses them)
       if(coach) o.prose = true;   // Coaches 3.0 A3: a coach's plain-text answer is kept as { reply } instead of becoming an error
       // Coaches 2.0: at most MAX_ROUNDS "need" rounds (the app runs the read-only tools and asks again); the last request must answer
@@ -274,6 +275,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
           if(!q || (opts.signal && opts.signal.aborted)) throw e; st.shortened = (st.shortened || 0) + 1;
           if(tr){ tr = TR[s.id]; p = rules(q, round); clock(); } else { if(o.cacheFrom) o.cacheFrom -= prompt.length - q.length; p = q + p.slice(prompt.length); } prompt = q; r = await gemini(p, img, opts.onTry, opts.signal, { ...o, quiet: true }); }
         if(!coach || !r || !Array.isArray(r.need) || !r.need.length || round >= MAX_ROUNDS || typeof AthleteTools === 'undefined') break;
+        r.need.forEach(x => { const a = (x && x.args) || {}; if(x && x.tool === 'open') asked.push(...[].concat(a.branches || a.branch || a.ids || []).map(String).slice(0, 6)); else if(x && N0[x.tool]) asked.push(N0[x.tool]); });   // what was not open: learned (tree-learn.js)
         round++; st.tools = (st.tools || 0) + 1; if(typeof opts.onLook === 'function') try{ opts.onLook(r.need); }catch(e){}
         const end_ = round >= MAX_ROUNDS || (tr && left() < 15000); if(tr && end_) round = MAX_ROUNDS;
         const pre = (tr ? p.slice(0, o.cacheFrom) : prompt) + await toolsRound(r, { id: s.id }) + (tr && end_ ? '\n\nNo more look-ups now: answer their message with what you have; say in a few words what you do not know.' : ''); p = rules(pre, round); clock();
@@ -298,6 +300,8 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       // item 14: what the reply says about recovery vs RECOVERY+ (never "ready" for a muscle still recovering or unknown; training is never forbidden as a rule)
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.recovery){ try{ const n = AthleteGuard.recovery(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'recovery'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.certain){ try{ const n = AthleteGuard.certain(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'certain'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
+      if(coach && tr && r && typeof r === 'object' && AthleteTree.heard) try{ AthleteTree.heard(s.topic === 'gym' ? 'gym' : 'chef', { reply: r.reply, used: r.used, asked }); }catch(e){ console.warn('tree learn', e); }
+      if(coach && r && typeof r === 'object') delete r.used;
       if(coach && cur) after(s.id, r);
       st.ok++; return r;
     }catch(e){ st.failed++; throw e; }
