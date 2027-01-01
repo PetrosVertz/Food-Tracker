@@ -113,7 +113,7 @@ const Know = (() => {
       nRir >= 5 ? `Effort: ${Math.round(nHard / nRir * 100)}% of logged sets end with 0-1 reps in reserve.` : '',
       nNeg + nHalf >= 3 ? `Uses negatives in ${nNeg} sets and half reps in ${nHalf} sets.` : '',
       lifts.length ? `Strength (estimated 1RM): ${lifts.join('; ')}.` : '',
-      gaps.length ? `Recovery: ~${avg(gaps).toFixed(1)} days between workouts (longest break ${Math.max(...gaps)} days)${every.length ? `; days between two workouts of the same muscle: ${every.map(([g, v]) => `${g} ${v.toFixed(1)}`).join(', ')}` : ''}.` : '',
+      gaps.length ? `Recovery: ~${avg(gaps).toFixed(1)} days between workouts (longest break ${Math.max(...gaps)} days${awayN(list[0].date, todayKey()) > 0 ? ', days away not counted' : ''})${every.length ? `; days between two workouts of the same muscle: ${every.map(([g, v]) => `${g} ${v.toFixed(1)}`).join(', ')}` : ''}.` : '',
     ].filter(Boolean);
     return { full: lines.join(' '), short: lines[0] };
   }

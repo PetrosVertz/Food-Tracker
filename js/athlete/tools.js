@@ -129,7 +129,7 @@ const AthleteTools = (() => {
       const f = (G('injFlags') || (typeof Store !== 'undefined' ? Store.load('muscleFlags', []) : [])).filter(x => x && Date.now() < x.at + x.days * DAY);
       return f.length ? f.map(x => `${x.head || x.group}: ${x.level === 'red' ? 'red (injury risk)' : 'orange (cramp / strain)'}, marked ${dk(x.at)}, ~${Math.ceil((x.at + x.days * DAY - Date.now()) / DAY)} days left`).join('; ') : 'No muscle problem marks.'; } },
     achievements: { desc: 'achievements earned recently {n}', run(a){ const p = G('profile'), got = p && p.ach && p.ach.got ? p.ach.got : null; if(!got) return 'No achievements recorded.';
-      return Object.entries(got).sort((x, y) => String(y[1].d).localeCompare(String(x[1].d))).slice(0, Math.min(20, +(a && a.n) || 8)).map(([id, v]) => `${v.d} ${id}`).join(', '); } },
+      return Object.entries(got).sort((x, y) => String(y[1].d).localeCompare(String(x[1].d))).slice(0, Math.min(20, +(a && a.n) || 8)).map(([id, v]) => `${v.d} "${typeof ACH_TEXT !== 'undefined' && ACH_TEXT[id] ? ACH_TEXT[id][0] : id}"`).join(', '); } },
     memories: { desc: 'everything the coaches remembered about the user {query}, with the date said (also healed injuries and old notes)', run(a){
       const M = G('AthleteMemory'); if(!M || !M.search) return 'No memories.'; const l = M.search(a && a.query, 15);
       return l.length ? l.map(x => `${x.day || dk(x.at)} [${x.kind}${x.kind === 'injury' ? (x.open === false ? ', healed ' + dk(x.closedAt || x.at) : ', open') : ''}] ${x.text}`).join('\n') : 'Nothing remembered about that.'; } },

@@ -312,6 +312,8 @@ const Profiler = (() => {
     r.workouts = o && o.brief ? null : att(workoutLog, null); r.logging = att(loggingQuality, null); r.foodDetail = o && o.brief ? null : att(foodDetail, null); r.supplements = att(supplements, null);
     r.learned = o && o.brief ? null : att(learned, null);   // what the app concluded about the person and from what, so a wrong line can be traced from this file
     r.usage = att(() => typeof UsageProfile !== 'undefined' ? UsageProfile.profile() : null, null);   // how they record things (js/athlete/usage.js), read by Away Mode
+    // the Athlete Tree: every branch's line as the coaches see it (not their chats and own words), and what was learned about which branches to open
+    r.tree = o && o.brief ? null : att(() => typeof AthleteTree === 'undefined' ? null : { branches: AthleteTree.map({ skip: ['chats', 'notes', 'ideas', 'corrections'] }).split('\n').filter(Boolean), learnedToOpen: AthleteTree.lessons ? AthleteTree.lessons() : [] }, null);
     r.log = { opensPerDay: m.opens, errors: errorKinds(m.errors), workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };

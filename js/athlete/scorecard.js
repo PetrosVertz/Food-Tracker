@@ -63,6 +63,10 @@ const AthleteScore = (() => {
   // the scorecard's own checked suggestions; the day before must be a complete food day (AthleteState.counts). Fed = 95 %+ of that day's
   // calorie target, under = below 85 %. Said ONLY when sure: 8+ checks on each side and a gap of 25 points or more → { fed, under, nFed, nUnder }
   // (rates 0-1), else null. A link, never a cause; the coaches word it that way.
+  // Athlete Tree step 7: the same honest test for the night before a workout: 7+ hours against less than 6.5 (the sleep they logged) → { long, short, nLong, nShort } | null
+  function sleepLink(){ let H = null; try{ H = Object.fromEntries((CoachCharts.nights(400, true) || []).map(x => [x.d, x.h])); }catch(e){} if(!H) return null; const g = { long: [0, 0], short: [0, 0] };
+    list().forEach(x => { const o = outcome(x); if(!o || o.skip) return; const h = H[new Date(o.at).toLocaleDateString('en-CA')], k = h >= 7 ? 'long' : h < 6.5 ? 'short' : null; if(!k) return; g[k][0]++; if(o.hit) g[k][1]++; });
+    if(g.long[0] < 8 || g.short[0] < 8) return null; const a = g.long[1] / g.long[0], b = g.short[1] / g.short[0]; return Math.abs(a - b) >= .25 ? { long: Math.round(a * 100) / 100, short: Math.round(b * 100) / 100, nLong: g.long[0], nShort: g.short[0] } : null; }
   function foodLink(){ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, DL = typeof dayLog !== 'undefined' && dayLog ? dayLog : null; if(!St || !St.counts || !DL || typeof targetFor !== 'function') return null;
     const g = { fed: [0, 0], under: [0, 0] };
     list().forEach(x => { const o = outcome(x); if(!o || o.skip) return; const d0 = new Date(o.at); d0.setDate(d0.getDate() - 1); const d = d0.toLocaleDateString('en-CA');
@@ -74,5 +78,5 @@ const AthleteScore = (() => {
   // live: the silent tests on the recorded workouts (rest curve, hidden effort; js/athlete/livelearn.js): how far off the new way and the old way were, and which are in use
   function summary(){ let live = null; try{ live = typeof LiveLearn !== 'undefined' ? LiveLearn.tests() : null; if(live && typeof RecoveryPlus !== 'undefined' && RecoveryPlus.strain) live.strain = RecoveryPlus.strain(); }catch(e){} return { recovery: recovery(), weight: weight(), live }; }
   function clear(){ const b = big(); if(b) b.del(KEY).catch(() => {}); }
-  return { afterWorkout, forEx, foodLink, weight, recovery, summary, clear, _list: list };
+  return { afterWorkout, forEx, foodLink, sleepLink, weight, recovery, summary, clear, _list: list };
 })();
