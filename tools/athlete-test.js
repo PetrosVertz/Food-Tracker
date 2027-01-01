@@ -15,6 +15,9 @@ let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
 
 const DAY = 864e5;
+// On days 1-3 of a month the coaches ask their monthly look back first (checkins.js 'monthly', it has its own check), so the other check-ins never get a turn:
+// on those days the whole test runs 10 days later. Any other day: the real clock.
+if(new Date().getDate() <= 3){ const Real = Date, by = 10 * 864e5; globalThis.Date = class extends Real { constructor(...a){ if(a.length) super(...a); else super(Real.now() + by); } static now(){ return Real.now() + by; } }; }
 const dk = d => d.toLocaleDateString('en-CA');
 const TODAY = dk(new Date());
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return dk(x); };

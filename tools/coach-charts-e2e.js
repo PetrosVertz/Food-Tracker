@@ -28,6 +28,8 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     return route.fulfill({ json: gem({ intent: 'answer', reply: 'Here is your protein this week.', complex: false, items: [], meals: [], chart: { kind: 'protein', days: 7, kcal: 99999 } }) });
   });
   const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
+  // days 1-3 of a month: the coaches' monthly look back comes first, so the other check-ins are tried 10 days later
+  if(new Date().getDate() <= 3) await page.clock.install({ time: Date.now() + 10 * 864e5 });
   await page.goto(`http://localhost:${port}/`);
   await page.evaluate(() => { localStorage.clear(); const t = new Date(), d = n => { const x = new Date(t); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
     localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));

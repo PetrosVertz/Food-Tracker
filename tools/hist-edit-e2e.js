@@ -10,7 +10,9 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
   if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const port = srv.address().port;
-const day = n => { const d = new Date(Date.now() - n * 864e5); return d.toISOString().slice(0, 10); };
+// a fixed day in the middle of a rank season: ranks count this season's workouts only, and a season starts on 1 January and 1 July
+const NOW = new Date('2027-03-15T12:00:00').getTime();
+const day = n => { const d = new Date(NOW - n * 864e5); return d.toISOString().slice(0, 10); };
 const at = (n, h) => new Date(day(n) + `T${String(h).padStart(2, '0')}:00:00`).toISOString();
 const S = (id, w, r, o) => ({ id, type: 'N', w: String(w), r: String(r), done: true, ...o });
 const ses = (id, n, sets, o) => ({ id, date: day(n), start: at(n, 10), end: at(n, 11), mins: 60, name: 'Push', type: 'push', tplId: null, prs: [], kcal: 200, vol: 0,
@@ -23,6 +25,7 @@ const seed = () => [
   const browser = await pw.chromium.launch(), errs = [];
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   page.on('pageerror', e => errs.push(e.message));
+  await page.clock.install({ time: NOW });
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
   await page.evaluate(([s, w]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));
     localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.weights.v1', JSON.stringify({ [w]: 80 }));
