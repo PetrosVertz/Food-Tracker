@@ -12,6 +12,9 @@ What it is NOT: how well the answer is written. That needs the real AI: Settings
 | Step 3, 1 Jan 2027, old sheet (the questions' own checks made fairer) | 78% (70 of 90) | 28 of 40 | 27,640 | 35,020 |
 | Step 3, 1 Jan 2027, **the tree** (Gym Coach uses it; Food Coach measured, switches in step 5) | **100%** (90 of 90) | 40 of 40 | 26,259 | 12,918 |
 | Step 5, 1 Jan 2027, both coaches on the tree | **100%** (90 of 90) | 40 of 40 | 26,400 | 23,400 |
+| Step 8, 1 Jan 2027, the last comparison | tree **100%** (90 of 90), fact sheet 78% (70 of 90) | 40 against 28 of 40 | 26,609 | 23,613 |
+
+The tree won, so step 8 removed the old way: both coaches, and Test The Coaches, use the tree only.
 
 Correction (step 5): the Food Coach's 35,020 letters above were counted wrong, the fact sheet was in there twice. His whole request was about 23,100 before the tree and is
 about 23,400 with it: the same size, with all the facts in it instead of 78%. His 12,918 in step 3 was only the opened branches and the Map, without his rules.

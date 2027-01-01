@@ -276,7 +276,7 @@ Object.assign(ctx, { curDay: '2026-11-22', todayKey: () => '2026-11-22', dayLog:
   AI: { dietRules: () => '\nFood rules: allergic to peanuts.', knows: () => '' } });
 { const c = F.context();
   [/training day \(workout done\)/, /may be incomplete/, /unknown, never a deficit/, /900 kcal, P 70 g/, /Targets: 2800 kcal, P 180 g/, /allergic to peanuts/].forEach(re => (re.test(c) ? ok() : fail(`context should say ${re}: ${c}`)));
-  /Eggs 120 g: 180 kcal/.test(c) && /Olive oil 30 g/.test(c) && /NOT eaten/.test(c) && /Usual logged day \(average of 1 earlier/.test(c) ? ok() : fail('context should list the logged foods and the usual day: ' + c);
+  /Eggs 120 g: 180 kcal/.test(c) && /Olive oil 30 g/.test(c) && /NOT eaten/.test(c) && !/Usual logged day/.test(c) ? ok() : fail('context should list the logged foods, and leave the usual day to its branch: ' + c);
   c.length < 1500 ? ok() : fail(`context is ${c.length} characters (keep it short)`); }
 ctx.AthleteContext = {}; { const c = F.context(); (!/training day/.test(c) && /may be incomplete/.test(c)) ? ok() : fail('with Athlete OS the schedule comes from it, not repeated: ' + c); } delete ctx.AthleteContext;
 Object.assign(ctx, { dayLog: {}, targetFor: () => null, dayStatus: () => ({ type: 'rest', time: '' }) });

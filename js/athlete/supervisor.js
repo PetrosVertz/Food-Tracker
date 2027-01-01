@@ -33,7 +33,7 @@ const Supervisor = (() => {
   // Food Coach (today.js logQPrompt): the full shared sheet (Coaches 2.0: no skip / cross; the same facts as the Gym Coach)
   register('chef', { topic: 'food', scopes: ALL, budget: SHEET, task: 'coach-food',
     schema: { reply: 'string?', intent: 'string?', items: 'array?' }, escalate: false });
-  // Gym Coach chat (gym.js gcPrompt with GymIntel.brief): the full shared sheet too
+  // Gym Coach chat (gym.js gcPrompt). Both coaches read the Athlete Tree; the sheet here is only used when the tree fails
   const GYM = { topic: 'gym', scopes: ALL, budget: SHEET,
     schema: { reply: 'string', workout: 'object?', machine: 'object?', change: 'object?', style: 'string?' }, escalate: true };
   register('gym', { ...GYM, task: 'coach-gym' }); register('gymstart', { ...GYM, task: 'coach-gym' });
@@ -95,12 +95,12 @@ const Supervisor = (() => {
         + f.map(x => `"${String(x.text).replace(/"/g, "'")}" (said ${new Date(x.at).toLocaleDateString('en-CA')})`).join('; ') + '.'; AthleteMemory.followed(f.map(x => x.id)); } }
     return fu;
   }
-  // Athlete Tree (js/athlete/tree-open.js): the branches this message opens, as one block that replaces the old sheet in the coach's prompt. null = this
-  // coach is not on the tree (or something failed): the old sheet is used. ask() adds the Map to the fixed rules, where Claude keeps it.
+  // Athlete Tree (js/athlete/tree-open.js): the branches this message opens, as one block that replaces the old sheet in the coach's prompt. null = it
+  // failed (or is not a coach): the short fact sheet (context()) is used. ask() adds the Map to the fixed rules, where Claude keeps it.
   const N0 = { workouts: 'workouts', timeline: 'timeline', chatSearch: 'chats' };   // a look-up that says which branch was missing
   const TR = {}, TREE_MS = 45000, TREE_TOOLS = ['open', 'workouts', 'exerciseHistory', 'timeline', 'chatSearch', 'foodLibrary', 'recoveryWhatIf'];
   function tree(id, text, o){ const s = spec(id); delete TR[id]; if(!s || typeof AthleteTree === 'undefined' || !AthleteTree.use || !AthleteTree.use(id)) return null;
-    try{ const g = s.topic === 'gym', k = AthleteTree.packet(text, { ...(o || {}), coach: g ? 'gym' : 'chef', chat: g ? 'gym' : 'chef' }), c = cur && Date.now() - cur.at < 120e3 ? cur : null; k.text += c ? follow(s) : '';
+    try{ const g = s.topic === 'gym', k = AthleteTree.packet(text, { ...(o || {}), coach: g ? 'gym' : 'chef', chat: (o && o.chat) || (g ? 'gym' : 'chef') }), c = cur && Date.now() - cur.at < 120e3 ? cur : null; k.text += c ? follow(s) : '';
       last[s.id] = k.text.length + k.head.length; return TR[s.id] = k; }catch(e){ console.warn('athlete tree', e); return null; } }
   const last = {}, sent = {};   // sent: the block as it went into the prompt (shorter() swaps it)
   // a provider that cannot take a request this long (an open model with a small window) gets the same question once more with the compact sheet
@@ -300,7 +300,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       // item 14: what the reply says about recovery vs RECOVERY+ (never "ready" for a muscle still recovering or unknown; training is never forbidden as a rule)
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.recovery){ try{ const n = AthleteGuard.recovery(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'recovery'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.certain){ try{ const n = AthleteGuard.certain(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'certain'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
-      if(coach && tr && r && typeof r === 'object' && AthleteTree.heard) try{ AthleteTree.heard(s.topic === 'gym' ? 'gym' : 'chef', { reply: r.reply, used: r.used, asked }); }catch(e){ console.warn('tree learn', e); }
+      if(coach && tr && r && typeof r === 'object' && AthleteTree.heard && opts.task !== 'coach-exam') try{ AthleteTree.heard(s.topic === 'gym' ? 'gym' : 'chef', { reply: r.reply, used: r.used, asked }); }catch(e){ console.warn('tree learn', e); }
       if(coach && r && typeof r === 'object') delete r.used;
       if(coach && cur) after(s.id, r);
       st.ok++; return r;

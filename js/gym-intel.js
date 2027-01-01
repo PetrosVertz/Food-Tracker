@@ -13,8 +13,8 @@
 //                        library; only the user's Apply runs applyOp, which returns its own undo. Nothing here saves on its own.
 //   recovery             the ONE door to recovery for the coach: a RECOVERY+ snapshot when that exists (versioned, may be stale), else the
 //                        current estimate (gym.js recMapNow). Never computes recovery itself. Unknown stays unknown.
-//   brief / voice        the coach's personality and a small, task-specific context packet per message (a bench question does not carry the
-//                        whole exercise library or every saved workout).
+//   pack / voice         the coach's personality, and the gym parts of the Athlete Tree one by one (js/athlete/tree.js puts them in its branches).
+//   focusOf              the exercises and muscles a message is about, kept for a follow-up.
 //   memory               device-only (Store 'gymCoach'): recent chat lines per coach window, hints already shown, past proposals + outcome.
 //
 // Exercise-science basis (kept here, not shown to users): double progression and small load steps (ACSM 2009 progression position stand;
@@ -710,10 +710,6 @@ const GymIntel = (() => {
   function pastPack(){ const said = load().said.filter(x => Date.now() - x.at < 21 * DAY).slice(-4); if(!said.length) return '';
     return `Your earlier proposals and what the athlete did: ${said.map(x => `${x.txt}: ${x.out === 'yes' ? 'applied' : x.out === 'no' ? 'declined' : x.out === 'undo' ? 'applied then undone' : 'no answer'}`).join('; ')}. Do not push a declined one again unless asked.`; }
 
-  // brief(mode, chatId, text) → { text, intent, focus, muscles, chars }. Coaches 2.0: no word rules pick the parts any more — every message gets the
-  // same full packet (athlete, live workout, equipment, saved and recent workouts, the week, progressing lifts, recovery, the last workout, food)
-  // and the AI picks what it uses; more comes through the data tools (AthleteTools). Exercise and muscle NAMES in the message are still looked
-  // up (that is parsing, not routing): their detail packs go in, and a follow-up within 30 minutes keeps them. intent is always 'all' now.
   const FOCUS = {};
   // the exercises and muscles a message is about, kept for a follow-up within 30 minutes (and for the offline answer)
   function focusOf(mode, id, text){
@@ -724,21 +720,6 @@ const GymIntel = (() => {
     if(!ids.length && mode === 'live' && typeof active !== 'undefined' && active){ const c = typeof active.cur === 'number' ? active.exercises[active.cur] : null, x = c || [...active.exercises].reverse().find(z => z.sets.some(s => s.done));
       if(x && lift(x.exId)) ids = [x.exId]; }
     FOCUS[id] = { ids, mus, at: Date.now() }; return { ids, mus };
-  }
-  function brief(mode, id, text){
-    const { ids, mus } = focusOf(mode, id, text);
-    const eq = equipPack(), parts = [athletePack()], last = mode !== 'live' && !/no finished/i.test(debriefPack());
-    if(mode === 'live') parts.push(livePack());
-    if(ids.length) parts.push('About the exercises in question:\n' + focusPack(ids));
-    if(mus.length) parts.push(bodyPack(mus, mode));
-    // item 19 (one sheet): recovery, hard sets this week, food, body weight and goal come ONCE, in the shared fact sheet (AI.knows('gym') →
-    // AthleteContext); this packet carries only what is gym-only (live workout, exercises asked about, equipment, saved and recent workouts,
-    // progressing lifts, the last workout, past proposals). The food diary in detail: the diary data tool.
-    parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.${eq.length ? machinePack() : ''}`, knownPack(), `Saved workouts (PLANNED sets x reps; "really" = what they actually do: it wins, never quote the plan's reps as theirs):\n${savedPack()}`, `Recent workouts (newest first${last ? '; the last one is below in full' : ''}; all the others: the workouts look-up):\n${historyPack(9, last ? 1 : 0)}`, progressingPack(), typeof CoachCharts !== 'undefined' && CoachCharts.facts ? CoachCharts.facts(mus, true) : '');
-    if(mode !== 'live') parts.push(debriefPack());
-    const past = pastPack(); if(past) parts.push(past);
-    const txt = parts.filter(Boolean).join('\n');
-    return { text: txt, intent: 'all', focus: ids, muscles: mus, chars: txt.length };
   }
   // the exercise names the AI may use when it builds a workout: the athlete's equipment only (all when unknown), no cardio
   function names(){ const u = equipOff() ? null : equipUsed(), ok = x => !u || !u.types.size || (x.e === 'machine' ? u.machines.has(x.id) : u.types.has(x.e) || x.e === 'bodyweight');   // C11: machines one by one
@@ -820,6 +801,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
   // the packet's parts one by one, for the Athlete Tree (js/athlete/tree.js)
   const pack = { live: livePack, focus: focusPack, body: bodyPack, saved: savedPack, history: historyPack, progressing: progressingPack, debrief: debriefPack, past: pastPack, known: knownPack, athlete: athletePack, names,
     equipLine(){ const e = equipPack(); return `${e.join(', ') || 'unknown (assume a normal gym)'}.${e.length ? machinePack() : ''}`; } };
-  return { pack, light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, muscles, spots, brief, focusOf, names, equipment, voice, offline,
+  return { pack, light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, muscles, spots, focusOf, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();
