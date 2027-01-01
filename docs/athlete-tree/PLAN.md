@@ -1,6 +1,6 @@
 # Athlete Tree: Athlete OS as a tree the coaches open branch by branch
 
-Status: PLAN, waiting for the owner. Nothing of the tree is built. The owner says how to start and what comes after each step.
+Status: APPROVED 1 Jan 2027. Build steps 0 to 8 in order, each one merged and checked before the next; a short message to the owner after each step.
 
 ## Owner's words (1 Jan 2027, verbatim; never edit)
 
@@ -17,6 +17,14 @@ Status: PLAN, waiting for the owner. Nothing of the tree is built. The owner say
 > "make the graphs a bit better, link them to different parts of the app so you have more usability, and maybe make them more interactive in general so the user can have a better time texting with the actual AIs."
 
 > "think about what the user can tell the actual AIs and what the AIs can provide as well to the branches. So if there is a correction or if there is something the user is told the AIs while they're texting or anything else. I think I didn't see the away mode as well inside the branches, so put that in the branches as well."
+
+> "friend posts and social in general, I think should be let out. Even the leaderboards should be let out. [...] the AIs don't have to know about your socializing in the app."
+
+> "start on step 0 and go from step 0 to doing every single step. [...] you make a pull merge request, you watch it merge. If it's something needs fixing, you fix it and then you remerge again, and then you move to the next step without me telling you anything."
+
+> "if once, for example, a branch is open and the user asks the same question many times, for example, and it opens 6 branches, and out of the 6 branches, the 5th one, for example, is never used in the answer, then it should not open it, or it should, how can I say it? I don't want you to refuse information, but I want the opening of the branches to be more smart, either getting more information or less information when needed, depending on how the user, what the user asks and what the answers are, basically. So if the AI can provide a map for the app to open branches as the user uses more of it"
+
+(The coaches' personality, asked for in the same message: `docs/coach-personality.md`.)
 
 ## What was measured (1 Jan 2027, a pretend person with 5 months of daily records, this branch)
 
@@ -53,6 +61,13 @@ Haiku about $0.002-0.003 an answer, about double with a look-up; Sonnet about $0
    coach answers with what it has. The chat says what it is doing ("Checking your bench…").
 7. **Trust order:** measured beats told, told beats estimated, the newest told beats the older. When told and measured disagree, the coach asks.
 
+8. **Learning which branches to open** (step 7). Per KIND of question (not per wording), kept on the phone: how often each branch was opened, used and missed.
+   Used = the AI names it in its answer AND / OR plain code finds its facts in the reply; missed = the AI had to ask for it.
+   - It only changes what is open FIRST. Every branch keeps its line on the Map and the AI can always open it: nothing is ever refused.
+   - Adds fast (missed about 2 times), shrinks slowly (unused about 8 times), and one request for a shrunk branch opens it again.
+   - Always Open is never touched. Now and then the full set is opened for that kind of question, to check what was learned.
+   - It starts silent (only counting) and acts when its choices would have been right.
+
 ### What the chat gives back to the tree
 
 | They say | Goes to | How |
@@ -75,12 +90,12 @@ Never: a guess of the AI saved as a fact; a log changed without a tap; removing 
 5. **All other branches:** Recovery, Food, Body, Supplements, About You, History, How Right the App Is. Food Coach moves over.
 6. **Graphs:** mock-up first. Touch a point for its value and day, change the period (no AI, free), every graph opens its page, "Ask About This" sends the touched
    point to the coach.
-7. **Smarter:** what changed since the last chat, links between branches, learning which branches a kind of question needs, the profiler export reads the tree.
+7. **Smarter:** what changed since the last chat, links between branches, learning which branches a kind of question needs (design point 8), the profiler export reads the tree.
 8. **Compare and switch:** the questions of step 1 again, old against new. The tree becomes the only way only if it wins; then the old sheet code goes.
 
 Stop conditions: an answer gets worse than in step 1, a normal answer needs more than one look-up, saved data would have to change shape (then: a failing case in
 `tools/store-test.js` first, old backups must still import).
 
-## Open questions for the owner
-1. Friends' workouts and posts: proposed NOT to go to the AI (other people's data); the person's own leaderboard place may.
-2. Start with step 0, or something else?
+## Decided by the owner
+1. Nothing social goes to the AI: no friends, posts, comments or leaderboards. The Social branch is gone.
+2. Order: personality, then step 0 to step 8.
