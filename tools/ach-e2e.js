@@ -49,8 +49,9 @@ const set = (w, r, at) => ({ type: 'N', w: String(w), r: String(r), done: true, 
   ok(again === 0 && before === await p.evaluate(() => JSON.stringify(profile.ach.got)), 'running it again (duplicate save / import / repaint) adds nothing and changes nothing');
   // 2. the Hub
   await p.evaluate(() => { closeAll && closeAll(); }).catch(() => {}); await p.evaluate(() => { ['ovSummary', 'ovAch'].forEach(i => close(i)); location.hash = '#profile'; }); await sleep(700);
-  const hub = await p.evaluate(() => { const a = document.getElementById('hbTrophy'), g = document.getElementById('pfGear').getBoundingClientRect(), r = a.getBoundingClientRect(); return { w: r.width, dy: Math.abs(r.top + r.height / 2 - g.top - g.height / 2), left: r.right <= g.left + 1, txt: a.getAttribute('aria-label') }; });
-  ok(hub.w >= 40 && hub.dy < 2 && hub.left && hub.txt === 'Achievements', 'Social Hub: the trophy at the top right, beside Settings, opens Achievements ' + JSON.stringify(hub));
+  await p.click('[data-hbtab=me]'); await sleep(400);
+  const hub = await p.evaluate(() => { const a = document.getElementById('hbTrophy'), r = a.getBoundingClientRect(); return { w: r.width, h: r.height, tile: !!a.closest('.hbme'), head: !!document.querySelector('#pgProfile>header #hbTrophy'), txt: a.innerText.replace(/\s+/g, ' ').trim() }; });
+  ok(hub.w >= 44 && hub.h >= 44 && hub.tile && !hub.head && /Achievements/.test(hub.txt), 'Social Hub: Achievements is a button in your profile tile, not in the title row ' + JSON.stringify(hub));
   await p.click('#hbTrophy'); await sleep(400);
   const col = await p.evaluate(() => { const c = [...document.querySelectorAll('#achListBody .achrow')], hid = c.filter(x => x.classList.contains('hid'));
     return { total: c.length, hid: hid.length, hidText: hid.map(x => x.querySelector('b').innerText.trim()).join(''), hidAria: hid.every(x => x.getAttribute('aria-label') === 'Hidden achievement'), hidTitle: hid.some(x => x.hasAttribute('title') || x.querySelector('[title]')), earned: c.filter(x => x.classList.contains('earned')).length, tot: document.querySelector('.achcount').innerText }; });

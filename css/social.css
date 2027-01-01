@@ -6,8 +6,6 @@
 #pgProfile.hubon>.hbtabs .mpill{margin:0;grid-auto-columns:minmax(max-content,1fr);background:none!important}
 .hbtabs .mpill>button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 6px}
 .hbtabs .mpill>button svg{flex:0 0 auto;width:18px;height:18px}.hbtabs .mpill>button span{min-width:0;padding-right:2px}
-.hbtro{color:var(--t-gold-ink)!important}
-#pgProfile.hubon #hbTrophy.hide{display:none}
 #rail [data-tab="profile"]{position:relative}
 .hbdot{position:absolute;z-index:2;top:7px;left:calc(50% + 11px);width:11px;height:11px;border-radius:50%;background:var(--t-danger);box-shadow:0 0 0 2px var(--t-bg)}.hbdot[hidden]{display:none}
 .hbboards>.pfh:first-child{margin-top:0}
@@ -104,6 +102,8 @@ html.bgfx section.page :is(.hbpost,.hbtile){background-color:color-mix(in srgb,v
 
 /* profile card, a friend's profile */
 .hbme{display:flex;flex-direction:column;gap:12px;margin-bottom:var(--s3)}.hbme1{display:flex;align-items:center;gap:10px}.hbme1>.hbt{flex:1 1 auto}.hbme1 .pfme{flex:0 0 auto}.hbme .hbme1 .pfav{width:72px;height:72px}.hbme1>.hbav{margin-right:4px}.hbme1>.hbav.huge{width:72px;height:72px;font-size:28px}
+/* Achievements in your own tile: the one number you can tap (opens the list) */
+.hbme .hbme1{gap:6px}.hbtro{min-height:60px;padding:6px 5px;border:0;border-radius:var(--r-row);background:var(--t-card2);color:var(--t-text);cursor:pointer}.hbtro b{display:flex;align-items:center;gap:4px}.hbtro svg{flex:0 0 auto;color:var(--t-gold-ink)}html[lang="el"] .hbme1 .hbt small{font-size:10.5px}
 .hbme2{display:flex;align-items:center;gap:8px}.hbme2 b{flex:1;min-width:0;font-size:var(--fs-title);overflow-wrap:anywhere}.hbme2 small{color:var(--t-muted);font-size:var(--fs-label)}.hbme .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
 .hbflame{display:inline-flex;align-items:center;gap:3px}
 #hbFrBody .pfcard{margin-bottom:var(--s3)}

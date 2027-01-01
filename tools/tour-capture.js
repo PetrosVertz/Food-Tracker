@@ -25,9 +25,9 @@ const SCREENS = [
   { n: 'log', nav: TODAY, via: '#ovAdv .pbk', stops: [['logged', { sel: '#dLog', r: 16 }], ['logfood', { sel: '#fab', shape: 'p' }, 'trN_logf']] },
   { n: 'logf', nav: [...TODAY, '#fab'], via: '#fab', stops: [['search', { sel: '.logfX', shape: 'p', leftOf: '#lScanIn' }], ['scan', { sel: '#lScanIn', shape: 'c' }], ['browse', { sel: '#lResults', cut: [150, 'above:.logfX'], pad: 4, r: 20 }]] },
   { n: 'db', nav: ['#rail button[data-tab=food]'], stops: [['foods', '#fhFoods'], ['supps', '#fhSupps'], ['profile', '#fhProf']] },
-  { n: 'hub', nav: HUB, via: '#rail button >> nth=3', stops: [['feed', '.hbnone'], ['ach', { sel: '#hbTrophy', shape: 'c' }]] },
+  { n: 'hub', nav: HUB, via: '#rail button >> nth=3', stops: [['feed', '.hbnone']] },
   { n: 'hub', nav: [...HUB, '[data-hbtab=boards]'], via: '[data-hbtab=boards]', stops: [['lb', '#lbCar'], ['join', '#lbList']] },
-  { n: 'hub', nav: [...HUB, '[data-hbtab=me]'], via: '[data-hbtab=me]', stops: [['share', '#pfShare'], ['myrank', '.pfpr']] },
+  { n: 'hub', nav: [...HUB, '[data-hbtab=me]'], via: '[data-hbtab=me]', stops: [['ach', '#hbTrophy'], ['share', '#pfShare'], ['myrank', '.pfpr']] },
   { n: 'hub', nav: [...HUB, '[data-hbtab=me]', 'scroll'], via: 'scroll', stops: [['stats', { union: ['statsHead', '.pfstatgrid'], pad: 6, r: 22, cut: [0, 758] }], ['pin', 'statsBtn']] },
   { n: 'set', nav: [...HUB, '#pfGear'], via: '#pfGear', stops: [['backup', '#sBackupNow'], ['body', { text: 'stBody' }], ['foodp', { text: 'stFoodPrefs' }]] }];
 
