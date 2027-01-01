@@ -263,7 +263,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       if(coach && Array.isArray(opts.hist)) prompt += talk ? focusTalk(opts.hist) : focus(opts.hist);   // owner, 10 Dec 2026: the user's last message and what it is, read last (Haiku)
       // Athlete Tree: the Map goes last, its own cached block (o.cacheMap); one time limit for the whole answer, look-ups and a second try included
       let tr = coach && TR[s.id] && prompt.includes(TR[s.id].text) ? TR[s.id] : null; const rules = (q, n) => { const a = q + protocol(s.id, tr ? 0 : n, talk, tr); if(coach) o.cacheFrom = q.length; if(tr && tr.head){ o.cacheMap = a.length; return a + tr.head; } delete o.cacheMap; return a; };
-      const end = t0 + TREE_MS, left = () => end - Date.now(), clock = () => { if(tr) o.deadlineMs = Math.min(opts.deadlineMs || TREE_MS, Math.max(12000, left())); };
+      const end = t0 + TREE_MS, left = () => end - Date.now(), cap = o.deadlineMs || TREE_MS, clock = () => { if(tr) o.deadlineMs = Math.min(cap, Math.max(12000, left())); };
       let p = coach ? rules(prompt, 0) : prompt, r = null, round = 0, esc = false; clock();
       // Athlete Profile H1 (o.cacheFrom): the rules after the facts are the same every time (Claude reuses them)
       if(coach) o.prose = true;   // Coaches 3.0 A3: a coach's plain-text answer is kept as { reply } instead of becoming an error

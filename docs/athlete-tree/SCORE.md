@@ -11,6 +11,10 @@ What it is NOT: how well the answer is written. That needs the real AI: Settings
 | Step 1, 1 Jan 2027 (the fact sheet, before the tree) | **77%** (69 of 90) | 27 of 40 | 27,640 | 35,020 |
 | Step 3, 1 Jan 2027, old sheet (the questions' own checks made fairer) | 78% (70 of 90) | 28 of 40 | 27,640 | 35,020 |
 | Step 3, 1 Jan 2027, **the tree** (Gym Coach uses it; Food Coach measured, switches in step 5) | **100%** (90 of 90) | 40 of 40 | 26,259 | 12,918 |
+| Step 5, 1 Jan 2027, both coaches on the tree | **100%** (90 of 90) | 40 of 40 | 26,400 | 23,400 |
+
+Correction (step 5): the Food Coach's 35,020 letters above were counted wrong, the fact sheet was in there twice. His whole request was about 23,100 before the tree and is
+about 23,400 with it: the same size, with all the facts in it instead of 78%. His 12,918 in step 3 was only the opened branches and the Map, without his rules.
 
 The Gym Coach's letters include his voice and rules (about 11,000). 100% here means: these 90 facts, for these 40 questions. It is not a promise about every question.
 
