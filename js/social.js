@@ -9,7 +9,7 @@
 // 'hub:solo:<post>:img'), never in a backup.
 
 const Social = (() => {
-  const FIST = '<path d="M12.035 17.012a3 3 0 0 0-3-3l-.311-.002a.72.72 0 0 1-.505-1.229l1.195-1.195A2 2 0 0 1 10.828 11H12a2 2 0 0 0 0-4H9.243a3 3 0 0 0-2.122.879l-2.707 2.707A4.83 4.83 0 0 0 3 14a8 8 0 0 0 8 8h2a8 8 0 0 0 8-8V7a2 2 0 1 0-4 0v2a2 2 0 1 0 4 0"/><path d="M13.888 9.662A2 2 0 0 0 17 8V5a2 2 0 1 0-4 0"/><path d="M9 5a2 2 0 1 0-4 0v5"/><path d="M9 7V4a2 2 0 1 1 4 0v3.268"/>';   // Lucide "hand-fist" (ISC)
+  const FIST = '<path d="M3 8.2a2.25 2.25 0 0 1 4.5 0v3a2.25 2.25 0 0 1-4.5 0zM7.5 7.2a2.25 2.25 0 0 1 4.5 0v4a2.25 2.25 0 0 1-4.5 0zM12 7.2a2.25 2.25 0 0 1 4.5 0v4a2.25 2.25 0 0 1-4.5 0zM16.5 8.2a2.25 2.25 0 0 1 4.5 0v3a2.25 2.25 0 0 1-4.5 0z"/><path d="M3 11v3.5a6 6 0 0 0 6 6h6a6 6 0 0 0 6-6V11"/><path d="M21 14.2c-.6 1.7-1.900 2.6-3.800 2.600h-5.400"/>';   // a fist from the front, knuckles first (own drawing)
   const TALK = '<path d="M7.900 20A9 9 0 1 0 4 16.100L2 22Z"/>', DOTS = '<circle cx="5" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="19" cy="12" r="1.200"/>', COPY = '<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6.500A2.500 2.500 0 0 0 13.500 4h-7A2.500 2.500 0 0 0 4 6.500v7A2.500 2.500 0 0 0 6.500 16H8"/>';
   const ic = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const big = () => Store.big, JPG = 'data:image/jpeg;base64,', B64 = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -129,14 +129,14 @@ const Social = (() => {
   const dots = n => n < 2 ? '' : `<span class="hbdots" aria-hidden="true">${'<i class="on"></i>' + '<i></i>'.repeat(n - 1)}</span>`;
   function by(p){ if(!p.bumps) return ''; const names = [...(p.mine ? [t('pfYou')] : []), ...p.who.map(w => w.name)].slice(0, 2), left = p.bumps - names.length; if(!names.length) return '';
     return `<button type="button" class="hbby" data-hb="bumps"><span class="hbfaces">${[...(p.mine ? [{ id: myId(), name: '' }] : []), ...p.who].slice(0, 3).map(w => av(w, 'xs')).join('')}</span><span>${esc(left > 0 ? t('hbBy2', { n: names.join(', '), m: left }) : t('hbBy', { n: names.join(', ') }))}</span></button>`; }
-  const foot = p => `<div class="hbact"><button type="button" class="hbic${p.mine ? ' on' : ''}" data-hb="bump" aria-pressed="${p.mine}" aria-label="${esc(t('hbBump'))}">${ic(FIST, 26)}<b>${p.bumps || ''}</b></button>
-      <button type="button" class="hbic" data-hb="talk" aria-label="${esc(t('hbComments'))}">${ic(TALK, 25)}<b>${p.comments || ''}</b></button>${dots(nSlides(p))}${!p.own && p.body.plan ? `<button type="button" class="hbsave" data-hb="save">${gymIco('card', 18, 1.8)}<span>${esc(t('hbSave'))}</span></button>` : '<i class="hbgap"></i>'}</div>
+  const foot = p => `<div class="hbact"><button type="button" class="hbbump${p.mine ? ' on' : ''}" data-hb="bump" aria-pressed="${p.mine}" aria-label="${esc(t('hbBump'))}">${ic(FIST, 22)}<span>${esc(t(p.mine ? 'hbBumpOn' : 'hbBumpB'))}</span><b>${p.bumps || ''}</b></button>
+      <button type="button" class="hbic" data-hb="talk" aria-label="${esc(t('hbComments'))}">${ic(TALK, 25)}<b>${p.comments || ''}</b></button>${!p.own && p.body.plan ? `<button type="button" class="hbsave" data-hb="save">${gymIco('card', 18, 1.8)}<span>${esc(t('hbSave'))}</span></button>` : '<i class="hbgap"></i>'}</div>
     ${by(p)}${p.caption ? `<p class="hbcap"><b>${esc(nm(p.by))}</b> ${esc(p.caption)}</p>` : ''}
     ${p.last ? `<button type="button" class="hblast" data-hb="talk">${p.comments > 1 ? `<small>${esc(t('hbAllC', { n: p.comments }))}</small>` : ''}<span><b>${esc(p.last.name)}</b> ${esc(p.last.text)}</span></button>` : ''}`;
   function post(p){ P.set(p.id, p); const b = p.body, gone = !b || !Array.isArray(b.ex); if(gone) return '';
     return `<article class="hbpost" data-hbpost="${esc(p.id)}"><header class="hbph"><button type="button" class="hbwho" data-hb="who" data-id="${esc(p.by.id)}">${av(p.by, training(byId(p.by.id)) ? 'live' : '')}<span><b>${esc(nm(p.by))}</b><small>${esc(ago(p.at))}${b.kind === 'plan' ? ' · ' + esc(t('hbPlanTag')) : ''}</small></span></button>
       ${b.prs ? `<span class="hbrec">${svgIcon('trophy', 16, 2)}${esc(b.prs > 1 ? t('hbRecords', { n: b.prs }) : t('hbRecord'))}</span>` : ''}<button type="button" class="hbdotsb" data-hb="more" aria-label="${esc(t('hbOptions'))}">${ic(DOTS)}</button></header>
-      ${slides(p)}<div class="hbfoot">${foot(p)}</div></article>`; }
+      ${slides(p)}${dots(nSlides(p))}<div class="hbfoot">${foot(p)}</div></article>`; }
   // what is far off the screen is drawn when it comes near: a body map is a big drawing, a photo is a download
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ io.unobserve(e.target); fill(e.target); } }), { rootMargin: '700px 0px' }) : null;
   const watch = box => box.querySelectorAll('.hbpost,.hbtile').forEach(e => io ? io.observe(e) : fill(e));
@@ -145,7 +145,7 @@ const Social = (() => {
     if(!u) try{ const r = await HUB().get('photo', { id }); if(!B64.test(r.img || '')) return ''; u = JPG + r.img; keepPhoto(id, u); }catch(e){ return ''; }
     PH.set(id, u); return u; }
   function keepPhoto(id, u){ PH.set(id, u); if(solo()) return; big().putCold('hub:ph:' + id, u); const l = [...(N.ph || []).filter(x => x !== id), id]; while(l.length > 24) big().delCold('hub:ph:' + l.shift()); keep({ ph: l }); }
-  function refoot(p){ document.querySelectorAll(`[data-hbpost="${CSS.escape(p.id)}"]`).forEach(a => { const f = a.querySelector('.hbfoot'), s = a.querySelector('.hbsw'); if(f) f.innerHTML = foot(p); if(s) slideDots(s); }); }
+  function refoot(p){ document.querySelectorAll(`[data-hbpost="${CSS.escape(p.id)}"]`).forEach(a => { const f = a.querySelector('.hbfoot'); if(f) f.innerHTML = foot(p); }); }
   const slideDots = s => { const i = Math.round(s.scrollLeft / (s.clientWidth || 1)), a = s.closest('.hbpost, .hbprev'); if(a) a.querySelectorAll('.hbdots i').forEach((d, k) => d.classList.toggle('on', k === i)); };
   document.addEventListener('scroll', e => { if(e.target.classList && e.target.classList.contains('hbsw')) slideDots(e.target); }, true);
 
@@ -280,10 +280,16 @@ const Social = (() => {
     void el.offsetWidth; el.classList.add('in'); Phone.vibrate(40); clearTimeout(banT); banT = setTimeout(msgOff, 9000 + m.text.length * 40); }
   function msgOff(){ clearTimeout(banT); const el = $('hbMsg'); if(el) el.classList.remove('in'); setTimeout(() => { BAN = null; nextMsg(); }, 420); }
   async function bumpBack(b){ const m = BAN; if(!m) return; b.classList.add('on'); Phone.haptic(); jump(b); try{ await HUB().do('ping', { id: m.from.id, kind: 'bump' }); }catch(e){} clearTimeout(banT); banT = setTimeout(msgOff, 900); }
+  // your fist comes from the left, theirs from the right, they meet inside the button
+  function meet(b){ const a = b.querySelector('svg'); if(!a || !a.animate || reducedMotion()) return; const c = a.cloneNode(true), o = { duration: 460, easing: 'cubic-bezier(.3,.7,.3,1)' }; c.classList.add('hbmeet'); b.appendChild(c);
+    a.animate([{ transform: 'translateX(-9px) rotate(-10deg)' }, { transform: 'translateX(4px) scale(1.12)', offset: .45 }, { transform: 'none' }], o);
+    c.animate([{ transform: 'translateX(44px) scaleX(-1) rotate(-10deg)', opacity: 0 }, { transform: 'translateX(20px) scaleX(-1) scale(1.12)', opacity: 1, offset: .45 }, { transform: 'translateX(30px) scaleX(-1)', opacity: 0, offset: .85 }, { transform: 'translateX(34px) scaleX(-1)', opacity: 0 }], o).finished.catch(() => {}).then(() => c.remove());
+    b.querySelectorAll('span,b').forEach(x => x.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 460 }));   // the word comes after the fists, not under them
+    b.animate([{ transform: 'none' }, { transform: 'none', offset: .4 }, { transform: 'scale(1.07)', offset: .55 }, { transform: 'none' }], o); }
   const jump = el => { if(el.animate && !reducedMotion()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.4,.6,1)' }); };
 
   // ---------- fist bumps, comments, options ----------
-  async function bump(p, b){ const was = p.mine; p.mine = !was; p.bumps += was ? -1 : 1; Phone.haptic(); refoot(p); const n = document.querySelector(`[data-hbpost="${CSS.escape(p.id)}"] .hbfoot [data-hb="bump"] svg`); if(n && !was) jump(n);
+  async function bump(p, b){ const was = p.mine; p.mine = !was; p.bumps += was ? -1 : 1; Phone.haptic(); refoot(p); const n = document.querySelector(`[data-hbpost="${CSS.escape(p.id)}"] .hbfoot [data-hb="bump"]`); if(n && !was) meet(n);
     try{ await HUB().do('bump', { id: p.id, on: !was }); }catch(e){ p.mine = was; p.bumps += was ? 1 : -1; refoot(p); gone(e, p); } }
   const gone = (e, p) => { wrong(e); if(e.code === 'hub_gone') drop(p.id); };
   function drop(id){ P.delete(id); if(FEED){ FEED = FEED.filter(p => p.id !== id); saveFeed(); } drawFeed(); document.querySelectorAll(`.hbgrid [data-hbpost="${CSS.escape(id)}"]`).forEach(e => e.remove()); if(ONE === id){ ONE = null; close('ovHbOne'); } }
@@ -323,7 +329,7 @@ const Social = (() => {
     if(w === 'planyes'){ tp.from.kept = 1; saveG('tpl'); toast(t('hbKept', { n: tp.name }), undefined, undefined, 'saved'); } else { SM_FRESH = false; delTpl(tp.id); } $('smKeep').innerHTML = ''; }
   function postWin(){ const s = SES; if(!s) return; if(!PB || PB.ses !== s.id) PB = { id: crypto.randomUUID(), ses: s.id, body: bodyOf(s) }; else PB.body = bodyOf(s); $('hbCap').value = PB.cap || ''; drawPost(true); $('hbOnlyS').textContent = t(solo() ? 'hbSoloP' : 'hbOnly'); open('ovHbPost'); }
   function drawPost(){ const img = SHOT && SHOT.ses === PB.ses ? SHOT.img : null, p = { id: '', body: PB.body, photo: false }, I = { id: myId(), name: '' };
-    $('hbPrev').innerHTML = `<div class="hbpost hbprev"><header class="hbph"><span class="hbwho">${av(I)}<span><b>${esc((hs() || {}).name || t('pfYou'))}</b><small>${esc(t('hbNow'))}</small></span></span></header>${slides(p, img)}<div class="hbact mid">${dots(nSlides(p, img))}</div></div>`; fill($('hbPrev'));
+    $('hbPrev').innerHTML = `<div class="hbpost hbprev"><header class="hbph"><span class="hbwho">${av(I)}<span><b>${esc((hs() || {}).name || t('pfYou'))}</b><small>${esc(t('hbNow'))}</small></span></span></header>${slides(p, img)}${dots(nSlides(p, img))}</div>`; fill($('hbPrev'));
     $('hbShotB').innerHTML = `<button type="button" class="btn" data-hb="shoot">${svgIcon('camera', 18, 2)}<span>${esc(t(img ? 'hbShotAgain' : 'hbShoot'))}</span></button>${img ? `<button type="button" class="btn" data-hb="noshot"><span>${esc(t('hbNoShot'))}</span></button>` : `<button type="button" class="btn" data-hb="lib">${svgIcon('image', 18, 2)}<span>${esc(t('phChoose'))}</span></button>`}`;
     if(img) requestAnimationFrame(() => { const s = $('hbPrev').querySelector('.hbsw'); s.scrollLeft = s.scrollWidth; slideDots(s); }); }
   // drawn again as a smaller JPEG: it loses the place and the phone it was taken with, and fits the server
