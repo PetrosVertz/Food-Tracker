@@ -280,6 +280,14 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
         const end_ = round >= MAX_ROUNDS || (tr && left() < 15000); if(tr && end_) round = MAX_ROUNDS;
         const pre = (tr ? p.slice(0, o.cacheFrom) : prompt) + await toolsRound(r, { id: s.id }) + (tr && end_ ? '\n\nNo more look-ups now: answer their message with what you have; say in a few words what you do not know.' : ''); p = rules(pre, round); clock();
       }
+      // Athlete Tree step 9: the answer speaks about something of theirs that was closed and that nothing it was given backs up → opened, and answered once more.
+      // Never for a food log or a failed answer, and only with time left; if the second answer fails, the first one stands
+      let late = []; if(coach && tr && r && typeof r === 'object' && typeof r.reply === 'string' && !(Array.isArray(r.items) && r.items.length) && AthleteTree.missed && !(opts.signal && opts.signal.aborted) && left() > 12000){
+        try{ late = AthleteTree.missed(r.reply, tr.ids.concat(asked), p); }catch(e){ console.warn('tree guard', e); }
+        if(late.length){ st.checked = (st.checked || 0) + 1; const first = r, need = [{ tool: 'open', args: { branches: late } }]; if(typeof opts.onRedo === 'function') try{ opts.onRedo(need); }catch(e){}
+          try{ const pre = p.slice(0, o.cacheFrom) + await toolsRound({ need }, { id: s.id }) + `\n\nYou were about to send this answer: "${first.reply.slice(0, 1500).replace(/"/g, "'")}". It says things about ${late.join(', ')} that you had not looked at; those records are above now. Check every such statement against them and give your whole answer again, corrected where needed${first.workout || first.change || (Array.isArray(first.actions) && first.actions.length) ? ', with the same card fields' : ''}. Do not mention this check.`; p = rules(pre, MAX_ROUNDS); clock();
+            const r2 = await gemini(p, img, opts.onTry, opts.signal, { ...o, quiet: true, task: o.task + '-check' }); if(r2 && typeof r2 === 'object' && !empty0(r2)){ r = r2; ['remember', 'handoff', 'fix', 'workout', 'change'].forEach(k => { if(r[k] == null && first[k] != null) r[k] = first[k]; }); } }
+          catch(e){ if(e && e.cancelled) throw e; } } }
       if(coach && r && typeof r === 'object') delete r.need;
       let v = s.schema ? validate(s.schema, r) : { ok: true };
       if(!v.ok){ st.invalid++;
@@ -300,8 +308,8 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       // item 14: what the reply says about recovery vs RECOVERY+ (never "ready" for a muscle still recovering or unknown; training is never forbidden as a rule)
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.recovery){ try{ const n = AthleteGuard.recovery(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'recovery'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.certain){ try{ const n = AthleteGuard.certain(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'certain'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
-      if(coach && tr && r && typeof r === 'object' && AthleteTree.heard && opts.task !== 'coach-exam') try{ AthleteTree.heard(s.topic === 'gym' ? 'gym' : 'chef', { reply: r.reply, used: r.used, asked }); }catch(e){ console.warn('tree learn', e); }
-      if(coach && r && typeof r === 'object') delete r.used;
+      if(coach && tr && r && typeof r === 'object' && AthleteTree.heard && opts.task !== 'coach-exam') try{ AthleteTree.heard(s.topic === 'gym' ? 'gym' : 'chef', { reply: r.reply, used: r.used, asked: asked.concat(late) }); }catch(e){ console.warn('tree learn', e); }
+      if(coach && r && typeof r === 'object'){ delete r.used; if(tr && opts.task === 'coach-exam') r.tree = { open: tr.ids.slice(), need: [...new Set(asked.concat(late))] }; }
       if(coach && cur) after(s.id, r);
       st.ok++; return r;
     }catch(e){ st.failed++; throw e; }

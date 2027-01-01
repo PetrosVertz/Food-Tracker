@@ -3255,6 +3255,7 @@ async function gymCoachSend(text, ch, img){
   if(cmd && (!ai || !(cmd.ask || cmd.error === 'none' || cmd.error === 'unknown'))){ gcCommand(cmd, ch, text); return; }
   if(!img && text && injStart(text, ch)) return;   // a muscle problem: the coach checks it (owner, 2026-11-30); a clear instruction above still goes first
   ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook'));
+  if(!img && text && ai && ch.guess) await ch.guess(text, 'gym');
   let r; try{ r = await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'); }
   catch(e){ if(cmd && !(e && e.cancelled)){ gcCommand(cmd, ch, text); return; } throw e; }
   gcShow(r, ch, text); }

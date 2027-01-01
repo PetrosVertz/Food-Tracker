@@ -2695,6 +2695,17 @@ Object.assign(S, {   // owner, 1 Jan 2027: the coach's own lines are friendlier 
   logQThanks: ['Anytime! You eat, I count. Fair deal.', 'Όποτε θες! Εσύ τρως, εγώ μετράω. Δίκαιη συμφωνία.'],
   logQThanks_2: ['My pleasure. See you at the next meal.', 'Χαρά μου. Τα λέμε στο επόμενο γεύμα.'],
   // Athlete Tree: what a coach is looking up, by branch group ({x} = an exercise or muscle)
+  // Athlete Tree step 9: the branches by name (Settings › AI › Test The Coaches)
+  trB_progress: ['Progress', 'Πρόοδος'], trB_rank: ['Ranks', 'Βαθμίδες'], trB_records: ['Records', 'Ρεκόρ'], trB_style: ['How You Train', 'Πώς Προπονείσαι'],
+  trB_plan: ['Plan', 'Πρόγραμμα'], trB_equipment: ['Equipment', 'Εξοπλισμός'], trB_moves: ['Exercises You Can Do', 'Ασκήσεις Που Μπορείς'], trB_live: ['Live Workout', 'Τρέχουσα Προπόνηση'],
+  trB_achievements: ['Achievements', 'Επιτεύγματα'], trB_workouts: ['Workouts', 'Προπονήσεις'], trB_exercise: ['Exercise', 'Άσκηση'], trB_muscle: ['Muscle', 'Μυς'],
+  trB_recovery: ['Recovery', 'Αποκατάσταση'], trB_recoverydays: ['Recovery Day By Day', 'Αποκατάσταση Ανά Ημέρα'], trB_sleep: ['Sleep', 'Ύπνος'], trB_today: ['Food Today', 'Φαγητό Σήμερα'],
+  trB_diary: ['Food Diary', 'Ημερολόγιο Φαγητού'], trB_foodhabits: ['Food Habits', 'Διατροφικές Συνήθειες'], trB_fueling: ['Eating Around Training', 'Φαγητό Γύρω Από Την Προπόνηση'], trB_kitchen: ['Kitchen', 'Κουζίνα'],
+  trB_shopping: ['Shopping List', 'Λίστα Αγορών'], trB_meals: ['Saved Meals', 'Αποθηκευμένα Γεύματα'], trB_weight: ['Weight', 'Βάρος'], trB_cycle: ['Cycle', 'Κύκλος'],
+  trB_supplements: ['Supplements', 'Συμπληρώματα'], trB_goals: ['Goals And Targets', 'Στόχοι'], trB_notes: ['What You Told The Coaches', 'Όσα Είπες Στους Coach'], trB_profile: ['Your Profile', 'Το Προφίλ Σου'],
+  trB_likes: ['What Works For You', 'Τι Δουλεύει Για Σένα'], trB_timeline: ['Your Story', 'Η Ιστορία Σου'], trB_weeks: ['Week By Week', 'Εβδομάδα Με Εβδομάδα'], trB_chats: ['Earlier Chats', 'Παλιότερες Συζητήσεις'],
+  trB_ideas: ['The Coaches\' Ideas', 'Ιδέες Των Coach'], trB_corrections: ['Your Corrections', 'Οι Διορθώσεις Σου'], trB_howright: ['How Right The App Is', 'Πόσο Σωστή Είναι Η Εφαρμογή'], trB_away: ['Away Mode', 'Λειτουργία Απουσίας'],
+  exTreeT: ['What The Coaches Looked At', 'Τι Κοίταξαν Οι Coach'], exOpened: ['Opened: {l}', 'Άνοιξαν: {l}'], exNeeded: ['Needed as well: {l}', 'Χρειάστηκαν επίσης: {l}'], exNone: ['nothing extra', 'τίποτα επιπλέον'],
   trLookX: ['Checking your {x}…', 'Κοιτάζω: {x}…'], trLook: ['Checking your records…', 'Κοιτάζω τα στοιχεία σου…'],
   trLook_training: ['Checking your training…', 'Κοιτάζω την προπόνησή σου…'], trLook_g_recovery: ['Checking your recovery…', 'Κοιτάζω την αποκατάστασή σου…'],
   trLook_g_food: ['Checking your food…', 'Κοιτάζω το φαγητό σου…'], trLook_g_body: ['Checking your weight…', 'Κοιτάζω το βάρος σου…'],

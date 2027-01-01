@@ -143,6 +143,7 @@ $('importInput').addEventListener('change', async e => {
   if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup'), undefined, undefined, 'file-error'); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
   if(Array.isArray(data.rechist) && typeof AthleteRecHist !== 'undefined') AthleteRecHist.importAll(data.rechist);   // part 2: recovery history, days you lack only
+  if(data.treeLearn && typeof AthleteTree !== 'undefined' && AthleteTree.learnImport) try{ AthleteTree.learnImport(data.treeLearn); }catch(e){ console.warn('tree import', e); }
   if(Array.isArray(data.chats) && typeof AthleteChats !== 'undefined') AthleteChats.importAll(data.chats).catch(e => console.warn('chat import', e));   // the chat archive goes to the large store (additive)
   reloadLists(p.changed); toast(t('imported', { a: p.added, u: p.updated }), undefined, undefined, 'import'); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
@@ -292,7 +293,8 @@ function aiSetup(){ try{ if(typeof Coach !== 'undefined') Coach.minimize(); }cat
 { let ctl = null;
   const exDraw = (r, why) => { const el = $('exOut'); if(!el) return; if(!r){ el.innerHTML = why ? esc(why) : ''; return; }
     el.innerHTML = `<b>${esc(r.n < (r.total || r.n) ? t('exStopped', { n: r.n }) + ' ' : '')}${esc(t('exResult', { a: r.ok, b: r.n }))}</b>`
-      + (r.fails.length ? `<details class="guide"><summary>${esc(t('exFailsT'))} (${r.fails.length})</summary><ol class="steps">${r.fails.map(f => `<li>${esc(f.q)}<br><small>${esc(f.why)}</small></li>`).join('')}</ol></details>` : ''); };
+      + (r.fails.length ? `<details class="guide"><summary>${esc(t('exFailsT'))} (${r.fails.length})</summary><ol class="steps">${r.fails.map(f => `<li>${esc(f.q)}<br><small>${esc(f.why)}</small></li>`).join('')}</ol></details>` : '')
+      + ((r.trees || []).length ? `<details class="guide"><summary>${esc(t('exTreeT'))}</summary><ol class="steps">${r.trees.map(x => `<li>${esc(x.q)}<br><small>${esc(t('exOpened', { l: x.open.join(', ') || t('exNone') }))}${x.need.length ? '<br>' + esc(t('exNeeded', { l: x.need.join(', ') })) : ''}</small></li>`).join('')}</ol></details>` : ''); };
   $('exStart') && $('exStart').addEventListener('click', async () => { Phone.haptic(); const b = $('exStart');
     if(ctl){ ctl.abort(); return; }
     if(Acc.inUse()){ exDraw(null, t('exOwnKey')); return; }   // a run asks more than one person's share of a day

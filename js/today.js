@@ -1303,7 +1303,7 @@ async function logQAnswer(txt, ch, how){
   if(!fix){ const det = mealDetect(txt); if(det.dish){ const r = await mealSend(txt, ch, det, ai); if(r === true) return; if(r && (r.err || r.spent)){ if(r.err) err = r.err; ai = false; } } }
   // 6. the one AI call: what the message is, the reply, and the foods with an estimate each
   if(ai){
-    try{ const r = await ch.ask(logQPrompt(txt, ch, fix, ed), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {};
+    try{ if(!fix && !ed && ch.guess && !FoodCoach.hasAmount(txt)) await ch.guess(txt, 'chef'); const r = await ch.ask(logQPrompt(txt, ch, fix, ed), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {};
       // Coaches 3.0 A3: a plain-text answer (no JSON) is a reply; it is a log only when the message itself has amounts (the phone then reads the foods)
       // Coaches 4.0: a talk answer has no "intent" when it is only words (maybe with a chart): that is a reply, never an empty food log
       const intent = String(r.intent || (Array.isArray(r.items) && r.items.length ? 'log' : r.prose || (typeof r.reply === 'string' && r.reply.trim()) ? (FoodCoach.hasAmount(txt) ? 'log' : 'chat') : 'log'));

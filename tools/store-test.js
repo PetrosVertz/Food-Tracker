@@ -469,6 +469,9 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
     check(!!ls.getItem('ft.big.chat:chef:2026-11-30'), 'big store fallback: kept under ft.big.<key> in localStorage');
     const snap = Store.snapshot();
     check(Array.isArray(snap.chats) && snap.chats.length === 1 && snap.chats[0].day === '2026-11-30', 'big store: chat archive is in a backup (chats)');
+    check(snap.treeLearn === undefined, 'tree learning: a backup without it stays as it was');
+    await Store.big.put('tree:learn', { v: 1, k: { 'gym:+sleep/why': { n: 3, at: 5, sil: 0, b: { sleep: { o: 3, u: 3, m: 0, s: 0, at: 5 } } } } });
+    check(J(Store.snapshot().treeLearn) === J(Store.big.get('tree:learn')), 'tree learning: in a backup as treeLearn (Athlete Tree step 9)'); await Store.big.del('tree:learn');
     await Store.big.del('chat:chef:2026-11-30');
     check(Store.big.get('chat:chef:2026-11-30') === undefined && !ls.getItem('ft.big.chat:chef:2026-11-30'), 'big store: del removes it');
     check(Store.big.bytes() >= 0, 'big store: size estimate');
