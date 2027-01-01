@@ -315,7 +315,7 @@ try {
   await ask({}, B); await call('POST', '/ai/v1/messages', { headers: { 'x-api-key': B, 'x-job': 'coach-gym' }, body: { model: 'claude-haiku-5-5', max_tokens: 10, messages: [] } });
   await call('POST', '/ai/v1/messages', { headers: { 'x-api-key': B, 'x-job': 'my secret' }, body: { model: 'claude-haiku-5-5', max_tokens: 10, messages: [] } }); await settle();
   { const files = d => fs.readdirSync(path.join(dir, '..', d), { withFileTypes: true }).flatMap(f => f.name === 'vendor' ? [] : f.isDirectory() ? files(d + '/' + f.name) : f.name.endsWith('.js') ? [d + '/' + f.name] : []);
-    const names = [...new Set(files('js').flatMap(f => [...fs.readFileSync(path.join(dir, '..', f), 'utf8').matchAll(/\btask: (?:fix \? '([\w-]+)' : )?'([\w-]+)'/g)].flatMap(m => [m[1], m[2]]).filter(Boolean)))], lost = names.flatMap(x => [x, x + '-tools', x + '-retry']).filter(x => jobOf(x) === 'other');
+    const names = [...new Set(files('js').flatMap(f => [...fs.readFileSync(path.join(dir, '..', f), 'utf8').matchAll(/\btask: (?:fix \? '([\w-]+)' : )?'([\w-]+)'/g)].flatMap(m => [m[1], m[2]]).filter(Boolean)))], lost = names.flatMap(x => [x, x + '-tools', x + '-retry', x + '-check']).filter(x => jobOf(x) === 'other');
     ok('every helper of the app has its own line in the control room', names.length >= 12 && names.includes('food-coach-fix') && lost.length === 0 && jobOf('food-coach-fix') === 'food-coach' && jobOf('my-tools') === 'other', { names, lost }); }
   let jobs = [...new Set((await room()).data.usage.map(x => x.job))].sort().join();
   ok('AI use per helper, only names from the list', jobs === 'coach-gym,other', jobs);
