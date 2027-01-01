@@ -86,16 +86,27 @@ const Supervisor = (() => {
     const b = AthleteContext.build(s, { text: c ? c.text : '' });
     // Coaches 3.0 C1: the first chat message after a topic is due (an open injury, a hard week said on an earlier day) → the coach may pick
     // ONE up briefly; handed over once, then not again for 3 days (kept with the note, so a restart does not repeat it)
-    let fu = ''; if(c && COACH.has(s.id) && AthleteMemory.followUps){ let f = []; try{ f = AthleteMemory.followUps(s.topic === 'gym' ? 'gym' : 'food'); }catch(e){}
-      if(f.length){ fu = '\nOpen topics from earlier days (pick up at most ONE, briefly and naturally, e.g. "How is the knee today?", only if it fits what they asked; then let it go unless they continue; never list these): '
-        + f.map(x => `"${String(x.text).replace(/"/g, "'")}" (said ${new Date(x.at).toLocaleDateString('en-CA')})`).join('; ') + '.'; AthleteMemory.followed(f.map(x => x.id)); } }
+    const fu = c ? follow(s) : '';
     last[s.id] = b.chars + fu.length; sent[s.id] = b.text; return b.text + fu;
   }
+  function follow(s){
+    let fu = ''; if(COACH.has(s.id) && AthleteMemory.followUps){ let f = []; try{ f = AthleteMemory.followUps(s.topic === 'gym' ? 'gym' : 'food'); }catch(e){}
+      if(f.length){ fu = '\nOpen topics from earlier days (pick up at most ONE, briefly and naturally, e.g. "How is the knee today?", only if it fits what they asked; then let it go unless they continue; never list these): '
+        + f.map(x => `"${String(x.text).replace(/"/g, "'")}" (said ${new Date(x.at).toLocaleDateString('en-CA')})`).join('; ') + '.'; AthleteMemory.followed(f.map(x => x.id)); } }
+    return fu;
+  }
+  // Athlete Tree (js/athlete/tree-open.js): the branches this message opens, as one block that replaces the old sheet in the coach's prompt. null = this
+  // coach is not on the tree (or something failed): the old sheet is used. ask() adds the Map to the fixed rules, where Claude keeps it.
+  const TR = {}, TREE_MS = 45000, TREE_TOOLS = ['open', 'workouts', 'exerciseHistory', 'timeline', 'chatSearch', 'foodLibrary', 'recoveryWhatIf'];
+  function tree(id, text, o){ const s = spec(id); delete TR[id]; if(!s || typeof AthleteTree === 'undefined' || !AthleteTree.use || !AthleteTree.use(id)) return null;
+    try{ const g = s.topic === 'gym', k = AthleteTree.packet(text, { ...(o || {}), coach: g ? 'gym' : 'chef', chat: g ? 'gym' : 'chef' }), c = cur && Date.now() - cur.at < 120e3 ? cur : null; k.text += c ? follow(s) : '';
+      last[s.id] = k.text.length + k.head.length; return TR[s.id] = k; }catch(e){ console.warn('athlete tree', e); return null; } }
   const last = {}, sent = {};   // sent: the block as it went into the prompt (shorter() swaps it)
   // a provider that cannot take a request this long (an open model with a small window) gets the same question once more with the compact sheet
   const TOO_LONG = /too (?:long|large|many tokens)|context[ _]?(?:length|window|size)|maximum[^.]{0,40}tokens|token (?:limit|count)[^.]{0,40}exceed|exceeds?[^.]{0,40}(?:tokens|context)|reduce the length/i;
   const tooLong = e => !!e && !e.cancelled && (e.status === 413 || TOO_LONG.test(String(e.why || e.message || '')));
-  function shorter(s, p){ const b = sent[s.id]; if(!b || !p.includes(b)) return null; const c = AthleteContext.build({ ...s, budget: COMPACT }, {}).text; return c && c.length < b.length ? p.replace(b, () => c) : null; }
+  function shorter(s, p){ const k = TR[s.id]; if(k && p.includes(k.text)){ const c = AthleteTree.packet('', { ids: k.ids.slice(0, 3) }).text; TR[s.id] = { ...k, text: c, head: '' }; return c.length < k.text.length ? p.replace(k.text, () => c) : null; }
+    const b = sent[s.id]; if(!b || !p.includes(b)) return null; const c = AthleteContext.build({ ...s, budget: COMPACT }, {}).text; return c && c.length < b.length ? p.replace(b, () => c) : null; }
 
   // ---- Coaches 2.0: the extra answer fields every coach may use (tools, memory, hand-off) ----
   const COACH = new Set(['chef', 'gym', 'gymstart', 'gymlive']), MAX_ROUNDS = 2;
@@ -147,8 +158,8 @@ const Supervisor = (() => {
     + ' Then, ONLY when the app has to do something (intent, food items, meals, edits, a workout, a change, actions, charts, things to remember, options, mood, asks, handoff, need, reuse…), add ONE block at the very end: <app>{ every other field as one JSON object }</app>.'
     + ' No block when nothing else is needed. Never put JSON, field names or the block\'s content in your text, and never mention the block. When you only ask the app for data ("need"), write no text, just the block.'
     + ' Wherever the rules say "the JSON", they mean that block. The text is shown to them as you write it.';
-  function protocol(id, round, talk){
-    const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list() : '';
+  function protocol(id, round, talk, tr){
+    const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list(tr ? TREE_TOOLS : null) : '';
     return `\n${GUIDE}${LISTEN}${TONE}${QUIET}${SENSITIVE}${ASK()}\n\n${talk ? 'Extra optional fields for the <app> block:' : 'Extra optional JSON fields (add them to the same JSON object):'}
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "options": ["short answer", …] — when you ask them a question with clear choices, 2-4 tappable answers (a few words each); else omit.
@@ -249,28 +260,33 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
           if(!o.effort) o.effort = hard ? 'high' : 'medium';
           if(hard){ o.maxTokens = Math.max(o.maxTokens || 0, 2500); o.deadlineMs = Math.max(o.deadlineMs || 0, 45000); o.timeoutMs = Math.max(o.timeoutMs || 0, 40000); } } }
       if(coach && Array.isArray(opts.hist)) prompt += talk ? focusTalk(opts.hist) : focus(opts.hist);   // owner, 10 Dec 2026: the user's last message and what it is, read last (Haiku)
-      let p = coach ? prompt + protocol(s.id, 0, talk) : prompt, r = null, round = 0, esc = false;
-      if(coach) o.cacheFrom = prompt.length;   // Athlete Profile H1: the rules after the facts are the same every time (Claude reuses them)
+      // Athlete Tree: the Map goes last, its own cached block (o.cacheMap); one time limit for the whole answer, look-ups and a second try included
+      let tr = coach && TR[s.id] && prompt.includes(TR[s.id].text) ? TR[s.id] : null; const rules = (q, n) => { const a = q + protocol(s.id, tr ? 0 : n, talk, tr); if(coach) o.cacheFrom = q.length; if(tr && tr.head){ o.cacheMap = a.length; return a + tr.head; } delete o.cacheMap; return a; };
+      const end = t0 + TREE_MS, left = () => end - Date.now(), clock = () => { if(tr) o.deadlineMs = Math.min(opts.deadlineMs || TREE_MS, Math.max(12000, left())); };
+      let p = coach ? rules(prompt, 0) : prompt, r = null, round = 0, esc = false; clock();
+      // Athlete Profile H1 (o.cacheFrom): the rules after the facts are the same every time (Claude reuses them)
       if(coach) o.prose = true;   // Coaches 3.0 A3: a coach's plain-text answer is kept as { reply } instead of becoming an error
       // Coaches 2.0: at most MAX_ROUNDS "need" rounds (the app runs the read-only tools and asks again); the last request must answer
       for(;;){
         try{ r = await gemini(p, img, opts.onTry, opts.signal, round ? { ...o, task: o.task + '-tools' } : o); }
-        catch(e){ const q = coach && tooLong(e) ? shorter(s, prompt) : null; if(!q || (opts.signal && opts.signal.aborted)) throw e; st.shortened = (st.shortened || 0) + 1;
-          if(o.cacheFrom) o.cacheFrom -= prompt.length - q.length; p = q + p.slice(prompt.length); prompt = q; r = await gemini(p, img, opts.onTry, opts.signal, { ...o, quiet: true }); }
+        catch(e){ const q = coach && tooLong(e) ? shorter(s, prompt) : null; if(!q && round && tr && r && r.reply && !(e && e.cancelled)) break;   // a look-up that failed: the words already written stand
+          if(!q || (opts.signal && opts.signal.aborted)) throw e; st.shortened = (st.shortened || 0) + 1;
+          if(tr){ tr = TR[s.id]; p = rules(q, round); clock(); } else { if(o.cacheFrom) o.cacheFrom -= prompt.length - q.length; p = q + p.slice(prompt.length); } prompt = q; r = await gemini(p, img, opts.onTry, opts.signal, { ...o, quiet: true }); }
         if(!coach || !r || !Array.isArray(r.need) || !r.need.length || round >= MAX_ROUNDS || typeof AthleteTools === 'undefined') break;
-        round++; st.tools = (st.tools || 0) + 1;
-        const pre = prompt + await toolsRound(r, { id: s.id }); p = pre + protocol(s.id, round, talk); o.cacheFrom = pre.length;
+        round++; st.tools = (st.tools || 0) + 1; if(typeof opts.onLook === 'function') try{ opts.onLook(r.need); }catch(e){}
+        const end_ = round >= MAX_ROUNDS || (tr && left() < 15000); if(tr && end_) round = MAX_ROUNDS;
+        const pre = (tr ? p.slice(0, o.cacheFrom) : prompt) + await toolsRound(r, { id: s.id }) + (tr && end_ ? '\n\nNo more look-ups now: answer their message with what you have; say in a few words what you do not know.' : ''); p = rules(pre, round); clock();
       }
       if(coach && r && typeof r === 'object') delete r.need;
       let v = s.schema ? validate(s.schema, r) : { ok: true };
       if(!v.ok){ st.invalid++;
-        if(s.escalate && !o.best && !(opts.signal && opts.signal.aborted)){ st.escalated++; esc = true;   // the one stronger retry
+        if(s.escalate && !o.best && !(tr && left() < 8000) && !(opts.signal && opts.signal.aborted)){ st.escalated++; esc = true;   // the one stronger retry
           const first = r && typeof r === 'object' ? r : {};
           r = await gemini(p, img, opts.onTry, opts.signal, { ...o, best: true, quiet: true, task: o.task + '-retry' }); if(coach && r && typeof r === 'object'){ delete r.need; ['remember', 'handoff'].forEach(k => { if(r[k] == null && first[k] != null) r[k] = first[k]; }); }   // what the first answer said about the user is not lost
           v = validate(s.schema, r); if(!v.ok) st.invalid++; } }
       // item 4: a coach that gave NO answer (nothing, or only empty fields) is asked once more, in the same chat, saying so; never more than one extra request,
       // and not after the stronger-tier retry above (that was already the retry)
-      if(coach && empty0(r) && !esc && !(opts.signal && opts.signal.aborted)){ st.retried = (st.retried || 0) + 1;
+      if(coach && empty0(r) && !esc && !(tr && left() < 8000) && !(opts.signal && opts.signal.aborted)){ st.retried = (st.retried || 0) + 1;
         r = await gemini(p + (talk ? RETRY_TALK : RETRY_NOTE), img, opts.onTry, opts.signal, { ...o, quiet: true, task: o.task + '-retry' }); if(coach && r && typeof r === 'object') delete r.need;
         v = s.schema ? validate(s.schema, r) : { ok: true }; }
       if(!v.ok && s.strict) throw Object.assign(new Error((typeof t === 'function' && t('aiBadAnswer') !== 'aiBadAnswer' ? t('aiBadAnswer') : 'unusable answer')), { kind: 'bad_output', errors: v.errors });
@@ -313,5 +329,5 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }
-  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, focus, focusTalk, talkOn, smart, deep, turns: id => COACH.has(id) && talkOn(), stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
+  return { register, spec, route, handoff, begin, end, context, tree, validate, ask, decide, protocol, focus, focusTalk, talkOn, smart, deep, turns: id => COACH.has(id) && talkOn(), stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
 })();

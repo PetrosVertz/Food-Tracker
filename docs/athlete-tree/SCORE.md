@@ -9,6 +9,10 @@ What it is NOT: how well the answer is written. That needs the real AI: Settings
 | When | Score | Questions complete | Letters, Gym Coach | Letters, Food Coach |
 |---|---|---|---|---|
 | Step 1, 1 Jan 2027 (the fact sheet, before the tree) | **77%** (69 of 90) | 27 of 40 | 27,640 | 35,020 |
+| Step 3, 1 Jan 2027, old sheet (the questions' own checks made fairer) | 78% (70 of 90) | 28 of 40 | 27,640 | 35,020 |
+| Step 3, 1 Jan 2027, **the tree** (Gym Coach uses it; Food Coach measured, switches in step 5) | **100%** (90 of 90) | 40 of 40 | 26,259 | 12,918 |
+
+The Gym Coach's letters include his voice and rules (about 11,000). 100% here means: these 90 facts, for these 40 questions. It is not a promise about every question.
 
 ## What was missing at the start
 | Question | Not in the AI's hands |

@@ -2993,14 +2993,15 @@ const GC_PHOTO_LIVE = 'Mid-workout they may photograph the weight they are using
 const GC_LIVE = 'Within-session fatigue is normal (a few reps fewer each set at the same weight); do not treat it as a recovery problem. Respect their planned order unless there is a good reason.';
 function gcPrompt(ch, img, text){
   const live = !!active, said = text || (ch.history().filter(h => h.who === 'me').pop() || {}).text || '';
-  const P = img ? null : GymIntel.brief(live ? 'live' : 'plan', ch.id, said);   // Coaches 2.0: no word rules; the exact exercise list comes through the exerciseList tool when the AI wants it
+  const K = typeof Supervisor !== 'undefined' && Supervisor.tree ? Supervisor.tree(ch.id, said, { live, photo: !!img }) : null; if(K) GymIntel.focusOf(live ? 'live' : 'plan', ch.id, said);   // Athlete Tree: the branches this question opens, in place of the old sheet + packet
+  const P = img || K ? null : GymIntel.brief(live ? 'live' : 'plan', ch.id, said);   // Coaches 2.0: no word rules; the exact exercise list comes through the exerciseList tool when the AI wants it
   return `${GymIntel.voice()}
 ${live ? 'The athlete is mid-workout (data below); any training question is fine.' : 'Any training question is fine.'} Answer their last message in ${gcLang()}.
 ${gcReply()}
 ${GC_BUILD}
 ${img ? GC_PHOTO + ' ' + GC_UNITS + (live ? ' ' + GC_PHOTO_LIVE : '') : live ? GC_LIVE : ''}
-${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${AI.knows('gym')}
-${P ? P.text : (live ? gcActive() : '')}
+${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${K ? K.text : AI.knows('gym')}
+${P ? P.text : (live && !K ? gcActive() : '')}
 ${img ? `Exercise list (use these exact English names): ${gcNames()}.` : 'Name exercises by their usual English names (for a workout, the exerciseList tool gives the exact names of the exercises they can do).'}
 Conversation so far (latest last):
 ${ch.transcript()}

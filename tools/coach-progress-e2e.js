@@ -44,7 +44,9 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     links: [...x.querySelectorAll('.cxl')].map(b => b.dataset.cxinfo), nums: [...x.querySelectorAll('.cnum')].map(b => b.textContent), lead: x.querySelector('.clead').textContent, page: o.rows.every(r => { const m = sbmMuscles().find(q => q.key === r.key); return Math.abs(sbmStat(m).pct - r.pct) < 1e-9; }) }; });
   ok(g.card === g.want && g.rows >= 5 && g.sorted && g.page, `the card: overall ${g.card}, ${g.rows} muscles, the Progress page's own numbers`);
   ok(g.facts.includes('overall ' + g.want.replace('−', '-')) && /Main lifts/.test(g.facts), `the coach reads the same number in his facts (${g.facts.slice(0, 260)}…)`);
-  ok(prompt.includes('Strength progress, the one answer') && /really 3x about 6/.test(prompt), 'his request carries them, and what they really do next to the planned 10-15 reps');
+  // Athlete Tree: the saved workouts are their own branch; planned reps never go out without what they really do next to them
+  const pl = await page.evaluate(() => AthleteTree.open(['plan']).text);
+  ok(prompt.includes('Strength progress, the one answer') && !/x ?10-15/.test(prompt.replace(/[^\n]*really 3x about 6[^\n]*/g, '')) && /really 3x about 6/.test(pl), 'his request carries them, and planned 10-15 reps never come without what they really do');
   ok(['bench', 'lat_pulldown', 'leg_ext', 'ez_preacher'].every(x => g.links.includes(x)), `exercise names in the text are links (${g.links.join(', ')})`);
   ok(g.nums.includes('8-10 reps') && g.nums.includes('2-3 minutes'), `a whole range stands out, not half of it (${g.nums.join(' | ')})`);
   ok(g.lead === 'You are getting stronger where it counts.', `only the short opening is bold (${g.lead})`);
