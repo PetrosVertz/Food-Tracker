@@ -131,6 +131,18 @@ const Coach = (() => {
   // Coaches 4.0: a chart card in words for the conversation: which chart with which settings, and what it showed (the numbers on it)
   function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list', 'window'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
     return `chart (${set})${g && g.html ? ' showing: ' + plain(g.html).slice(0, 400) : ''}`; }
+  // ---- graph cards (Athlete Tree step 6) ----
+  const cardOf = el => { const n = el.closest('[data-cid]'), c = cur && CH[cur]; return n && c ? c.msgs.flatMap(m => m.cards || []).find(x => x.cid === n.dataset.cid) : null; };
+  // its page; a day's food opens on the touched day
+  function cardGo(to, cd){ const d = cd && cd.pt && cd.pt[4]; minimize();
+    if(to === 'body'){ openSettings(); setTimeout(() => { fillSettings(); open('ovSBody'); }, 360); return; }
+    if(to === 'today' && typeof curDay !== 'undefined'){ curDay = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : todayKey(); if(location.hash === '#today') renderToday(); } location.hash = '#' + to; if(to === 'today') renderToday(); }
+  // another period: the same graph drawn again from the app's records (no AI). Ask About This: the graph, and the touched point, as your message
+  function cardTap(b){ const cd = cardOf(b), c = cur && CH[cur]; if(!cd || !cd.spec || !c) return;
+    if(b.dataset.cxper != null){ const spec = { ...cd.spec, days: +b.dataset.cxper, say: undefined }, g = CoachCharts.render(spec), n = b.closest('[data-cid]'); if(!g) return; Object.assign(cd, { spec, body: g.html, title: g.title, ctx: chartCtx(spec, g), pt: null });
+      n.outerHTML = cardHtml(cd); graphFlow($('coachList').querySelector(`[data-cid="${cd.cid}"]`)); keepMsgs(cur); return; }
+    if(c.view || c.busy){ if(c.busy) toast(t('aiStill'), undefined, undefined, 'coach'); return; }
+    const ta = $('coachIn'), keep = ta.value; ta.value = cd.pt ? t('coachAskPt', { t: cd.title, v: cd.pt[5] || cd.pt[2], d: cd.pt[3] }) : t('coachAskG', { t: cd.title }); send(); if(keep){ ta.value = keep; c.draft = keep; ta.dispatchEvent(new Event('input')); } }
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
     const gym = kindOf(ch.id) === 'gym';
@@ -152,7 +164,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const acts = x.done ? `<div class="ccdone">${svgIcon('check', 16, 2.6)}<span>${esc(x.done)}</span>${x.undo ? `<button type="button" class="ccundo" data-cundo>${t('undo')}</button>` : ''}</div>`
       : (x.actions || []).length ? `<div class="ccacts">${x.actions.map((a, i) => `<button type="button" class="ccbtn${a.primary ? ' pri' : ''}${a.pill ? ' pill' : ''}" data-ca="${i}"${a.off && a.off() ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '';
     return `<div class="ccard${x.cls ? ' ' + esc(x.cls) : ''}${x.dim && !x.done ? ' dim' : ''}${x.done ? ' done' : ''}" data-cid="${x.cid}">
-      ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.whyOpen ? String(x.body || '').replace('<details class="actwhy">', '<details class="actwhy" open>') : x.body || ''}${acts}</div>`;   // C4: the "Why?" fold stays open across redraws
+      ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${x.spec && x.spec.kind !== 'steps' ? `<button type="button" class="ccask" data-cxask>${esc(t('coachAskThis'))}</button>` : ''}</div>` : ''}${x.whyOpen ? String(x.body || '').replace('<details class="actwhy">', '<details class="actwhy" open>') : x.body || ''}${acts}</div>`;   // C4: the "Why?" fold stays open across redraws
   }
   // a reply as html: paragraphs, "- " bullets, "1. " numbered lines, **bold**; kw → up to 4 coloured keywords (taps = buttons unless ro, read-only)
   const KS = '', KM = '', KE = '', XS = '';
@@ -269,6 +281,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const ms = c.msgs.slice(from).filter(m => !m.hold);   // held = not its turn yet (reveal)
     el.innerHTML = aiSay + (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
       + (c.spH ? `<div class="cspace" aria-hidden="true" style="height:${c.spH}px"></div>` : '');
+    c.msgs.forEach(m => (m.cards || []).forEach(x => { if(!x.pt) return; const s = el.querySelector(`[data-cid="${x.cid}"] svg[data-ix]`); if(!s) return; const i = JSON.parse(s.dataset.ix).findIndex(q => q[0] === x.pt[0]); if(i > -1) chartAt(s, i); }));   // the touched point stays through a redraw
     ms.forEach(m => { if(FLOW.has(m)) graphFlow(el.querySelector(`[data-pk="${m.pk}"]`), FLOW.get(m)); });
     if(c.rv || c.msgs.some(x => x.hold)) el.setAttribute('data-revealing', ''); else el.removeAttribute('data-revealing');
     if(c.pin) pinKeep(); else if(stick && !c.spH) requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
@@ -395,7 +408,7 @@ Return ONLY JSON: {"reply": string}`, img);
       // owner, 1 Jan 2027: the cards must answer what was asked (a general progress question never gets one exercise's graph)
       if(ok && text && kindOf(id) === 'gym' && typeof CoachCharts !== 'undefined' && CoachCharts.fit) try{ specs = CoachCharts.fit(specs, { text, reply: c.msgs.slice(i0).filter(m => m.who === 'bot' && m.text).map(m => m.text).join('\n') }); }catch(e){ console.warn('coach cards', e); }
       if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
-      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html, ctx: chartCtx(x, g) }]); }); }
+      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html, ctx: chartCtx(x, g), spec: { ...x } }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1); pthink(id, false);
       place(c, i0);   // charts the reply marked with [[chart]] go between its paragraphs
       if(ok && done && done.options && done.options.length >= 2) c.msgs.push({ who: 'bot', opts: done.options, hold: true });   // Coaches 3.0 A9: tappable answers to the coach's question, last
@@ -447,7 +460,7 @@ Return ONLY JSON: {"reply": string}`, img);
   }
   // the check-in message: m.ci keeps its data ({ key, text, ask, chart }) so a chat's persist can save it and rebuild it after a restart (done = its answer)
   // every card needs its own cid for its buttons to work (Coaches 3.0 B1: check-in cards had none, so Ask / Dismiss did nothing)
-  function ciMsg(ci, done){ const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart) : null;
+  function ciMsg(ci, done){ const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart, { plain: true }) : null;
     const day = /^\d{4}-\d{2}-\d{2}$/.test(ci.day || '') ? ci.day : null;   // Coaches 3.0 B1: "Was that everything?" → Yes / No, nothing sent to the AI
     if(day) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, day }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
       { label: t('ciDayNo'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.markDay(day, false); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDayNoDone') }); } },
@@ -801,11 +814,12 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       if(e.target.closest('[data-cpadd]')){ pickPhoto(); return; }
       p.classList.remove('open'); p.setAttribute('aria-expanded', 'false'); });
     document.addEventListener('pointerdown', e => { const p = $('coachPrev'); if(p.classList.contains('open') && !e.target.closest('#coachPrev')) p.classList.remove('open'); }, true);   // a tap elsewhere gathers them back
+    chartTouch($('coachList'), (svg, q) => { const cd = cardOf(svg); if(cd) cd.pt = q; });   // the touched point goes with Ask About This and Open
     $('coachList').addEventListener('click', e => {
       const more = e.target.closest('[data-more]'); if(more && cur){ Phone.haptic(); const l = $('coachList'), h0 = l.scrollHeight, y0 = l.scrollTop; CH[cur].showAll = true; draw(); l.scrollTop = y0 + (l.scrollHeight - h0); return; }   // earlier messages come in above, what you were reading stays where it is
       const sc = e.target.closest('[data-cst]'); if(sc && cur){ Phone.haptic(); $('coachIn').value = sc.dataset.cst; send(); return; }
       // buttons inside a card: the app's own windows (the form demo, the exercise info), opened over the chat
-      const cx = e.target.closest('[data-cxdemo],[data-cxinfo],[data-cxprog],[data-cxmus],[data-cxgo]'); if(cx){ Phone.haptic(); const D = cx.dataset; try{ if(D.cxprog) openExProg(D.cxprog); else if(D.cxmus) openSbm(D.cxmus); else if(D.cxgo){ minimize(); location.hash = '#' + D.cxgo; } else if(cx.dataset.cxdemo && typeof openDemo === 'function') openDemo(cx.dataset.cxdemo); else if(cx.dataset.cxinfo && typeof openExInfo === 'function') openExInfo(cx.dataset.cxinfo); }catch(err){ console.warn('coach card', err); } return; }
+      const cx = e.target.closest('[data-cxdemo],[data-cxinfo],[data-cxprog],[data-cxmus],[data-cxgo],[data-cxper],[data-cxask]'); if(cx){ Phone.haptic(); const D = cx.dataset; try{ if(D.cxprog) openExProg(D.cxprog); else if(D.cxmus) openSbm(D.cxmus); else if(D.cxper != null || D.cxask != null) cardTap(cx); else if(D.cxgo) cardGo(D.cxgo, cardOf(cx)); else if(cx.dataset.cxdemo && typeof openDemo === 'function') openDemo(cx.dataset.cxdemo); else if(cx.dataset.cxinfo && typeof openExInfo === 'function') openExInfo(cx.dataset.cxinfo); }catch(err){ console.warn('coach card', err); } return; }
       const kw = e.target.closest('[data-kw]'); if(kw && cur){ Phone.haptic(); kwAsk(kw.dataset.kw, kw.textContent); return; }
       const rt = e.target.closest('[data-retry]'); if(rt && cur){ Phone.haptic(); retry(rt.dataset.retry); return; }
       if(e.target.closest('[data-aisetup]')){ Phone.haptic(); if(typeof aiSetup === 'function') aiSetup(); return; }

@@ -1141,6 +1141,19 @@ function gfRun(svg, at){
       if(b.t){ b.t.setAttribute('transform', `translate(0 ${(b.h - h).toFixed(2)})`); b.t.style.opacity = gf01(g * 1.6 - .3); } }); };
   const step = now => { if(!live) return; if(!svg.isConnected){ live = false; return; } const p = (now - at - GF_WAIT) / GF_MS; if(p >= 1){ live = false; end(); return; } draw(gf01(p)); requestAnimationFrame(step); };
   step(performance.now()); }
+// ---------- touching a graph (Athlete Tree step 6) ----------
+// A graph with points carries them in data-ix: [[x, y, value, when, day?], …] in its own units, inside a .gwix box with a .scrub mark and a .sbmtip.
+// chartTouch(box, pick): a tap shows the nearest point's value and day, a sideways drag runs along the points with the finger (the shared dragger; a
+// drag up or down still scrolls). The point stays shown. pick(svg, point) hears it, null when it is cleared. Layout is read once, when the finger goes down.
+function chartAt(svg, i){ const P = svg._ix || (svg._ix = JSON.parse(svg.dataset.ix)), q = P[i], g = svg.querySelector('.scrub'), box = svg.closest('.gwix'), tip = box && box.querySelector('.sbmtip'); if(!q || !g || !tip) return null;
+  const b = svg.viewBox.baseVal, l = g.querySelector('.sl'), c = g.querySelector('.sd'); if(svg._gfEnd) svg._gfEnd(); l.setAttribute('x1', q[0]); l.setAttribute('x2', q[0]); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); g.style.opacity = 1;
+  tip.innerHTML = `<b>${esc(q[2])}</b><span>${esc(q[3])}</span>`; tip.style.opacity = 1; const x = q[0] / b.width * 100;
+  box.style.setProperty('--ix', x.toFixed(2) + 'cqw'); svg._i = i; return q; }
+function chartTouch(box, pick){ let r = null;
+  const at = (svg, cx) => { const P = svg._ix || (svg._ix = JSON.parse(svg.dataset.ix)), x = (cx - r.left) / r.width * svg.viewBox.baseVal.width; let i = 0; P.forEach((q, k) => { if(Math.abs(q[0] - x) < Math.abs(P[i][0] - x)) i = k; });
+    if(svg._i === i) return; const q = chartAt(svg, i); if(q){ Phone.haptic(); if(pick) pick(svg, q); } };
+  dragger(box, { axis: 'x', slop: 5, item: e => e.target.closest('svg[data-ix]'), start: s => { r = s.it.getBoundingClientRect(); at(s.it, s.x); }, move: s => at(s.it, s.x) });
+  box.addEventListener('click', e => { const s = e.target.closest('svg[data-ix]'); if(s){ r = s.getBoundingClientRect(); at(s, e.clientX); } }); }
 function sheetPose(el){ const sh = el.querySelector(':scope>.sheet'); if(!sh) return null; const c = getComputedStyle(sh); return { sh, tf: c.transform, op: c.opacity, bo: getComputedStyle(el, '::before').opacity }; }
 function glide(el, p, to, ms, ease, done){
   el.classList.add('reopen');   // motion.css: the CSS slide steps aside while this one runs

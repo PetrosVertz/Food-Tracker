@@ -86,6 +86,7 @@ $('aiStyle').addEventListener('click', async e => {
     if(!(await ask(t('styPreview', { n: r.name, x: r.text }), t('styAdd')))) return;
     Persona.addStyle(r.name, r.text, 'import'); Phone.haptic(); drawAiStyle(); toast(t('styAdded', { n: r.name }), undefined, undefined, 'add'); }
 });
+chartTouch($('sWBox'));   // the Body Weight graph: touch a point
 $('aiMemOpen').addEventListener('click', () => { Phone.haptic(); [...document.querySelectorAll('.overlay.open')].forEach(o => close(o.id)); location.hash = '#knows'; setTimeout(() => { const m = $('apMem'); if(m) m.scrollIntoView({ block: 'start' }); }, 400); });   // item 21: the list moved to Database › Athlete Profile
 $('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied'), undefined, undefined, 'copy'); });
 $('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone'), undefined, undefined, 'rest'); });   // Coaches 2.0: the late-night question forgets the habit it learned

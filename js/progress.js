@@ -14,9 +14,12 @@
 const SBM_MIN_STEP = 0.01, SBM_PERIODS = [1, 3, 6, 12, 0];
 const SBM_PER_K = { 1: ['sbmPer1', 'sbmPerL1'], 3: ['sbmPer3', 'sbmPerL3'], 6: ['sbmPer6', 'sbmPerL6'], 12: ['sbmPer12', 'sbmPerL12'], 0: ['sbmPer0', 'sbmPerL0'] };   // chooser label, read-aloud name
 const SBM = { key: null, wpart: null, cur: null, part: null, view: 'f', list: [], ex: [], lines: {} };   // key / wpart: open in the muscle window; cur / part: picked on the page
-const sbmPeriod = () => { const v = settings && settings.sbmPeriod; return SBM_PERIODS.includes(v) ? v : 0; };
+let SBM_AS = null;   // another period for one reading (a chat card; nothing saved): sbmAs(period, f)
+const sbmPeriod = () => { if(SBM_AS !== null) return SBM_AS; const v = settings && settings.sbmPeriod; return SBM_PERIODS.includes(v) ? v : 0; };
 // the start of the current period: a rolling window (owner, 20 Dec 2026: "1 month is 30 days"), local midnight that many days ago; null = all time
 const SBM_DAYS = { 1: 30, 3: 90, 6: 180, 12: 365 };
+const sbmAs = (p, f) => { const was = SBM_AS; SBM_AS = p; try{ return f(); } finally { SBM_AS = was; } };
+const sbmNear = d => !(d > 0) ? 0 : +Object.entries(SBM_DAYS).sort((a, b) => Math.abs(a[1] - d) - Math.abs(b[1] - d))[0][0]; sbmNear.of = p => SBM_DAYS[p] || 0;   // days → the nearest period, and back
 function sbmFrom(now){ const m = sbmPeriod(); if(!m) return null; const d = now || new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - SBM_DAYS[m]); }
 
 // the rows: the app's muscle groups, with Arms and Core split into their own muscles (biceps, triceps, forearms, abs, obliques)
@@ -394,8 +397,8 @@ function sbmSetPeriod(v){ Phone.haptic(); settings.sbmPeriod = v; Store.save('se
 // (the average of that week's weigh-ins, weeks start Monday); longer = a point per month (that month's average).
 // A week or month with no weigh-ins simply has no point. The level follows the time span only, never the number of weigh-ins.
 const BW_DAILY_DAYS = 28, BW_WEEKLY_DAYS = 183;
-function weightPoints(){
-  const pts = Object.entries(weights).filter(([, w]) => +w > 0).map(([d, w]) => ({ d, w: +w })).sort((a, b) => a.d.localeCompare(b.d));
+function weightPoints(days){   // days: only the last that many (0 = all)
+  const fr = days > 0 ? addDays(todayKey(), -days) : '', pts = Object.entries(weights).filter(([d, w]) => +w > 0 && d >= fr).map(([d, w]) => ({ d, w: +w })).sort((a, b) => a.d.localeCompare(b.d));
   const span = pts.length ? (new Date(pts[pts.length - 1].d + 'T12:00:00') - new Date(pts[0].d + 'T12:00:00')) / 864e5 : 0;
   const level = span <= BW_DAILY_DAYS ? 'day' : span <= BW_WEEKLY_DAYS ? 'week' : 'month', loc = lang === 'el' ? 'el-GR' : 'en-GB';
   const dayLbl = d => new Date(d + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short' });
@@ -406,8 +409,8 @@ function weightPoints(){
   return { level, pts: Object.keys(g).sort().map(k => ({ k, w: g[k].reduce((a, b) => a + b, 0) / g[k].length,
     lbl: level === 'month' ? new Date(k + '-15T12:00:00').toLocaleDateString(loc, { month: 'short', year: '2-digit' }) : dayLbl(k) })) };
 }
-function weightChart(gid){   // gid: the fill's id, one per place it is drawn (Settings, a chat card)
-  const wp = weightPoints(), mode = wp.level, s = wp.pts.map(p => ({ ...p, w: bwOut(p.w) })), all = Object.entries(weights).filter(([, w]) => +w > 0).sort((a, b) => a[0].localeCompare(b[0])).map(([d, w]) => [d, bwOut(w)]);
+function weightChart(gid, days){   // gid: the fill's id, one per place it is drawn (Settings, a chat card); days: the period (0 = all)
+  const fr = days > 0 ? addDays(todayKey(), -days) : '', wp = weightPoints(days), mode = wp.level, s = wp.pts.map(p => ({ ...p, w: bwOut(p.w) })), all = Object.entries(weights).filter(([d, w]) => +w > 0 && d >= fr).sort((a, b) => a[0].localeCompare(b[0])).map(([d, w]) => [d, bwOut(w)]);
   const seg = s.length >= 2 ? `<small class="wtlvl">${t({ day: 'wtLvl_day', week: 'wtLvl_week', month: 'wtLvl_month' }[mode])}</small>` : '';
   const last = all.length ? +all[all.length - 1][1] : null, firstW = all.length ? +all[0][1] : null;
   const head = `<div class="wthead"><span><b>${last !== null ? fmt(last) + ' ' + bwU() : '–'}</b>${all.length > 1 ? `<small class="${last - firstW > 0 ? 'up' : last - firstW < 0 ? 'down' : ''}">${last - firstW > 0 ? '+' : ''}${fmt(Math.round((last - firstW) * 10) / 10)} ${bwU()} ${t('wtSince', { d: fmtDate(all[0][0] + 'T12:00:00') })}</small>` : ''}</span>${seg}</div>`;
@@ -424,7 +427,8 @@ function weightChart(gid){   // gid: the fill's id, one per place it is drawn (S
   const xi = [...new Set([0, Math.round((s.length - 1) / 2), s.length - 1])];
   const xl = xi.map(i => `<text x="${f(L + P[i][0])}" y="${H - 11}" text-anchor="${i === 0 ? 'start' : i === s.length - 1 ? 'end' : 'middle'}">${esc(s[i].lbl)}</text>`).join('');
   const dots = s.length <= 40 ? P.slice(0, -1).map(q => `<circle class="gf-pt" cx="${f(q[0])}" cy="${f(q[1])}" r="2.4" fill="currentColor"/>`).join('') : '', E = P[P.length - 1];
-  return head + `<svg class="wtchart gwin" data-gf style="color:var(--accent)" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('wtChart')}">${sbmFill(id)}${ticks}<g transform="translate(${L} ${T})"><g class="gf-s"><path class="gf-a" d="${pa.area}" fill="url(#${id})"/><g class="gf-r" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${avg}<path d="${pa.d}" stroke-width="7" stroke-opacity=".13"/><path class="gf-l" d="${pa.d}" stroke-width="2.5"/></g>${dots}<circle class="gf-tip gwd" cx="${f(E[0])}" cy="${f(E[1])}" r="4.6"/></g></g>${xl}</svg>`;
+  const ix = P.map((q, i) => [+f(L + q[0]), +f(T + q[1]), fmt(Math.round(s[i].w * 10) / 10) + ' ' + bwU(), s[i].lbl, mode === 'day' ? s[i].k : '']);   // the points, to touch (ui.js chartTouch)
+  return head + `<div class="sbmchartw gwix"><svg class="wtchart gwin" data-gf data-ix="${esc(JSON.stringify(ix))}" style="color:var(--accent)" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('wtChart')}">${sbmFill(id)}${ticks}<g transform="translate(${L} ${T})"><g class="gf-s"><path class="gf-a" d="${pa.area}" fill="url(#${id})"/><g class="gf-r" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${avg}<path d="${pa.d}" stroke-width="7" stroke-opacity=".13"/><path class="gf-l" d="${pa.d}" stroke-width="2.5"/></g>${dots}<circle class="gf-tip gwd" cx="${f(E[0])}" cy="${f(E[1])}" r="4.6"/></g></g>${xl}<g class="scrub" style="opacity:0"><line class="sl" y1="${T - 8}" y2="${H - B}"/><circle class="sd gwd" r="5"/></g></svg><div class="sbmtip" aria-hidden="true"></div></div>`;
 }
 
 // owner 17 Dec: the Body Weight chart draws itself in when Your Body opens or a weigh-in is saved (ui.js graphFlow, the motion every graph shares)

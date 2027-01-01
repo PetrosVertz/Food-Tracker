@@ -1283,6 +1283,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .sbmlc text.bestt{font-weight:800;fill:currentColor}
 .sbmlc .sl{stroke:var(--t-muted);stroke-width:1;stroke-opacity:.6}
 .sbmtip{position:absolute;top:0;left:0;opacity:0;pointer-events:none;background:var(--t-text);color:var(--t-bg);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .15s}
+.gwix{container-type:inline-size} .gwix .sl{stroke:var(--t-muted);stroke-width:1;stroke-opacity:.6} .gwix svg[data-ix]{cursor:pointer;touch-action:pan-y}
+.gwix .sbmtip{transform:translate(clamp(4px,calc(var(--ix,0px) - 50%),calc(100cqw - 100% - 4px)),-10px);max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis}
 .sbmtip b{font-weight:800;margin-right:6px} .sbmtip span{opacity:.75}
 .sbmw .sbmstats{margin:12px 0 18px}
 .sbmw .sbmstat{background:linear-gradient(160deg,color-mix(in srgb,var(--t-text) 5%,var(--t-card2)),var(--t-card2))}
