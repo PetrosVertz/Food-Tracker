@@ -2397,6 +2397,11 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
 .cmsg.bot .ctext ul{list-style:none;padding-left:0} .cmsg.bot .ctext ul>li{position:relative;padding-left:1.1em} .cmsg.bot .ctext ul>li::before{content:'';position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:99px;background:var(--t-accent)}
+/* graph cards (Athlete Tree step 6): Ask About This beside the title, the periods over the graph */
+.chartcard .cchead:has(>.ccask){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:var(--s3)}
+.ccask{flex:none;position:relative;min-height:32px;margin:-6px -4px -6px 0;padding:0 12px;border:0;border-radius:var(--r-pill);background:var(--t-sel);color:var(--t-accent-ink,var(--t-accent));font:inherit;font-size:12px;font-weight:var(--w-bold);cursor:pointer}
+.ccask::after{content:'';position:absolute;inset:-6px} .ccask:active{transform:scale(.96)}
+.chartcard .seg.ccper{margin:0} .chartcard .seg.ccper>button{min-height:36px;padding:6px 2px;font-size:var(--fs-label)}
 /* More coach charts (owner, 9 Dec 2026): a day calendar, a ready-by list, an injury timeline and a goal line */
 .ccv .tg{stroke:var(--kw-pos);stroke-width:1.5;stroke-dasharray:5 4}
 .cccal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 2px} .cccal>i{display:block;aspect-ratio:1;border-radius:6px}

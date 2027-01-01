@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// Athlete Tree, step 6 (docs/athlete-tree/PLAN.md): graphs you can touch in the coach chat. A tap and a sideways drag show a point's value and day (the app's own numbers),
+// the periods redraw the graph on the phone with no AI call, every graph opens its page (a day's food on the touched day), Ask About This sends the touched point.
+// Run: node tools/chart-touch-e2e.js
+const fs = require('fs'), path = require('path'), http = require('http'), pw = require('playwright'), U = require('./fixtures/daily-user.js');
+const root = path.join(__dirname, '..'); let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+  if(!f.startsWith(root) || !fs.existsSync(f)){ r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+(async () => { const port = srv.address().port, url = `http://localhost:${port}`, errs = [], b = await pw.chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }); let calls = 0;
+  await ctx.route(u => !u.href.startsWith(url), r => { if(/generativelanguage|anthropic/.test(r.request().url())) calls++; return r.abort(); }); const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message)); await U.open(page, url);
+  const ev = (f, a) => page.evaluate(f, a), wait = ms => page.waitForTimeout(ms), last = '#coachList .ccards:last-of-type .chartcard';
+  const show = async spec => { await ev(x => { const c = document.querySelector('#coachList'); if(!document.querySelector('#ovCoach').classList.contains('open')) Coach.open('gym'); const g = CoachCharts.render(x); Coach.post('gym', '', [{ cls: 'chartcard', title: g.title, body: g.html, spec: x, ctx: 'chart' }]); }, spec); await wait(2500);
+    const s = (await page.$$('#coachList svg[data-ix]')).pop(); await s.scrollIntoViewIfNeeded(); await wait(150); return s; };
+  const tip = s => s.evaluate(x => { const t = x.closest('.gwix').querySelector('.sbmtip'), r = t.getBoundingClientRect(), b = x.getBoundingClientRect(); return { on: +t.style.opacity === 1, v: t.querySelector('b') ? t.querySelector('b').textContent : '', d: t.querySelector('span') ? t.querySelector('span').textContent : '', in: r.left >= b.left - 1 && r.right <= b.right + 1 }; });
+  // a tap: the real value of that day
+  let s = await show({ kind: 'kcal' }), r = await s.boundingBox(); await page.mouse.click(r.x + 2, r.y + 70); await wait(80); let T = await tip(s);
+  const real = await ev(() => { const d = addDays(todayKey(), -6); return Math.round(dayTotals(d).kcal) + ' kcal of ' + targetFor(d).k; }); ok(T.on && T.v === real, `a tap shows the point: "${T.v}" on ${T.d} (the diary says ${real})`);
+  // a sideways drag runs along the points, a tip never leaves the graph
+  const seen = new Set(); let inside = true; await page.mouse.move(r.x + 20, r.y + 70); await page.mouse.down(); for(let i = 0; i <= 20; i++){ await page.mouse.move(r.x + 20 + (r.width - 30) * i / 20, r.y + 70); await wait(20); const q = await tip(s); seen.add(q.d); inside = inside && q.in; } await page.mouse.up(); await wait(80); T = await tip(s);
+  ok(seen.size >= 6 && inside && /Today/.test(T.d), `a drag goes through the points (${seen.size} of 7), stays inside the graph, the last one stays shown (${T.d})`);
+  // the touched day opens in the diary
+  await page.mouse.click(r.x + r.width * .36, r.y + 70); await wait(80); const day = await s.evaluate(x => JSON.parse(x.dataset.ix)[x._i][4]); await (await page.$$('#coachList [data-cxgo="today"]')).pop().click(); await wait(900);
+  const g = await ev(() => ({ h: location.hash, d: curDay, open: document.querySelector('#ovCoach').classList.contains('open') })); ok(g.h === '#today' && g.d === day && !g.open, `Open Food Log opens the touched day (${g.d})`); await ev(() => { curDay = todayKey(); renderToday(); });
+  // periods: redrawn from the app's records, no AI
+  s = await show({ kind: 'strength', exercise: 'Bench Press' }); const P = await ev(l => { const c = [...document.querySelectorAll('#coachList .chartcard')].pop(); return [...c.querySelectorAll('[data-cxper]')].map(x => [x.dataset.cxper, x.classList.contains('on')]); }); const n0 = await s.evaluate(x => JSON.parse(x.dataset.ix).length);
+  await (await page.$$('#coachList [data-cxper="30"]')).pop().click(); await wait(300); s = (await page.$$('#coachList svg[data-ix]')).pop(); const n1 = await s.evaluate(x => JSON.parse(x.dataset.ix).map(q => q[4])), from = await ev(() => addDays(todayKey(), -30));
+  ok(P.filter(x => x[1]).length === 1 && P.length === 3 && n1.length < n0 && n1.every(d => d >= from) && calls === 0, `1M shows only the last 30 days (${n0} points → ${n1.length}), ${calls} AI calls; longer periods than the records are not offered (${P.map(x => x[0]).join(', ')})`);
+  const kept = await ev(() => settings.sbmPeriod); await show({ kind: 'progress', days: 30 }); ok(await ev(k => settings.sbmPeriod === k, kept), 'the Progress page keeps its own period');
+  // every graph kind with points or a page: one way out, Ask About This, nothing broken in any period (English and Greek)
+  const A = await ev(() => { const bad = [], X = { exercise: 'Bench Press', exercise2: 'Barbell Row', muscle: 'biceps' }; ['en', 'el'].forEach(L => { lang = L; CoachCharts.kinds().forEach(k => [undefined, 7, 28, 30, 42, 90, 91, 180, 182, 365, 0].forEach(days => { const spec = { kind: k, ...X, ...(k === 'musclesets' ? { muscle: 'chest' } : {}), ...(days === undefined ? {} : { days }) }, g = CoachCharts.render(spec); if(!g) return;
+      if(/NaN|undefined|Infinity/.test(g.html)) bad.push(`${k} ${days}: NaN`); (g.html.match(/>([a-z]+[A-Z][A-Za-z0-9]*)</g) || []).forEach(m => { if(/^>(ch|coach|sbm)[A-Z]/.test(m)) bad.push(`${k}: key ${m}`); });
+      if(!/data-cx(go|info|prog|mus|demo)=/.test(g.html) && !['steps', 'exercises', 'attachment', 'form'].includes(k)) bad.push(`${k}: opens nothing`); })); }); lang = 'en'; return [...new Set(bad)]; }); ok(!A.length, `all kinds, all periods, both languages: numbers, words and a page to open (${A.join('; ') || 'fine'})`);
+  ok(await ev(() => ['kcal', 'strength'].every(k => { const g = CoachCharts.render({ kind: k, exercise: 'Bench Press' }, { plain: true }); return g && !/data-cxper|data-cxgo/.test(g.html) && /data-ix/.test(g.html); })), 'a check-in card keeps only the picture (still touchable)');
+  // Ask About This: the touched point is the message, and the tree opens the right branches for it
+  await ev(() => { window._got = []; Supervisor.ask = async (id, p, img, o) => { window._got.push(p); return { reply: 'That was a strong day.' }; }; }); s = await show({ kind: 'strength', exercise: 'Bench Press' }); r = await s.boundingBox(); await page.mouse.click(r.x + r.width * .3, r.y + 70); await wait(80); T = await tip(s);
+  await page.fill('#coachIn', 'my own words'); await (await page.$$('#coachList .ccask')).pop().click(); await wait(600); const M = await ev(() => ({ me: [...document.querySelectorAll('#coachList .cmsg.me')].map(x => x.textContent).pop() || '', draft: document.querySelector('#coachIn').value }));
+  ok(M.me.includes(T.v) && M.me.includes(T.d) && /Bench Press/.test(M.me) && M.draft === 'my own words', `Ask About This sends "${M.me.trim()}"; what was typed stays`);
+  const B = await ev(q => AthleteTree.packet(q, { coach: 'gym', chat: 'z' }).ids, M.me); ok(B.some(x => /^exercise:bench/i.test(x)), `and the coach has that exercise open (${B.slice(-4).join(', ')})`);
+  // the Body Weight graph in Settings › Your Body
+  await ev(() => { document.querySelectorAll('.overlay.open').forEach(o => close(o.id)); fillSettings(); open('ovSBody'); }); await wait(2600); s = await page.$('#sWBox svg[data-ix]'); await s.scrollIntoViewIfNeeded(); r = await s.boundingBox(); await page.mouse.click(r.x + 30, r.y + 60); await wait(80); T = await tip(s); ok(T.on && /kg/.test(T.v), `the Body Weight graph in Your Body too (${T.v}, ${T.d})`);
+  ok(!errs.length, 'no page errors ' + errs.join(' | ')); await b.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0); })();

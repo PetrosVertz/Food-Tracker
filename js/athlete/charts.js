@@ -40,27 +40,34 @@ const CoachCharts = (() => {
   const hdr = (big, unit, chips) => `<div class="cchd"><div class="ccbig"><b>${E(grp(big))}</b>${unit ? `<span>${E(unit)}</span>` : ''}</div>${chips ? `<div class="ccchips">${chips}</div>` : ''}</div>`;
   const legend = items => `<ul class="ccleg row">${items.map(([cls, n]) => `<li><i class="${cls}" aria-hidden="true"></i><span>${E(n)}</span></li>`).join('')}</ul>`;
   const R1 = v => Math.round(v * 10) / 10, dlt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + F(Math.abs(R1(v)));
+  // ---- graphs you can touch (Athlete Tree step 6): every drawn graph carries its points, [x, y, value, when, day?, the value in full words?] in the svg's own units (data-ix);
+  // chartTouch() in ui.js shows the one under the finger. Periods, Open Page and Ask About This: render() below; taps: js/coach.js
+  const ixA = P => ` data-ix="${E(JSON.stringify(P))}"`, ixL = (y1, y2) => `<g class="scrub" style="opacity:0"><line class="sl" y1="${y1}" y2="${y2}"/><circle class="sd gwd" r="5"/></g>`;
+  const ixBox = svg => `<div class="sbmchartw gwix">${svg}<div class="sbmtip" aria-hidden="true"></div></div>`, r1s = v => +v.toFixed(1);
+  const thin = (a, n, keep) => { const N = Math.max(1, Math.ceil(a.length / n)); return a.filter((x, i) => i % N === 0 || i === a.length - 1 || (keep && keep(x))); };
   // columns, one per day, in the graph window (css .gwin): the target is a dashed level across each bar's place (targets differ on gym and rest
   // days; equal ones join into one line); today's column is solid, the rest calmer
-  function cols(items, label, txt){
-    const n = items.length, VW = 320, H = 158, base = 126, top = 28, sd = 10, slot = (VW - 2 * sd) / n, bw = Math.min(22, slot * .5), max = Math.max(1, ...items.map(i => Math.max(i.v, i.target || 0)));
+  // more than 8 columns: thin ones, only the last number and three dates are written (touch one for the rest). unit: words after the touched value
+  function cols(items, label, txt, unit){
+    const many = items.length > 8, f1 = v => txt ? txt(v) : F(Math.round(v)), n = items.length, VW = 320, H = 158, base = 126, top = 28, sd = 10, slot = (VW - 2 * sd) / n, bw = Math.min(22, slot * (many ? .66 : .5)), at = many ? new Set([0, Math.round((n - 1) / 2), n - 1]) : null, max = Math.max(1, ...items.map(i => Math.max(i.v, i.target || 0)));
     const y = v => base - (base - top) * Math.min(v, max) / max, X = k => sd + slot * k, B = items.map((it, k) => ({ it, cx: X(k) + slot / 2, vy: Math.min(base - 2, y(it.v)) }));
-    return `<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}">`
+    const P = B.map(({ it, cx, vy }) => [r1s(cx), r1s(vy), f1(it.v) + (unit ? ' ' + unit : '') + (it.target ? ' ' + T_('chOfN', { n: f1(it.target) }) : ''), it.lbl, it.d || '']);
+    return ixBox(`<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"${ixA(P)}>`
       + B.map(({ it, cx, vy }) => `<rect class="bar gf-bar${it.today ? ' on' : ''}" x="${(cx - bw / 2).toFixed(1)}" y="${vy.toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - vy).toFixed(1)}" rx="${Math.min(6, bw / 2)}"/>`).join('')
       + items.map((it, k) => it.target ? `<line class="tgt" x1="${X(k).toFixed(1)}" x2="${X(k + 1).toFixed(1)}" y1="${y(it.target).toFixed(1)}" y2="${y(it.target).toFixed(1)}"/>` : '').join('')
-      + B.map(({ it, cx, vy }) => `<text class="vt gf-n${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${(vy - 7).toFixed(1)}" text-anchor="middle">${E(txt ? txt(it.v) : F(Math.round(it.v)))}</text><text class="xl${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle">${E(it.lbl)}</text>`).join('') + `</svg>`;
+      + B.map(({ it, cx, vy }, k) => `<text class="vt gf-n${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${(vy - 7).toFixed(1)}" text-anchor="${many && k === n - 1 ? 'end' : 'middle'}">${many && k < n - 1 ? '' : E(f1(it.v))}</text>${at && !at.has(k) ? '' : `<text class="xl${it.today ? ' on' : ''}" x="${(at ? (k === 0 ? sd : k === n - 1 ? VW - sd : cx) : cx).toFixed(1)}" y="${H - 12}" text-anchor="${at && k === 0 ? 'start' : at && k === n - 1 ? 'end' : 'middle'}">${E(it.lbl)}</text>`}`).join('') + ixL(14, base) + `</svg>`);
   }
   // a smooth line with its colour under it in the graph window; the last point is an open dot (no glow, owner 22 Dec), an optional best point a ring
-  function area(pts, label, o){
-    o = o || {}; if(pts.length < 2) return '';
+  function area(pts, label, o){   // o.f(v) = a touched point's value in words
+    o = o || {}; const fv = o.f || (v => F(R1(v))); if(pts.length < 2) return '';
     const VW = 320, H = o.h || 158, L = 16, R = o.r == null ? 56 : 16, T = o.noX ? 14 : 18, B = o.noX ? 14 : 30, vs = pts.map(p => p.v).concat(o.target != null ? [o.target] : []); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; }
     const x = i => L + (VW - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), P = pts.map((p, i) => [x(i), y(p.v)]), id = uq();
     let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`; for(let i = 1; i < P.length; i++){ const [x0, y0] = P[i - 1], [x1, y1] = P[i], m = (x1 - x0) / 2; d += ` C${(x0 + m).toFixed(1)},${y0.toFixed(1)} ${(x1 - m).toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
     const last = P[P.length - 1], ticks = R > 20 ? [hi, lo].map((v, i) => `<line class="gwl${i ? ' b' : ''}" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="xl" x="${VW - 10}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${E(F(Math.round(v * 10) / 10))}</text>`).join('') : '';
     const best = o.best != null && P[o.best] && o.best !== P.length - 1 ? `<circle class="ring gf-late" cx="${P[o.best][0].toFixed(1)}" cy="${P[o.best][1].toFixed(1)}" r="4"/>` : '';
     const xl = o.noX ? '' : [0, pts.length - 1].map(i => `<text class="xl" x="${x(i).toFixed(1)}" y="${H - 11}" text-anchor="${i ? 'end' : 'start'}">${E(pts[i].lbl)}</text>`).join('');
-    return `<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>${ticks}${o.target != null ? `<line class="tg" x1="${L}" x2="${VW - R}" y1="${y(o.target).toFixed(1)}" y2="${y(o.target).toFixed(1)}"/>` : ''}`
-      + `<g class="gf-s"><path class="gf-a" d="${d} L${last[0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#${id})"/><g class="gf-r"><path class="ln soft" d="${d}"/><path class="ln gf-l" d="${d}"/></g><circle class="gwd gf-tip" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.6"/></g>${best}${xl}</svg>`;
+    return ixBox(`<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"${ixA(pts.map((p, i) => [r1s(P[i][0]), r1s(P[i][1]), fv(p.v), p.lbl || '', p.d || '']))}><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>${ticks}${o.target != null ? `<line class="tg" x1="${L}" x2="${VW - R}" y1="${y(o.target).toFixed(1)}" y2="${y(o.target).toFixed(1)}"/>` : ''}`
+      + `<g class="gf-s"><path class="gf-a" d="${d} L${last[0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#${id})"/><g class="gf-r"><path class="ln soft" d="${d}"/><path class="ln gf-l" d="${d}"/></g><circle class="gwd gf-tip" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.6"/></g>${best}${xl}${ixL(T - 6, H - B)}</svg>`);
   }
   // two series on one time axis (dates); each line carries its own name at its end, so there is no legend to match up
   function line2(ser, names, label){
@@ -70,7 +77,9 @@ const CoachCharts = (() => {
     const paths = ser.map((s, k) => `<g class="gf-s"><g class="gf-r"><path class="ln gf-l ${CL[k]}" d="${s.map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}"/></g><circle class="gwd gf-tip ${CL[k]}" cx="${x(s[s.length - 1].d).toFixed(1)}" cy="${y(s[s.length - 1].v).toFixed(1)}" r="4.6"/></g>`
       + `<text class="nm ${CL[k]}" x="${VW - R + 10}" y="${(ends[k] - 1).toFixed(1)}">${E(String(names[k]).slice(0, 12))}</text><text class="xl" x="${VW - R + 10}" y="${(ends[k] + 12).toFixed(1)}">${E(F(s[s.length - 1].v))} kg</text>`).join('');
     const xl = [ds[0], ds[ds.length - 1]].map((d, i) => `<text class="xl" x="${x(d).toFixed(1)}" y="${H - 11}" text-anchor="${i ? 'end' : 'start'}">${E(short(d))}</text>`).join('');
-    return `<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}">${[hi - pad, (lo + hi) / 2, lo + pad].map((v, i) => `<line class="gwl${i === 2 ? ' b' : ''}" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`).join('')}${paths}${xl}</svg>`;
+    const near = (s, d) => { let v = null; s.forEach(p => { if(p.d <= d) v = p; }); return v; }, P = ds.map(d => { const a = ser.map(s => near(s, d)), one = a[0] && a[0].d === d ? a[0] : a[1];
+      return [r1s(x(d)), r1s(y(one.v)), a.map(p => p ? F(p.v) : '–').join(' · ') + ' kg', short(d), d, a.map((p, k) => p ? `${names[k]} ${F(p.v)} kg` : '').filter(Boolean).join(', ')]; });
+    return ixBox(`<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"${ixA(P)}>${[hi - pad, (lo + hi) / 2, lo + pad].map((v, i) => `<line class="gwl${i === 2 ? ' b' : ''}" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`).join('')}${paths}${xl}${ixL(T - 6, H - B)}</svg>`);
   }
   // a progress row: name, value / of, a thin track; tone = the fill colour class (p / c / f / acc / pos)
   const prow = (lbl, v, of, unit, tone, note) => { const pc = of > 0 ? Math.max(0, Math.min(100, Math.round(v / of * 100))) : 0;
@@ -135,8 +144,8 @@ const CoachCharts = (() => {
   // the main lifts that have a rank (this season's, else last season's while it waits for the first set of the new one)
   function rankRows(all){ if(typeof tierFor !== 'function') return []; return topLifts(all ? undefined : 14).map(id => { let tf = null; try{ tf = tierFor(id, undefined, true); }catch(e){} return tf && (tf.label || (tf.rerank && tf.lastLabel)) ? { id, n: typeof exName === 'function' ? exName(id) : id, tf } : null; }).filter(Boolean).slice(0, all ? undefined : 6); }
   // the last n nights with hours, oldest first: [{ d, h }] (the one source RECOVERY+ reads; two pieces of one night are added up)
-  function nights(n){ let R = []; try{ R = typeof athleteSleepRecords === 'function' ? athleteSleepRecords() || [] : []; }catch(e){} const by = {}; R.forEach(r => { if(!r || (r.kind && r.kind !== 'asleep')) return; const d = r.day || dk(new Date(r.end)); by[d] = (by[d] || 0) + (r.end - r.start) / 36e5; });
-    return Object.keys(by).filter(d => d > back(21) && by[d] >= 2 && by[d] <= 16).sort().slice(-n).map(d => ({ d, h: R1(by[d]) })); }
+  function nights(n, all){ let R = []; try{ R = typeof athleteSleepRecords === 'function' ? athleteSleepRecords() || [] : []; }catch(e){} const by = {}; R.forEach(r => { if(!r || (r.kind && r.kind !== 'asleep')) return; const d = r.day || dk(new Date(r.end)); by[d] = (by[d] || 0) + (r.end - r.start) / 36e5; });
+    return Object.keys(by).filter(d => d > back(all ? n : 21) && by[d] >= 2 && by[d] <= 16).sort().slice(-n).map(d => ({ d, h: R1(by[d]) })); }
   // the last break of 12+ days between two workouts (in the last 4 months), and each lift's estimated max before it and since → { gap, n, back, rows } | null
   function backFrom(all){ if(typeof exHistory !== 'function' || typeof sessions === 'undefined') return null; const ds = [...new Set(sessions.map(s => s && s.date).filter(Boolean))].sort(); let i = ds.length - 1;
     const gap = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); while(i > 0 && gap(ds[i - 1], ds[i]) < 12) i--; if(i < 1 || ds[i] < back(120)) return null;
@@ -144,13 +153,21 @@ const CoachCharts = (() => {
     const rows = [...new Set(sessions.filter(s => s && s.date >= from).flatMap(s => (s.exercises || []).filter(lifted).map(e => e.exId)))].map(id => { const H = exHistory(id).filter(h => +h.e1 > 0), A = H.filter(h => day(h) < from && day(h) >= old), B = H.filter(h => day(h) >= from); if(!A.length || !B.length) return null;
       const was = R1(Math.max(...A.map(h => +h.e1))), now = R1(Math.max(...B.map(h => +h.e1))); return { id, n: typeof exName === 'function' ? exName(id) : id, was, now, p: Math.round(now / was * 100), c: A.length }; }).filter(Boolean).sort((a, b) => b.c - a.c).slice(0, all ? undefined : 6);
     return rows.length ? { gap: gap(ds[i - 1], ds[i]), n: ds.length - i, back: from, rows } : null; }
+  // a period in days (0 / nothing = all of it): the points in it, or all when fewer than 2 are
+  const within = (pts, a) => { const d = a && a.days != null ? +a.days : pts.length > 30 ? 180 : 0; if(!d) return pts; const fr = back(d), l = pts.filter(p => p.d >= fr); return l.length < 2 ? pts : l; };
+  const weeksOf = a => Math.max(6, Math.min(26, Math.round((+(a && a.days) || 42) / 7)));
+  // the same numbers for another period than the Progress page's own (nothing is saved)
+  const inPer = (a, f) => a && a.days != null && typeof sbmAs === 'function' ? sbmAs(sbmNear(+a.days), f) : f();
+  // days → one column a week (their average), oldest first
+  function byWeek(items){ const g = []; items.forEach(x => { const k = Math.floor((new Date(back(0) + 'T12:00:00') - new Date(x.d + 'T12:00:00')) / 864e5 / 7 + .01), l = g[g.length - 1]; if(l && l.k === k) l.xs.push(x); else g.push({ k, xs: [x] }); });
+    const m = (xs, f) => { const l = xs.map(x => x[f]).filter(v => v != null); return l.length ? l.reduce((s, v) => s + v, 0) / l.length : null; }; return g.map(w => ({ lbl: w.k ? T_('chWkOf', { d: short(back(w.k * 7 + 6)) }) : T_('chNowWk'), v: m(w.xs, 'v'), target: m(w.xs, 'target') })); }
   const exOf = q => { try{ if(typeof exByName === 'function'){ const x = exByName(q); if(x) return x; } }catch(e){} return null; };
 
   // a common weekly range of hard sets per muscle group for growth, by training level (AthleteState.setBand: beginners grow on less); shown as a
   // faint band, never as a rule
   const setBandNow = () => { try{ return AthleteState.setBand(AthleteProfile.experienceLevel().level); }catch(e){ return [10, 20]; } };
   const K = {
-    weight(){ if(typeof weightChart !== 'function' || typeof weights === 'undefined' || Object.keys(weights).filter(d => +weights[d] > 0).length < 2) return null; return { title: T_('chWeight'), html: weightChart(uq()) }; },
+    weight(a){ if(typeof weightChart !== 'function' || typeof weights === 'undefined' || Object.keys(weights).filter(d => +weights[d] > 0).length < 2) return null; return { title: T_('chWeight'), html: weightChart(uq(), +(a && a.days) || 0) }; },
     kcal(a){ return dayBars(a, 'kcal', 'k', T_('chKcal'), ' kcal'); },
     protein(a){ return dayBars(a, 'p', 'p', T_('chProtein'), ' g'); },
 macros(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') return null; const d = todayKey(), x = dayTotals(d), tg = typeof targetFor === 'function' ? targetFor(d) : null;
@@ -162,25 +179,26 @@ strength(a){
       if(!(a && a.exercise) && typeof sessions !== 'undefined' && typeof exById === 'function'){ const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if(lifted(e)) n[e.exId] = (n[e.exId] || 0) + 1; }));
         const top = Object.entries(n).sort((p, q2) => q2[1] - p[1])[0]; if(!top || top[1] < 2) return null; const xx = exById(top[0]); a = { ...(a || {}), exercise: (xx && xx.en) || top[0] }; }
       if(a && a.exercise && typeof exHistory === 'function' && typeof e1rm === 'function'){ const x = exOf(a.exercise); if(!x) return null;
-        const pts = exHistory(x.id).slice().sort((p, q2) => String(p.start).localeCompare(String(q2.start))).map(h => ({ lbl: short(String(h.start).slice(0, 10)), v: Math.max(0, ...h.sets.filter(s => typeof isMainSet !== 'function' || isMainSet(s)).map(s => e1rm(+s.w, +s.r, x.id))) })).filter(p => p.v > 0).slice(-30).map(p => ({ ...p, v: R1(p.v) }));
+        const all = exHistory(x.id).slice().sort((p, q2) => String(p.start).localeCompare(String(q2.start))).map(h => ({ d: String(h.start).slice(0, 10), lbl: short(String(h.start).slice(0, 10)), v: Math.max(0, ...h.sets.filter(s => typeof isMainSet !== 'function' || isMainSet(s)).map(s => e1rm(+s.w, +s.r, x.id))) })).filter(p => p.v > 0).map(p => ({ ...p, v: R1(p.v) })), pts = within(all, a);
         if(pts.length < 2) return null; const n = typeof exName === 'function' ? exName(x.id) : x.en, last = pts[pts.length - 1].v, ch = last - pts[0].v, bi = pts.reduce((b, p, i) => p.v > pts[b].v ? i : b, 0);
         return { title: T_('chStrength', { n }), html: hdr(F(last), T_('chKgMax'), (ch ? chip(T_('chSince', { n: dlt(ch) + ' kg', d: pts[0].lbl }), ch > 0 ? 'pos' : 'warn', ch > 0 ? 1 : -1) : '') + (bi === pts.length - 1 && ch > 0 ? chip(T_('chNewBest'), 'acc') : ''))
-          + area(pts, T_('chStrength', { n }), { best: bi }) + btnsP(x.id) }; }
+          + area(thin(pts, 60, p => p === pts[bi]), T_('chStrength', { n }), { best: thin(pts, 60, p => p === pts[bi]).indexOf(pts[bi]), f: v => F(v) + ' kg' }) + btnsP(x.id) }; }
       return null; },
     // progress: the whole body. Overall change, the line, then each muscle (best first, each opens its window)
-    progress(){ const o = over(); if(!o) return null; const up = o.rows.filter(r => r.pct >= 1).length, top = o.rows.slice().sort((a, b) => b.sets - a.sets).slice(0, 7).sort((a, b) => b.pct - a.pct), N = Math.max(1, Math.ceil(o.pts.length / 40));
-      const pts = o.pts.filter((p, i) => i % N === 0 || i === o.pts.length - 1).map(p => ({ lbl: lblAt(p.t), v: R1((p.v - 1) * 100) }));
+    progress(a){ const o = inPer(a, over); if(!o) return null; const up = o.rows.filter(r => r.pct >= 1).length, top = o.rows.slice().sort((a, b) => b.sets - a.sets).slice(0, 7).sort((a, b) => b.pct - a.pct), N = Math.max(1, Math.ceil(o.pts.length / 40));
+      const pts = o.pts.filter((p, i) => i % N === 0 || i === o.pts.length - 1).map(p => ({ d: dk(new Date(p.t)), lbl: lblAt(p.t), v: R1((p.v - 1) * 100) }));
       return { title: T_('chProgress'), html: hdr(pct(o.pct), T_('chProgressU'), chip(since(o.from), 'mute') + chip(T_('chUpOf', { a: up, b: o.rows.length }), up ? 'pos' : 'mute') + (o.recent != null ? chip(T_('chLast4', { n: pct(o.recent) }), dir(o.recent) > 0 ? 'pos' : dir(o.recent) < 0 ? 'warn' : 'mute', dir(o.recent)) : ''))
-        + area(pts, T_('chProgress'), {}) + musRows(top) + `<div class="ccacts ccx"><button type="button" class="ccbtn pill pri" data-cxgo="gym-prog">${E(T_('coachOpenProg'))}</button></div>` }; },
+        + area(pts, T_('chProgress'), { f: pct }) + musRows(top) + `<div class="ccacts ccx"><button type="button" class="ccbtn pill pri" data-cxgo="gym-prog">${E(T_('coachOpenProg'))}</button></div>` }; },
     // muscleprogress: one muscle's strength and the exercises behind it ({muscle}); several muscles ("legs", "arms") = one row each
-    muscleprogress(a){ const ks = musKeys(a && a.muscle); if(!ks.length || typeof sbmStat !== 'function') return null;
+    muscleprogress(a){ return inPer(a, () => K.musprog(a)); },
+    musprog(a){ const ks = musKeys(a && a.muscle); if(!ks.length || typeof sbmStat !== 'function') return null;
       const L = ks.map(k => { const m = sbmMuscles().find(x => x.key === k), st = m && sbmStat(m); return st ? { m, st, key: k, name: st.name, pct: st.pct } : null; }).filter(Boolean), ok = L.filter(x => x.pct !== undefined);
       if(ok.length > 1) return { title: T_('chMusProgN'), html: musRows(ok.sort((x, y) => y.pct - x.pct)) };
       const one = ok[0] || L[0]; if(!one) return null; const ex = sbmBreak(one.m).slice(0, 4); if(!ex.length) return null;
       const list = links(ex.map(x => ({ lbl: typeof exName === 'function' ? exName(x.id) : x.id, sub: (typeof sbmSetTxt === 'function' ? T_('chBestN', { n: sbmSetTxt(x.best) }) : '') + ' · ' + T_('sbmSetsN', { n: x.sets }), html: x.pct === undefined ? '' : pchip(x.pct), attr: `data-cxprog="${E(x.id)}"` })));
       if(one.pct === undefined) return { title: T_('chMusProg', { m: one.name }), html: list };
-      const re = one.st.pts.filter(p => !p.now), N = Math.max(1, Math.ceil(re.length / 40)), pts = re.filter((p, i) => i % N === 0 || i === re.length - 1).map(p => ({ lbl: lblAt(p.t), v: R1((p.v / re[0].v - 1) * 100) }));
-      return { title: T_('chMusProg', { m: one.name }), html: hdr(pct(one.pct), T_('chProgressU1'), chip(since(one.st.from), 'mute')) + area(pts, T_('chMusProg', { m: one.name }), {}) + list
+      const re = one.st.pts.filter(p => !p.now), N = Math.max(1, Math.ceil(re.length / 40)), pts = re.filter((p, i) => i % N === 0 || i === re.length - 1).map(p => ({ d: dk(new Date(p.t)), lbl: lblAt(p.t), v: R1((p.v / re[0].v - 1) * 100) }));
+      return { title: T_('chMusProg', { m: one.name }), html: hdr(pct(one.pct), T_('chProgressU1'), chip(since(one.st.from), 'mute')) + area(pts, T_('chMusProg', { m: one.name }), { f: pct }) + list
         + `<div class="ccacts ccx"><button type="button" class="ccbtn pill pri" data-cxmus="${E(one.key)}">${E(T_('coachExProg'))}</button></div>` }; },
 sets(){ let hs = null; try{ hs = AthleteState.get('training').hardSets7; }catch(e){} if(!hs || !hs.byGroup) return null; const SET_BAND = setBandNow();
       const items = Object.entries(hs.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v }));
@@ -256,7 +274,7 @@ foodpie(a){ const ds = foodDays(a); if(!ds.length) return null; const by = {};
     // compare: two lifts' estimated 1RM over time on one chart (exercise + exercise2), each with its change since its first session
 compare(a){ if(!(a && a.exercise && a.exercise2) || typeof exHistory !== 'function') return null; const xs = [exOf(a.exercise), exOf(a.exercise2)];
       if(!xs[0] || !xs[1] || xs[0].id === xs[1].id) return null;
-      const ser = xs.map(x => exHistory(x.id).map(h => ({ d: String(h.start || h.date).slice(0, 10), v: Math.round((+h.e1 || 0) * 10) / 10 })).filter(p => p.v > 0).slice(-20));
+      const ser = xs.map(x => exHistory(x.id).map(h => ({ d: String(h.start || h.date).slice(0, 10), v: Math.round((+h.e1 || 0) * 10) / 10 })).filter(p => p.v > 0)).map(s => within(s, a));
       if(ser.some(s => s.length < 2)) return null; const nmx = x => typeof exName === 'function' ? exName(x.id) : x.en;
       return { title: T_('chCompare'), html: line2(ser, xs.map(nmx), T_('chCompare')) + `<div class="cctiles">${ser.map((s, k) => { const ch = R1(s[s.length - 1].v - s[0].v);
         return `<div class="s${k}"><small>${E(nmx(xs[k]))}</small><b>${E(F(s[s.length - 1].v) + ' kg')}</b>${ch ? chip(dlt(ch) + ' kg', ch > 0 ? 'pos' : 'warn', ch > 0 ? 1 : -1) : ''}</div>`; }).join('')}</div>` }; },
@@ -283,8 +301,8 @@ goals(){ const rows = [];
       return { title: T_('chGoals'), html: `<div class="ccrings">${rows.map(r => ring(Math.max(0, Math.round(r.v / r.of * 100)), r.tone, r.lbl, F(Math.round(r.v)) + ' / ' + F(Math.round(r.of)) + r.u)).join('')}</div>` }; },
     // history: an exercise's last sessions as a small table (date, best set, estimated 1RM)
 history(a){ const x = a && a.exercise ? exOf(a.exercise) : null; if(!x || typeof exHistory !== 'function') return null;
-      const hs = exHistory(x.id).slice(-5).reverse(); if(!hs.length) return null; const n = typeof exName === 'function' ? exName(x.id) : x.en, pts = hs.slice().reverse().map(h => ({ lbl: '', v: R1(+h.e1 || 0) })).filter(p => p.v > 0);
-      return { title: T_('chHistory', { n }), html: (hs[0].e1 ? hdr(F(R1(+hs[0].e1)), T_('chKgMax'), '') : '') + (pts.length > 1 ? area(pts, T_('chHistory', { n }), { h: 64, r: 10, noX: true }) : '') + `<table class="cctab"><thead><tr><th scope="col">${E(T_('chDate'))}</th><th scope="col">${E(T_('chBest'))}</th><th scope="col">${E(T_('chE1'))}</th></tr></thead><tbody>`
+      const hs = exHistory(x.id).slice(-5).reverse(); if(!hs.length) return null; const n = typeof exName === 'function' ? exName(x.id) : x.en, pts = hs.slice().reverse().map(h => ({ d: String(h.start || h.date).slice(0, 10), lbl: short(String(h.start || h.date).slice(0, 10)), v: R1(+h.e1 || 0) })).filter(p => p.v > 0);
+      return { title: T_('chHistory', { n }), html: (hs[0].e1 ? hdr(F(R1(+hs[0].e1)), T_('chKgMax'), '') : '') + (pts.length > 1 ? area(pts, T_('chHistory', { n }), { h: 64, r: 10, noX: true, f: v => F(v) + ' kg' }) : '') + `<table class="cctab"><thead><tr><th scope="col">${E(T_('chDate'))}</th><th scope="col">${E(T_('chBest'))}</th><th scope="col">${E(T_('chE1'))}</th></tr></thead><tbody>`
         + hs.map((h, i) => `<tr${i ? '' : ' class="on"'}><td>${E(short(String(h.start || h.date).slice(0, 10)))}</td><td>${E(F(+h.top.w) + ' kg × ' + F(+h.top.r))}</td><td>${E(F(Math.round((+h.e1 || 0) * 10) / 10) + ' kg')}</td></tr>`).join('') + `</tbody></table>` + btnsP(x.id) }; },
     // exercises: up to three exercises side by side (picture, main muscle, Watch Form) — to compare options
     exercises(a){ const xs = [...new Map(String(a && a.list || '').split(/[|;]/).map(s => exPick({ exercise: s.trim() })).filter(Boolean).map(x => [x.id, x])).values()].slice(0, 3);
@@ -304,7 +322,7 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
       const bw = typeof targets !== 'undefined' && targets && +targets.bw > 30 ? +targets.bw : 0, per = bw ? Math.round(bw * .4) : 30;
       const items = SL.map(([a2, b2, k]) => ({ lbl: T_(k), v: l.filter(e => hr(e) >= a2 && hr(e) < b2).reduce((s, e) => s + (+e.p || 0), 0), target: per })).filter(x => x.v > 0);
       if(!items.length) return null; const hit = items.filter(x => x.v >= per * .9).length;
-      return { title: T_('chProtMeals'), html: hdr(String(hit), T_('chMealsHit', { n: items.length, g: per }), chip(T_('chPerMeal', { g: per }), 'mute')) + cols(items, T_('chProtMeals')) + legend([['t-acc', T_('chEaten')], ['t-tgt', T_('chPerMealT')]]) }; },
+      return { title: T_('chProtMeals'), html: hdr(String(hit), T_('chMealsHit', { n: items.length, g: per }), chip(T_('chPerMeal', { g: per }), 'mute')) + cols(items, T_('chProtMeals'), null, 'g') + legend([['t-acc', T_('chEaten')], ['t-tgt', T_('chPerMealT')]]) }; },
     // food: the last 28 days as a calendar: protein target reached, logged but short, nothing logged
     consistency(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null; const ds = []; for(let i = 27; i >= 0; i--) ds.push(back(i));
       const st = d => { const l = dayLog[d] || []; if(!l.length) return 'none'; let tg = null; try{ tg = targetFor(d); }catch(e){} const p = l.reduce((s, e) => s + (+e.p || 0), 0); return tg && tg.p && p >= tg.p * .9 ? 'hit' : 'low'; };
@@ -339,39 +357,39 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
       if(!out.length) return null; out.sort((a, b) => b.d.localeCompare(a.d)); const m30 = out.filter(x => x.d >= back(30)).length;
       return { title: T_('chPrs'), html: hdr(String(m30), T_('chPrsU'), '') + links(out.slice(0, 6).map((x, i) => ({ lbl: x.ex, sub: short(x.d), attr: `data-cxprog="${E(x.id)}"`, html: (i ? '' : chip(T_('chLatest'), 'acc') + ' ') + E(F(x.w) + ' kg × ' + x.r) }))) }; },
     // strength: main sets per week, the last 8 weeks
-    volume(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const main = st => st.done && (typeof isMainSet !== 'function' || isMainSet(st)), wk = [];
-      for(let k = 5; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ lbl: k ? short(fr) : T_('chNowWk'), v: sessions.filter(s => s && s.date >= fr && s.date <= to).reduce((a, s) => a + (s.exercises || []).reduce((b, x) => b + (x.sets || []).filter(main).length, 0), 0), today: !k }); }
-      if(wk.filter(x => x.v > 0).length < 2) return null; const pw = wk.slice(0, 5).filter(x => x.v > 0), avg = pw.length >= 2 ? pw.reduce((s, x) => s + x.v, 0) / pw.length : 0, ch = avg ? Math.round((wk[5].v - avg) / avg * 100) : 0;
-      return { title: T_('chVolume'), html: hdr(String(wk[5].v), T_('chSetsWk'), avg ? chip(T_('chVsAvg', { n: (ch > 0 ? '+' : '') + ch + '%' }), ch >= 0 ? 'pos' : 'mute', ch ? (ch > 0 ? 1 : -1) : 0) : '') + cols(wk, T_('chVolume')) }; },
+    volume(a){ const NW = weeksOf(a); if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const main = st => st.done && (typeof isMainSet !== 'function' || isMainSet(st)), wk = [];
+      for(let k = NW - 1; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ d: fr, lbl: k ? short(fr) : T_('chNowWk'), v: sessions.filter(s => s && s.date >= fr && s.date <= to).reduce((a, s) => a + (s.exercises || []).reduce((b, x) => b + (x.sets || []).filter(main).length, 0), 0), today: !k }); }
+      if(wk.filter(x => x.v > 0).length < 2) return null; const L = wk[NW - 1], pw = wk.slice(0, -1).filter(x => x.v > 0), avg = pw.length >= 2 ? pw.reduce((s, x) => s + x.v, 0) / pw.length : 0, ch = avg ? Math.round((L.v - avg) / avg * 100) : 0;
+      return { title: T_('chVolume'), html: hdr(String(L.v), T_('chSetsWk'), avg ? chip(T_('chVsAvg', { n: (ch > 0 ? '+' : '') + ch + '%' }), ch >= 0 ? 'pos' : 'mute', ch ? (ch > 0 ? 1 : -1) : 0) : '') + cols(wk, T_('chVolume'), null, T_('chSetsU')) }; },
     // Learning 1.0 batch 2: one muscle group's working sets per workout over the last 8 weeks (the soreness check-in's graph); the latest
     // workout is highlighted, the usual (middle) number shown. {muscle: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves}
     musclesets(a){ const C = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null, g = String(a && a.muscle || '').toLowerCase().trim();
       if(!C || !C.groupSetsOf || !C.GROUPS10.includes(g) || typeof sessions === 'undefined' || !Array.isArray(sessions) || typeof exById !== 'function') return null;
-      const from = back(56), exf = id => { try{ return exById(id); }catch(e){ return null; } };
+      const from = back(+(a && a.days) > 56 ? Math.min(365, +a.days) : 56), exf = id => { try{ return exById(id); }catch(e){ return null; } };
       const pts = sessions.filter(s => s && s.date >= from).sort((x, y) => String(x.start || x.date).localeCompare(String(y.start || y.date))).map(s => ({ d: s.date, v: C.groupSetsOf(s, exf, typeof attShift === 'function' ? attShift : null)[g] || 0 })).filter(p => p.v > 0);
-      if(pts.length < 2) return null; const items = pts.slice(-12).map((p, i, l) => ({ lbl: short(p.d), v: p.v, today: i === l.length - 1 }));
+      if(pts.length < 2) return null; const items = pts.slice(a && +a.days > 56 ? -60 : -12).map((p, i, l) => ({ d: p.d, lbl: short(p.d), v: p.v, today: i === l.length - 1 }));
       const prev = items.slice(0, -1).map(x => x.v).sort((x, y) => x - y), u = prev.length % 2 ? prev[(prev.length - 1) / 2] : (prev[prev.length / 2 - 1] + prev[prev.length / 2]) / 2, nm = typeof ML === 'function' ? ML(g) : g;
-      return { title: T_('chMuscleSets', { g: nm }), html: hdr(String(items[items.length - 1].v), T_('chSetsU'), chip(T_('chUsualN', { n: F(Math.round(u * 10) / 10) }), 'mute')) + cols(items, T_('chMuscleSets', { g: nm })) + `<p class="cchalf">${E(T_('chHalf'))}</p>` }; },
+      return { title: T_('chMuscleSets', { g: nm }), html: hdr(String(items[items.length - 1].v), T_('chSetsU'), chip(T_('chUsualN', { n: F(Math.round(u * 10) / 10) }), 'mute')) + cols(items, T_('chMuscleSets', { g: nm }), v => F(R1(v)), T_('chSetsU')) + `<p class="cchalf">${E(T_('chHalf'))}</p>` }; },
     // strength: each main lift's estimated max now against 4 weeks ago (most trained first)
     lifts(){ const rows = liftRows(); if(!rows.length) return null; const up = rows.filter(r => r.ch > 0).length;
       return { title: T_('chLifts'), html: hdr(String(up), T_('chLiftsU', { n: rows.length }), '') + links(rows.map(r => ({ lbl: r.n, attr: `data-cxprog="${E(r.id)}"`, html: E(F(r.v) + ' kg') + ' ' + (r.ch ? chip(dlt(r.ch) + ' kg', r.ch > 0 ? 'pos' : 'warn', r.ch > 0 ? 1 : -1) : `<small class="ccsame">${E(T_('chSame'))}</small>`) }))) }; },
     // progress: body weight against the goal weight from the Athlete Profile (last 90 days)
-    weightgoal(){ const p = typeof profile !== 'undefined' ? profile : null, gw = p && p.goalWeight && +p.goalWeight.kg > 0 ? +p.goalWeight.kg : null; if(!gw || typeof weights === 'undefined') return null;
-      const kg = v => +(v && typeof v === 'object' ? v.kg : v), from = back(90), ds = Object.keys(weights).filter(d => d >= from && kg(weights[d]) > 30).sort(); if(ds.length < 2) return null;
-      const pts = ds.map(d => ({ lbl: short(d), v: R1(kg(weights[d])) })), now = pts[pts.length - 1].v, start = pts[0].v, left = R1(gw - now);
+    weightgoal(a){ const p = typeof profile !== 'undefined' ? profile : null, gw = p && p.goalWeight && +p.goalWeight.kg > 0 ? +p.goalWeight.kg : null; if(!gw || typeof weights === 'undefined') return null;
+      const kg = v => +(v && typeof v === 'object' ? v.kg : v), from = a && a.days != null ? (+a.days ? back(Math.min(3650, +a.days)) : '') : back(90), ds = Object.keys(weights).filter(d => d >= from && kg(weights[d]) > 30).sort(); if(ds.length < 2) return null;
+      const pts = thin(ds.map(d => ({ d, lbl: short(d), v: R1(kg(weights[d])) })), 60), now = pts[pts.length - 1].v, start = pts[0].v, left = R1(gw - now);
       return { title: T_('chWGoal'), html: hdr(F(now), 'kg', chip(Math.abs(left) < .3 ? T_('chGoalMet') : T_('chToGo', { n: F(Math.abs(left)) + ' kg' }), Math.abs(left) < .3 ? 'pos' : 'acc') + chip(T_('chGoalN', { n: F(gw) + ' kg' }), 'mute'))
-        + area(pts, T_('chWGoal'), { target: gw }) + legend([['t-acc', T_('chWeightL')], ['t-pos', T_('chGoalL')]]) }; },
+        + area(pts, T_('chWGoal'), { target: gw, f: v => F(v) + ' kg' }) + legend([['t-acc', T_('chWeightL')], ['t-pos', T_('chGoalL')]]) }; },
     // progress: workouts each week against the week plan, the last 8 weeks
-    workouts(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const pl = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0, wk = [];
-      for(let k = 5; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ lbl: k ? short(fr) : T_('chNowWk'), v: new Set(sessions.filter(s => s && s.date >= fr && s.date <= to).map(s => s.date)).size, target: pl || null, today: !k }); }
-      if(wk.filter(x => x.v > 0).length < 2) return null; const met = pl ? wk.slice(0, 5).filter(x => x.v >= pl).length : null;
-      return { title: T_('chWorkoutsWk'), html: hdr(String(wk[5].v), pl ? T_('chOfPlan', { n: pl }) : T_('chThisWk1'), met != null ? chip(T_('chWeeksMet', { n: met, m: 5 }), met >= 4 ? 'pos' : 'mute') : '') + cols(wk, T_('chWorkoutsWk')) + (pl ? legend([['t-acc', T_('chDone')], ['t-tgt', T_('chPlanned')]]) : '') }; },
+    workouts(a){ const NW = weeksOf(a); if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const pl = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0, wk = [];
+      for(let k = NW - 1; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ d: fr, lbl: k ? short(fr) : T_('chNowWk'), v: new Set(sessions.filter(s => s && s.date >= fr && s.date <= to).map(s => s.date)).size, target: pl || null, today: !k }); }
+      if(wk.filter(x => x.v > 0).length < 2) return null; const met = pl ? wk.slice(0, -1).filter(x => x.v >= pl).length : null;
+      return { title: T_('chWorkoutsWk'), html: hdr(String(wk[NW - 1].v), pl ? T_('chOfPlan', { n: pl }) : T_('chThisWk1'), met != null ? chip(T_('chWeeksMet', { n: met, m: NW - 1 }), met >= (NW - 1) * .8 ? 'pos' : 'mute') : '') + cols(wk, T_('chWorkoutsWk'), null, T_('chWoU')) + (pl ? legend([['t-acc', T_('chDone')], ['t-tgt', T_('chPlanned')]]) : '') }; },
     // ---- owner, 1 Jan 2027 ("take all the points from the review"): effort, rest, rank, sleep, supplements, comeback ----
     // effort: how hard the last rated workouts felt (the Effort slider, steps 1-10 behind 5 words)
-    effort(){ const RC = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null; if(!RC || !RC.effortOf || typeof sessions === 'undefined') return null;
-      const r = sessions.filter(s => s && s.date && RC.effortOf(s)).sort((a, b) => String(a.start || a.date).localeCompare(String(b.start || b.date))).slice(-7).map(s => ({ d: s.date, v: RC.effortOf(s) })); if(r.length < 3) return null;
+    effort(a){ const RC = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null; if(!RC || !RC.effortOf || typeof sessions === 'undefined') return null;
+      const r = sessions.filter(s => s && s.date && RC.effortOf(s)).sort((a, b) => String(a.start || a.date).localeCompare(String(b.start || b.date))).filter(s => !(a && a.days) || s.date > back(+a.days)).slice(a && a.days ? -60 : -7).map(s => ({ d: s.date, v: RC.effortOf(s) })); if(r.length < 3) return null;
       const w = v => T_(['efLow', 'efMed', 'efHigh', 'efVHigh', 'efMax'][RC.effortWord(v) - 1]), avg = r.reduce((a, x) => a + x.v, 0) / r.length;
-      return { title: T_('chEffort'), html: hdr(w(r[r.length - 1].v), T_('chEffortU'), chip(T_('chEffortAvg', { n: r.length, w: w(Math.max(1, Math.round(avg))) }), 'mute')) + cols(r.map((x, i) => ({ lbl: short(x.d), v: x.v, today: i === r.length - 1 })), T_('chEffort')) + `<p class="cchalf">${E(T_('chEffortH'))}</p>` }; },
+      return { title: T_('chEffort'), html: hdr(w(r[r.length - 1].v), T_('chEffortU'), chip(T_('chEffortAvg', { n: r.length, w: w(Math.max(1, Math.round(avg))) }), 'mute')) + cols(r.map((x, i) => ({ d: x.d, lbl: short(x.d), v: x.v, today: i === r.length - 1 })), T_('chEffort'), v => r.length > 8 ? w(v) : F(Math.round(v))) + `<p class="cchalf">${E(T_('chEffortH'))}</p>` }; },
     // rest: the time from set to set on the main lifts, and where shorter rests cost reps (AthleteState.lifts())
     rest(){ let lf = {}, y = null; try{ lf = AthleteState.lifts(); y = typeof AthleteStyle !== 'undefined' ? AthleteStyle.rest() : null; }catch(e){} const mm = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
       const L = Object.entries(lf).filter(([, v]) => v.rest).sort((a, b) => b[1].n - a[1].n).slice(0, 6); if(!L.length) return null; const mx = Math.max(...L.map(([, v]) => v.rest));
@@ -380,8 +398,10 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
     rank(){ const L = rankRows(); if(!L.length) return null; const on = L.filter(x => x.tf.label), top = on.slice().sort((a, b) => b.tf.n - a.tf.n)[0];
       return { title: T_('chRank'), html: (top ? hdr(top.tf.label, top.n, '') : `<p class="ccnote">${E(T_('chRankNew'))}</p>`) + links(L.map(x => ({ lbl: x.n, sub: x.tf.label ? (x.tf.next ? T_('chRankNext', { r: x.tf.next.label }) : '') : T_('chRankLast'), w: x.tf.label ? Math.round((+x.tf.frac || 0) * 100) : null, dir: 1, v: x.tf.label || x.tf.lastLabel, attr: `data-cxinfo="${E(x.id)}"` }))) }; },
     // sleep: the hours they tapped on the Recovery page (or a watch, later), the last nights; 7 hours is the usual advice for adults
-    sleep(){ const L = nights(7); if(L.length < 2) return null; const avg = L.reduce((a, x) => a + x.h, 0) / L.length, h1 = v => F(R1(v));
-      return { title: T_('chSleep'), html: hdr(h1(L[L.length - 1].h), T_('chSleepU'), chip(T_('chAvgN', { n: L.length, v: h1(avg) + ' ' + T_('chHrs') }), avg >= 7 ? 'pos' : avg < 6 ? 'warn' : 'mute')) + cols(L.map((x, i) => ({ lbl: short(x.d), v: x.h, target: 7, today: i === L.length - 1 })), T_('chSleep'), h1) + legend([['t-acc', T_('chSlept')], ['t-tgt', T_('chSleep7')]]) }; },
+    sleep(a){ const D = +(a && a.days) > 7 ? Math.min(90, +a.days) : 7, L = nights(D, D > 7); if(L.length < 2) return null; const avg = L.reduce((a, x) => a + x.h, 0) / L.length, h1 = v => F(R1(v));
+      if(D > 7){ const B = D > 31 ? byWeek(L.map(x => ({ d: x.d, v: x.h }))) : L.map(x => ({ d: x.d, lbl: short(x.d), v: x.h }));
+        return { title: T_('chSleep'), html: hdr(h1(avg), T_('chSleepA'), chip(T_('chNightsN', { n: L.length }), 'mute') + chip(T_('chSleepOk', { n: L.filter(x => x.h >= 7).length }), avg >= 7 ? 'pos' : 'mute')) + cols(B.map((x, i) => ({ ...x, target: 7, today: i === B.length - 1 })), T_('chSleep'), h1, T_('chHrs')) + legend([['t-acc', T_('chSlept')], ['t-tgt', T_('chSleep7')]]) }; }
+      return { title: T_('chSleep'), html: hdr(h1(L[L.length - 1].h), T_('chSleepU'), chip(T_('chAvgN', { n: L.length, v: h1(avg) + ' ' + T_('chHrs') }), avg >= 7 ? 'pos' : avg < 6 ? 'warn' : 'mute')) + cols(L.map((x, i) => ({ d: x.d, lbl: short(x.d), v: x.h, target: 7, today: i === L.length - 1 })), T_('chSleep'), h1, T_('chHrs')) + legend([['t-acc', T_('chSlept')], ['t-tgt', T_('chSleep7')]]) }; },
     // supplements: on how many of its days each one was taken, the last 4 weeks (days away left out); all of them = gold, as everywhere in the app
     supplements(){ if(typeof supps === 'undefined' || typeof suppKept !== 'function') return null; const L = supps.map(s => ({ n: s.name, k: suppKept(s, 28) })).filter(x => x.k.due > 0); if(!L.length) return null;
       const T = L.reduce((a, x) => a + x.k.taken, 0), D = L.reduce((a, x) => a + x.k.due, 0), pc = Math.round(T / D * 100), on = L.filter(x => x.k.now).length;
@@ -402,23 +422,47 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
   };
   // kcal / protein: the last logged days as columns (7 at most), today's number as the headline
   function dayBars(a, key, tkey, title, unit){
-    if(typeof dayLog === 'undefined') return null; const n = Math.max(3, Math.min(28, +(a && a.days) || 7)), items = [], tod = back(0), u = unit.trim();
+    if(typeof dayLog === 'undefined') return null; const n = Math.max(3, Math.min(90, +(a && a.days) || 7)), items = [], tod = back(0), u = unit.trim();
     for(let i = n - 1; i >= 0; i--){ const d = back(i), l = dayLog[d] || []; if(!l.length) continue;
       let tg = null; try{ tg = typeof targetFor === 'function' ? targetFor(d) : null; }catch(e){}
-      items.push({ lbl: d === tod ? T_('chToday') : short(d), v: l.reduce((s, e) => s + (+e[key] || 0), 0), target: tg ? (typeof tkey === 'function' ? tkey(tg) : tg[tkey]) : null, today: d === tod }); }
-    if(items.length < 2) return null; const show = items.slice(-7), last = show[show.length - 1], left = last.target ? last.target - last.v : null, avg = show.reduce((s, x) => s + x.v, 0) / show.length;
+      items.push({ d, lbl: d === tod ? T_('chToday') : short(d), v: l.reduce((s, e) => s + (+e[key] || 0), 0), target: tg ? (typeof tkey === 'function' ? tkey(tg) : tg[tkey]) : null, today: d === tod }); }
+    if(items.length < 2) return null;
+    if(n > 8 && items.length > 7){ const full = items.length > 2 && items[items.length - 1].today ? items.slice(0, -1) : items, av = k => full.reduce((s, x) => s + (+x[k] || 0), 0) / full.length, tg = av('target'), hit = full.filter(x => x.target && x.v >= x.target * .9 && (key === 'p' || key === 'fib' || x.v <= x.target * 1.1)).length, B = n > 31 ? byWeek(items) : items;   // today is not over yet: not in the average
+      return { title, html: hdr(F(Math.round(av('v'))), T_('chADay', { u }), (tg ? chip(T_('chTargetN', { n: F(Math.round(tg)) + ' ' + u }), 'mute') + chip(T_('chDaysHit', { n: hit, m: full.length }), hit >= full.length * .7 ? 'pos' : 'mute') : ''))
+        + cols(B.map((x, i) => ({ ...x, today: i === B.length - 1 })), title, null, u) + legend([['t-acc', T_(n > 31 ? 'chEatenWk' : 'chEaten')], ['t-tgt', T_('chTarget')]]) }; }
+    const show = items.slice(-7), last = show[show.length - 1], left = last.target ? last.target - last.v : null, avg = show.reduce((s, x) => s + x.v, 0) / show.length;
     const of = last.target ? T_(last.today ? 'chOfToday' : 'chOfOn', { t: F(Math.round(last.target)) + ' ' + u, d: last.lbl }) : u;
     const chips = (left == null ? '' : left >= 0 ? chip(T_('chToGo', { n: F(Math.round(left)) + ' ' + u }), 'acc') : chip(T_('chOverBy', { n: F(Math.round(-left)) + ' ' + u }), key === 'p' || key === 'fib' ? 'pos' : 'warn'))
       + chip(T_('chAvgN', { n: show.length, v: F(Math.round(avg)) + ' ' + u }), 'mute');
-    return { title, html: hdr(F(Math.round(last.v)), of, chips) + cols(show, title) + legend([['t-acc', T_('chEaten')], ['t-tgt', T_('chTarget')]]) };
+    return { title, html: hdr(F(Math.round(last.v)), of, chips) + cols(show, title, null, u) + legend([['t-acc', T_('chEaten')], ['t-tgt', T_('chTarget')]]) };
   }
   // say (owner, 9 Dec 2026): the coach's one-line takeaway for this chart ("You're 96 g short. One big protein dinner fixes it.") as the card's
   // headline. Words only: plain text, one line, no markup; every number in the picture still comes from the app's records.
   const sayOf = v => { const s2 = String(v || '').replace(/<[^>]*>/g, '').replace(/[<>{}\[\]`*_#]/g, '').replace(/\s+/g, ' ').trim(); if(s2.length < 6) return ''; if(s2.length <= 140) return s2;
     const e = s2.slice(0, 140).match(/^.{30,}[.!?;](?=\s)/); if(e) return e[0]; return s2.slice(0, 138).replace(/\s+\S*$/, '').replace(/[,;:\u2013-]$/, '') + '…'; };   // never cut in the middle of a word: a whole sentence, else whole words
-  function render(spec){ const k = spec && K[String(spec.kind || '')]; if(!k) return null; let g = null; try{ g = k(spec) || null; }catch(e){ try{ console.warn('coach chart', e); }catch(_){} return null; }
+  // o.plain: the picture alone, without periods and buttons (a check-in card has its own)
+  function render(spec, o){ const k0 = spec && String(spec.kind || ''), k = spec && k0 !== 'musprog' && K[k0]; if(!k) return null; let g = null; try{ g = k(spec) || null; }catch(e){ try{ console.warn('coach chart', e); }catch(_){} return null; }
+    if(g && !(o && o.plain)) g = { ...g, html: extras(k0, spec, g.html) };
     const say = g && sayOf(spec.say); return g && say ? { ...g, html: `<p class="ccsay">${E(say)}</p>` + g.html } : g; }
-  const kinds = () => Object.keys(K);
+  // ---- what every card in the chat can do (Athlete Tree step 6): change the period (redrawn on the phone, no AI), open its page, Ask About This ----
+  const D3 = [7, 28, 90], W3 = [42, 91, 182], M5 = [30, 90, 180, 365, 0], PER = { kcal: D3, protein: D3, fibre: D3, sleep: D3, volume: W3, workouts: W3, musclesets: [56, 91, 182], effort: [30, 90, 180], strength: M5, compare: M5, weight: M5, weightgoal: M5, progress: M5, muscleprogress: M5 };
+  const PERL = { 7: 'chPer1w', 28: 'chPer4w', 42: 'chPer6w', 56: 'chPer8w', 30: 'sbmPer1', 90: 'sbmPer3', 91: 'sbmPer3', 180: 'sbmPer6', 182: 'sbmPer6', 365: 'sbmPer12', 0: 'sbmPer0' };
+  const GO = { today: ['kcal', 'protein', 'fibre', 'macros', 'macropie', 'foodpie', 'proteinmeals', 'electrolytes', 'consistency', 'fuel', 'goals'], 'gym-rec': ['recovery', 'body', 'readiness', 'forecast', 'sleep', 'injuries', 'injuryhistory', 'sets', 'musclesets'],
+    'gym-prog': ['volume', 'workouts', 'workout', 'weeks', 'prs', 'lifts', 'effort', 'rest', 'rank', 'comeback', 'compare'], supps: ['supplements'], body: ['weight', 'weightgoal'] };
+  const GOL = { today: 'coachOpenLog', 'gym-rec': 'coachOpenRec', 'gym-prog': 'coachOpenProg', supps: 'coachOpenSupps', body: 'coachOpenBody' };
+  // how many days back the records of a kind go
+  function reach(k, spec){ let d = ''; const min = l => l.filter(Boolean).sort()[0] || ''; try{
+      if(D3 === PER[k] && k !== 'sleep') d = min(Object.keys(dayLog).filter(x => (dayLog[x] || []).length)); else if(k === 'sleep') d = min(nights(90, true).map(x => x.d)); else if(k === 'weight' || k === 'weightgoal') d = min(Object.keys(weights).filter(x => +weights[x] > 0));
+      else if(k === 'strength' && exOf(spec.exercise)) d = min(exHistory(exOf(spec.exercise).id).map(h => String(h.start).slice(0, 10))); else d = min(sessions.map(s => s && s.date)); }catch(e){} return d ? Math.round((new Date(back(0) + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5) : 0; }
+  function perOf(k, spec){ if(k === 'strength' && !spec.exercise) k = 'progress'; const P = PER[k]; if(!P) return null; const r = reach(k, spec), ok = P.filter((p, i) => p === 0 ? r > P[i - 1] : i === 0 || r > P[i - 1]); if(ok.length < 2) return null;
+    let now = spec.days != null ? +spec.days : k === 'weightgoal' ? 90 : P === M5 ? (k === 'progress' || k === 'muscleprogress' ? sbmNear.of(sbmPeriod()) : (k === 'strength' || k === 'compare') && exOf(spec.exercise) && exHistory(exOf(spec.exercise).id).length > 30 ? 180 : 0) : P[0];
+    if(P === M5 && now && now > 0 && !P.includes(now)) now = P.slice(0, 4).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0]; if(k === 'effort' && spec.days == null) now = -1;
+    if((now === 0 || P.includes(now)) && !ok.includes(now)) now = ok[ok.length - 1]; return { ok, now }; }
+  function extras(k, spec, html){ if(k === 'steps') return html; const p = perOf(k, spec);
+    if(p){ const seg = `<div class="seg ccper" role="group" aria-label="${E(T_('chPeriod'))}">${p.ok.map(v => `<button type="button" data-cxper="${v}" class="${v === p.now ? 'on' : ''}" aria-pressed="${v === p.now}">${E(T_(PERL[v]))}</button>`).join('')}</div>`, i = html.indexOf('<div class="sbmchartw'); html = i > -1 ? html.slice(0, i) + seg + html.slice(i) : seg + html; }
+    const go = Object.keys(GO).find(x => GO[x].includes(k));
+    return go && !html.includes('<div class="ccacts ccx">') ? html + `<div class="ccacts ccx"><button type="button" class="ccbtn pill pri" data-cxgo="${go}">${E(T_(GOL[go]))}</button></div>` : html; }
+  const kinds = () => Object.keys(K).filter(k => k !== 'musprog');
   // the same numbers as the progress cards, in plain English for the coach (owner, 1 Jan 2027: his words said bench +6%, the card under them "same").
   // heads: muscles they asked about (GymIntel.muscles) → their exercises too. '' when nothing can be said
   // only: true = just the muscles asked about (the rest is already in the shared fact sheet)
