@@ -158,7 +158,7 @@ const Social = (() => {
   // ---------- the page: Feed, Leaderboards, Profile ----------
   const TABS = ['feed', 'boards', 'me'], tab = () => TABS.includes(ui.hubTab) ? ui.hubTab : 'feed';
   const atFeed = () => location.hash === '#profile' && tab() === 'feed' && !document.querySelector('.overlay.open');
-  function chrome(yes){ const pg = $('pgProfile'); pg.classList.toggle('hubon', yes); $('hbTabs').classList.toggle('hide', !yes); $('hbTrophy').classList.toggle('hide', !yes); pg.querySelector('.stkbub').classList.toggle('hide', !yes); $('hbDate').classList.toggle('hide', !yes);
+  function chrome(yes){ const pg = $('pgProfile'); pg.classList.toggle('hubon', yes); $('hbTabs').classList.toggle('hide', !yes); pg.querySelector('.stkbub').classList.toggle('hide', !yes); $('hbDate').classList.toggle('hide', !yes);
     if(!yes) return; $('hbDate').textContent = hubDate(); $('hbTabs').querySelectorAll('[data-hbtab]').forEach(b => { const o = b.dataset.hbtab === tab(); b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); }); }
   const draw = () => { if($('pgProfile') && !$('pgProfile').classList.contains('hide')) renderProfile(); };
   let drawn = '';
@@ -191,7 +191,7 @@ const Social = (() => {
       : `<div class="hbnone">${ic(FIST, 40)}<b>${esc(err ? t('hbNoLoad') : t(friends().length ? 'hbNoPosts' : 'hbNoFriends'))}</b><p>${esc(err || t(friends().length ? 'hbNoPostsS' : 'hbNoFriendsS'))}</p>${err ? `<button type="button" class="btn" data-hb="again">${esc(t('hbAgain'))}</button>` : friends().length ? '' : `<button type="button" class="btn primary" data-hb="add">${esc(t('hbAddT'))}</button>`}</div>`; watch(el); }
   const lastSes = () => [...sessions].filter(s => (s.exercises || []).some(x => (x.sets || []).some(z => z.done))).sort((a, b) => String(b.start).localeCompare(String(a.start)))[0];
   function meCard(){ const v = Streak.view(), live = active ? 'live' : sessions.some(s => s.date === todayKey()) ? 'today' : '', j = joined(), n = (j && hs().name) || profile.name || '';
-    return `<div class="pfcard hbme"><div class="hbme1"><div class="pfme ${live}"><button class="pfav" type="button" data-pfphoto aria-label="${esc(t('stProfile'))}">${avatarHtml() || svgIcon('user', 34, 1.8)}</button></div>${tile(num(sessions.length), t('hbWorkouts'))}${j && !solo() ? tile(num(friends().length), t('hbFriends')) : tile(num(v.best), t('hbBest'))}${tile(num(Ach.count()), t('achBtn'))}</div>
+    return `<div class="pfcard hbme"><div class="hbme1"><div class="pfme ${live}"><button class="pfav" type="button" data-pfphoto aria-label="${esc(t('stProfile'))}">${avatarHtml() || svgIcon('user', 34, 1.8)}</button></div>${tile(num(sessions.length), t('hbWorkouts'))}${j && !solo() ? tile(num(friends().length), t('hbFriends')) : tile(num(v.best), t('hbBest'))}<button type="button" class="hbt hbtro" id="hbTrophy"><b>${svgIcon('trophy', 18, 2)}${num(Ach.count())}</b><small>${esc(t('achBtn'))}</small></button></div>
       <div class="hbme2"><b>${esc(n || t('pfYou'))}</b>${live === 'today' ? `<small>${esc(t('hbToday'))}</small>` : ''}${j && !solo() ? `<button type="button" class="btn" data-hb="add">${gymIco('qr', 18, 2)}<span>${esc(t('hbMyCode'))}</span></button>` : ''}</div></div>`; }
   // small tiles of somebody's posts; a tap opens the post
   async function grid(id, who){ const el = () => $(id), have = [...P.values()].filter(p => p.by.id === who).sort((a, b) => b.at - a.at), show = l => { const e = el(); if(!e) return; e.innerHTML = l.length ? l.map(p => { P.set(p.id, p); return `<button type="button" class="hbtile" data-hb="open" data-hbpost="${esc(p.id)}"><div class="hbmap" data-hbmap="${esc(JSON.stringify(p.body.heads))}"></div><b>${esc(p.body.name)}</b><small>${esc(ago(p.at))}</small><span>${ic(FIST, 18)}${p.bumps}</span></button>`; }).join('') : `<p class="pfempty">${esc(t(who === myId() ? 'hbYoursNone' : 'hbTheirsNone'))}</p>`; watch(e); };
@@ -381,7 +381,7 @@ const Social = (() => {
       else if(w === 'shotno'){ keep({ no: (N.no || 0) + 1 }); bubbleOff(); } else if(w === 'shotyes') shotYes();
     }catch(err){ wrong(err); } });
 
-  function boot(){ $('hbTrophy').innerHTML = svgIcon('trophy', 24, 2); $('hbNameIn').addEventListener('input', nameSay); $('hbFrOpt').innerHTML = ic(DOTS);
+  function boot(){ $('hbNameIn').addEventListener('input', nameSay); $('hbFrOpt').innerHTML = ic(DOTS);
     [['hbTkIn', () => comment($('hbTkIn').value)], ['hbLvIn', () => send($('hbLvIn').value)], ['hbNameIn', () => nameGo($('hbNameGo'))], ['hbInCode', () => findGo($('hbFind'))]].forEach(([i, f]) => $(i).addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); f(); } }));
     big().getCold('hub:faces').then(f => { if(f && typeof f === 'object') F = { ...f, ...F }; if(joined()) draw(); }); big().getCold('hub:shot').then(s => { if(s && s.ses && !SHOT && (active && active.id === s.ses || sessions.some(x => x.id === s.ses && Date.now() - Date.parse(x.end || x.start) < 3 * 864e5))) SHOT = s; else if(s) big().delCold('hub:shot'); }); if(joined()) plan(2500); }
   return { boot, on, online: () => on() && !solo(), joined, sync, page, start, settingsPart, scanCode, found, summary, ticked, board, podium, boardSay, shareWin, bubbleOff, soon: () => { if(joined()){ cardAt = 0; plan(1500); } } };
