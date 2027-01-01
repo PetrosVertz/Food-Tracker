@@ -100,7 +100,10 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
 
   // ---- no per-muscle figure reaches other systems (static wiring check)
   const users = fs.readdirSync(path.join(root, 'js'), { recursive: true }).filter(f => f.endsWith('.js')).filter(f => /\bsbm(Series|Stat)\b/.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')));
-  ok(JSON.stringify(users.sort()) === '["gym.js","progress.js"]', `only the Progress screen and the Gym hub stat read Strength by Muscle: ${users.join(', ')}`);
+  ok(JSON.stringify(users.map(f => f.split(path.sep).join('/')).sort()) === '["athlete/charts.js","gym.js","progress.js"]', `only the Progress screen, the Gym hub stat and the coach's muscle graph read Strength by Muscle: ${users.join(', ')}`);
+  // the coach's muscle graph shows the Progress page's own % and nothing else: no kg of a muscle
+  const mg = fs.readFileSync(path.join(root, 'js/athlete/charts.js'), 'utf8').match(/muscleprogress\(a\)\{[^]*?<\/div>` \}; \},\n/)[0];
+  ok(mg.includes('(p.v / re[0].v - 1) * 100') && !/\.v\b/.test(mg.replace('(p.v / re[0].v - 1) * 100', '')), 'the coach\'s muscle graph shows the change in %, never a kg per muscle');
   // ---- C: owner answer to Q30 — primary movers only, % per period, graph. Owner 20 Dec 2026: periods are rolling ("1 month is 30 days")
   //      and only workouts inside the period are compared: fewer than 2 there = no line, no %
   const pr = await page.evaluate(() => ({ chin: sbmPrimary('chinup'), pd: sbmPrimary('lat_pulldown'), row: sbmPrimary('bb_row'), curl: sbmPrimary('db_curl'), rev: sbmPrimary('reverse_curl'), ham: sbmPrimary('hammer_curl') }));
