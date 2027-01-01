@@ -517,7 +517,7 @@ Object.assign(S, {
   logQFind: ['Finding…', 'Ψάχνω…'], logQSugg: ['Here are a few ideas to fill your macros.', 'Μερικές ιδέες για να συμπληρώσεις τα μακρο σου.'], logQSuggPick: ['Pick one of these: each one covers it on its own.', 'Διάλεξε ένα από αυτά: το καθένα αρκεί μόνο του.'],
   planAddedOne: ['Added', 'Προστέθηκε'], planDropped: ['Suggestion removed', 'Η πρόταση αφαιρέθηκε'], planProj: ['If You Eat the Suggestions: {n}', 'Αν φας τις προτάσεις: {n}'], logQGot: ['Got it, here\'s what I found.', 'Έγινε, να τι βρήκα.'],
   logQLogged: ['Added {n} foods · {k} kcal', 'Προστέθηκαν {n} τρόφιμα · {k} kcal'],
-  logQStd: ['built-in', 'βασικό'], logQEst: ['estimate', 'εκτίμηση'],
+  logQStd: ['built-in', 'βασικό'], logQEst: ['AI estimate', 'εκτίμηση AI'],
   logQWebTag: ['FROM THE WEB', 'ΑΠΟ ΤΟ ΔΙΑΔΙΚΤΥΟ'], logQEstTag: ['AI ESTIMATE', 'ΕΚΤΙΜΗΣΗ AI'],
   logQDoubt: ['Rough estimate: tap to check the amount', 'Πρόχειρη εκτίμηση: πάτα για να ελέγξεις την ποσότητα'],
   logQAddSave: ['Add & Save', 'Προσθήκη & Αποθήκευση'], logQNoMeal: ['could not save it as a meal', 'δεν αποθηκεύτηκε ως γεύμα'],
@@ -2059,7 +2059,7 @@ Object.assign(S, { tendonTag: ['Tendon Work', 'Τένοντες'],
 // Log Food pop-up (Dec 2026): Title Case group titles, the Adding totals and the plain buttons of the new window
 Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually At This Time', 'Συνήθως Αυτή Την Ώρα'], lwUsualsT: ['Your Usuals', 'Τα Συνηθισμένα Σου'],
   lwOnlineBtn: ['Search Online', 'Αναζήτηση Online'], lwNothing: ['Nothing Matches', 'Δεν Βρέθηκε Τίποτα'], lwSearchPh: ['Search Foods', 'Αναζήτηση Τροφίμων'],
-  lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'], lwEstTag: ['ESTIMATE', 'ΕΚΤΙΜΗΣΗ'] });
+  lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'], lwEstTag: ['AI ESTIMATE', 'ΕΚΤΙΜΗΣΗ AI'] });
 // Learning 1.0 batch 1 (notes safety): a coach wants to change or remove a note the user's own words did not mention
 Object.assign(S, { memAskForget: ['Forget This Note?', 'Να Ξεχάσω Αυτή Τη Σημείωση;'], memAskHeal: ['Mark As Healed?', 'Να Σημειωθεί Ότι Έγινε Καλά;'],
   memAskChange: ['Update This Note?', 'Να Αλλάξει Αυτή Η Σημείωση;'], memAskFromTo: ['Was “{a}”, now “{b}”', 'Ήταν «{a}», τώρα «{b}»'],
@@ -2603,7 +2603,7 @@ Object.assign(S, { stAcc: ['Account', 'Λογαριασμός'], provShared: ['S
   shYes: ['You said yes to the shared AI, but this phone does not use it. You can take your yes back.', 'Έχεις συμφωνήσει για το κοινό AI, αλλά αυτό το κινητό δεν το χρησιμοποιεί. Μπορείς να πάρεις πίσω τη συμφωνία σου.'],
   shBack: ['Take Back My Yes', 'Ανάκληση Συμφωνίας'], shBackOk: ['Your yes is taken back', 'Η συμφωνία σου ανακλήθηκε'], accDataOk: ['Your file is ready.', 'Το αρχείο σου είναι έτοιμο.'], accDataSave: ['Save File', 'Αποθήκευση Αρχείου'],
   accData: ['Get My Data', 'Λήψη Των Δεδομένων Μου'], accDelStays: ['Only a code made from your sign-in stays for a while, with this month’s AI use and any limits, so that they still count if you come back.', 'Μένει για λίγο μόνο ένας κωδικός από τη σύνδεσή σου, με τη χρήση AI του μήνα και τυχόν όρια, για να μετρούν αν επιστρέψεις.'],
-  privacyT: ['Privacy', 'Απόρρητο'], coachIsAi: ['Answers come from an AI', 'Οι απαντήσεις έρχονται από AI'],
+  privacyT: ['Privacy', 'Απόρρητο'],
   coachAiSay: ['You are talking with an AI. It can be wrong and it is no doctor. For pain or illness, ask a doctor.', 'Μιλάς με ένα AI. Μπορεί να κάνει λάθος και δεν είναι γιατρός. Για πόνο ή ασθένεια, ρώτησε γιατρό.'] });
 
 // ---------- the Social Hub with friends (js/social.js). hbC1 … = what a person agrees to: when the meaning changes, HUB_TEXT in js/platform/server.js and HUB in server/src/social.js go up ----------
@@ -2657,3 +2657,35 @@ Object.assign(S, {
   hbShotQ: ['Last exercise. Photo for your post?', 'Τελευταία άσκηση. Φωτογραφία για την ανάρτηση;'], hbNotNow: ['Not Now', 'Όχι Τώρα'], hbShotOk: ['Got it. Now finish strong.', 'Έτοιμη. Τώρα τελείωσε δυνατά.'],
   srv_hub_off: ['The Social Hub with friends is closed for now.', 'Το Κοινωνικό Κέντρο με φίλους είναι κλειστό για τώρα.'], srv_hub_join: ['Join the Social Hub first.', 'Μπες πρώτα στο Κοινωνικό Κέντρο.'], srv_hub_name: ['Use 3 to 20 letters, numbers, dots or _ for the username.', 'Για το όνομα χρήστη: 3 έως 20 γράμματα, αριθμοί, τελείες ή _.'], srv_hub_nobody: ['Nobody has this username with this code. Check both.', 'Κανείς δεν έχει αυτό το όνομα με αυτόν τον κωδικό. Έλεγξε και τα δύο.'], srv_hub_self: ['That is your own code.', 'Αυτός είναι ο δικός σου κωδικός.'],
   srv_hub_many: ['There are too many friends or open requests.', 'Υπάρχουν πάρα πολλοί φίλοι ή ανοιχτά αιτήματα.'], srv_hub_gone: ['This is not there any more.', 'Αυτό δεν υπάρχει πια.'], srv_hub_day: ['That was a lot for one day. Try again tomorrow.', 'Ήταν πολλά για μία ημέρα. Δοκίμασε ξανά αύριο.'], srv_hub_not_live: ['Your friend has finished training.', 'Ο φίλος σου τελείωσε την προπόνηση.'], srv_bad_value: ['The server could not use this. Check it and try again.', 'Ο διακομιστής δεν μπόρεσε να το δεχτεί. Έλεγξέ το και δοκίμασε ξανά.'] });
+// Coach answers and progress (owner, 1 Jan 2027)
+Object.assign(S, {
+  chProgress: ['Your Progress', 'Η Πρόοδός Σου'], chProgressU: ['overall strength', 'συνολική δύναμη'], chProgressU1: ['strength', 'δύναμη'], chSinceAll: ['Since your first workout', 'Από την πρώτη σου προπόνηση'],
+  chUpOf: ['{a} of {b} muscles up', '{a} από {b} μύες πάνω'], chLast4: ['{n} in your last 4 weeks of training', '{n} στις τελευταίες 4 εβδομάδες'],
+  chMusProg: ['{m}: Progress', '{m}: Πρόοδος'], chMusProgN: ['Muscle Progress', 'Πρόοδος Μυών'], chBestN: ['Best {n}', 'Καλύτερο {n}'],
+  coachExProg: ['Full Progress', 'Όλη Η Πρόοδος'], coachOpenProg: ['Open Progress', 'Άνοιγμα Προόδου'], coachExOpen: ['{x}: open exercise info', '{x}: άνοιγμα πληροφοριών άσκησης'], eiProgB: ['Progress', 'Πρόοδος'],
+  coachGymAway: ['I know you’re away{b}, so nothing is planned until you’re home. Want a short hotel workout, a look at your progress, or an easy plan for your first week back?', 'Ξέρω ότι λείπεις{b}, οπότε δεν έχεις τίποτα προγραμματισμένο μέχρι να γυρίσεις. Θες μια σύντομη προπόνηση για το ξενοδοχείο, μια ματιά στην πρόοδό σου ή ένα ήρεμο πλάνο για την πρώτη εβδομάδα;'],
+  coachGymSick: ['I know you’re not well, so there’s no training to worry about. Rest first. When you feel better, we’ll ease you back in.', 'Ξέρω ότι δεν είσαι καλά, οπότε μη σκέφτεσαι την προπόνηση. Πρώτα ξεκούραση. Μόλις νιώσεις καλύτερα, θα επιστρέψουμε σιγά σιγά.'],
+  coachAwayBack: [' until {d}', ' μέχρι {d}'] ,
+  chEffort: ['How Hard It Felt', 'Πόσο Δύσκολο Ήταν'], chEffortU: ['last workout', 'τελευταία προπόνηση'], chEffortAvg: ['Last {n} usually {w}', 'Τελευταίες {n}: συνήθως {w}'], chEffortH: ['From your Effort slider, 1 to 10', 'Από την μπάρα προσπάθειας, 1 έως 10'],
+  chRest: ['Rest Between Sets', 'Ξεκούραση Ανάμεσα Στα Σετ'], chRestU: ['usual rest', 'συνήθης ξεκούραση'], chRestSet: ['From one tick to the next', 'Από το ένα τικ στο επόμενο'], chRestCost: ['About {n} fewer reps when it is {t}', 'Περίπου {n} λιγότερες επαναλήψεις στα {t}'],
+  chRank: ['Your Ranks', 'Οι Βαθμίδες Σου'], chRankNext: ['Next: {r}', 'Επόμενη: {r}'], chRankLast: ['Last season, not done yet this season', 'Περασμένη σεζόν, όχι ακόμα φέτος'], chRankNew: ['A new season started. The first good set of each exercise ranks it again.', 'Ξεκίνησε νέα σεζόν. Το πρώτο καλό σετ κάθε άσκησης την κατατάσσει ξανά.'],
+  chSleep: ['Your Sleep', 'Ο Ύπνος Σου'], chSleepU: ['hours last night logged', 'ώρες στην τελευταία καταγραφή'], chHrs: ['h', 'ώρες'], chSlept: ['Hours slept', 'Ώρες ύπνου'], chSleep7: ['7 hours', '7 ώρες'],
+  chSupps: ['Supplement Routine', 'Ρουτίνα Συμπληρωμάτων'], chSuppsU: ['taken in 4 weeks', 'στις 4 εβδομάδες'], chSuppsNow: ['{a} of {b} today', '{a} από {b} σήμερα'],
+  chBack: ['Your Comeback', 'Η Επιστροφή Σου'], chBackU: ['of your strength is back', 'της δύναμής σου επέστρεψε'], chBackGap: ['After {n} days off', 'Μετά από {n} ημέρες παύση'], chBackN: ['Training days since: {n}', 'Ημέρες προπόνησης από τότε: {n}'], chBackWas: ['Before: {n}', 'Πριν: {n}'] });
+Object.assign(S, {   // owner, 1 Jan 2027: the coach's own lines are friendlier and change by the day (Persona.line)
+  coachGymHi: ['Hey, Coach here. I can build you a workout, fix up one of yours, or argue about your favourite exercise. What are we doing?', 'Γεια, εδώ ο Coach. Φτιάχνω προπόνηση, βελτιώνω μια δική σου ή τσακωνόμαστε για την αγαπημένη σου άσκηση. Τι κάνουμε;'],
+  coachGymHi_2: ['Sweatband on, I\'m ready. Ask me about a workout, an exercise or your progress.', 'Έβαλα κορδέλα, είμαι έτοιμος. Ρώτα με για προπόνηση, άσκηση ή την πρόοδό σου.'],
+  coachGymHi_3: ['You bring the effort, I\'ll bring the plan. New workout, or shall we look at one of yours?', 'Εσύ φέρνεις την προσπάθεια, εγώ το πλάνο. Νέα προπόνηση ή βλέπουμε μια δική σου;'],
+  coachFoodHi: ['So, what was on the plate? Tell me what you ate, with amounts if you know them, and I\'ll do the maths. Or ask me what to eat next.', 'Λοιπόν, τι είχε το πιάτο; Πες μου τι έφαγες, με ποσότητες αν τις ξέρεις, και κάνω εγώ τα μαθηματικά. Ή ρώτα με τι να φας μετά.'],
+  coachFoodHi_2: ['Chef\'s hat on, no judgement. Tell me what you ate, or ask me what fits next.', 'Φόρεσα σκούφο και δεν κρίνω κανέναν. Πες μου τι έφαγες ή ρώτα με τι ταιριάζει μετά.'],
+  coachFoodHi_3: ['Tell me what you ate and I\'ll count it, so you can just enjoy it. Stuck on the next meal? Ask me that too.', 'Πες μου τι έφαγες και το μετράω εγώ, εσύ απλώς απόλαυσέ το. Κόλλησες στο επόμενο γεύμα; Ρώτα με κι αυτό.'],
+  gcLiveHi: ['I\'m right here between sets. Send me a photo of a machine you\'re not sure about, or ask me anything about this workout.', 'Είμαι εδώ ανάμεσα στα σετ. Στείλε μου φωτογραφία ένα μηχάνημα που δεν ξέρεις ή ρώτα με ό,τι θες για την προπόνηση.'],
+  gcLiveHi_2: ['I can\'t spot you, no arms, but I can answer questions. A machine you don\'t know? Send me a photo.', 'Δεν μπορώ να σε βοηθήσω στην μπάρα, δεν έχω χέρια, αλλά απαντάω σε ερωτήσεις. Δεν ξέρεις ένα μηχάνημα; Στείλε φωτογραφία.'],
+  gcLiveHi_3: ['You lift, I\'ll think. Ask me about the next set, or send me a photo of a machine.', 'Εσύ σηκώνεις, εγώ σκέφτομαι. Ρώτα με για το επόμενο σετ ή στείλε φωτογραφία ένα μηχάνημα.'],
+  logQHi: ['Hey! What\'s on the menu? Tell me what you ate, or ask me anything about food.', 'Γεια! Τι έχει το μενού; Πες μου τι έφαγες ή ρώτα με ό,τι θες για φαγητό.'],
+  logQHi_2: ['Hey, good to see you! Eaten anything good?', 'Γεια, χαίρομαι που σε βλέπω! Έφαγες τίποτα καλό;'],
+  logQHi_3: ['Hello! The kitchen is open. Tell me what you ate, or ask away.', 'Γεια! Η κουζίνα είναι ανοιχτή. Πες μου τι έφαγες ή ρώτα ελεύθερα.'],
+  logQThanks: ['Anytime! You eat, I count. Fair deal.', 'Όποτε θες! Εσύ τρως, εγώ μετράω. Δίκαιη συμφωνία.'],
+  logQThanks_2: ['My pleasure. See you at the next meal.', 'Χαρά μου. Τα λέμε στο επόμενο γεύμα.'],
+  logQThanks_3: ['Any time. That\'s what the hat is for.', 'Όποτε θες. Γι\' αυτό φοράω τον σκούφο.']
+});

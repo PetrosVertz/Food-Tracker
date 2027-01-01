@@ -53,12 +53,19 @@ const AthleteChats = (() => {
     return out.sort((a, b) => b.hits - a.hits || b.day.localeCompare(a.day)).slice(0, o.n || 12);
   }
   // a short recap of the earlier chats (not today's open one), both coaches, for the shared fact sheet: the user's own lines first
+  // what the coach answered last on the two newest days (its first sentence), so the next chat goes on from it instead of starting over
+  const said = (r, rs) => { if(rs.indexOf(r) > 1) return ''; const b = r.msgs.filter(x => x.who !== 'me' && x.text).pop(); if(!b) return ''; const x = b.text.replace(/[*_#`]|\[\[chart\]\]/g, '').replace(/\s+/g, ' ').trim(), m = x.match(/^.{20,}?[.!?;](?=\s|$)/);
+    return x ? ` (the coach's last answer began: "${(m ? m[0] : x).slice(0, 160).replace(/"/g, "'")}")` : ''; };
+  // owner, 1 Jan 2027: no cut in letters; the last 30 days, each question once (asked again = its newest day, with how often). Older days: chatSearch;
+  // what matters for good is a note. max: a limit in letters, when a caller needs one
+  const RECAP_D = 30, qkey = s => nm(s).replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim();
   function recap(now, max){
-    now = now || Date.now(); max = max || 900; const today = dayOf(now), cur = { chef: metaOf('chef'), gym: metaOf('gym') };
-    const rs = records().filter(r => !(cur[r.id] && cur[r.id].day === r.day) && r.day !== today).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 4);
-    if(!rs.length) return '';
-    const lines = rs.map(r => `${r.day} ${label(r.id)}: ` + r.msgs.filter(x => x.who === 'me').slice(-5).map(x => '"' + x.text.replace(/\s+/g, ' ').slice(0, 90) + '"').join('; ')).filter(l => !/: $/.test(l));
-    let s = lines.join('\n'); if(s.length > max) s = s.slice(0, max).replace(/[^\n]*$/, '').trim();
+    now = now || Date.now(); const today = dayOf(now), from = dayOf(now - RECAP_D * 864e5), cur = { chef: metaOf('chef'), gym: metaOf('gym') };
+    const rs = records().filter(r => !(cur[r.id] && cur[r.id].day === r.day) && r.day !== today && r.day >= from).sort((a, b) => b.day.localeCompare(a.day)); if(!rs.length) return '';
+    const n = {}, seen = new Set(); rs.forEach(r => new Set(r.msgs.filter(x => x.who === 'me').map(x => qkey(x.text))).forEach(k => { n[k] = (n[k] || 0) + 1; }));
+    const lines = rs.map(r => { const mine = r.msgs.filter(x => x.who === 'me').filter(x => { const k = qkey(x.text); if(k.length < 3 || seen.has(k)) return false; seen.add(k); return true; });
+      return mine.length ? `${r.day} ${label(r.id)}: ` + mine.map(x => '"' + x.text.replace(/\s+/g, ' ').slice(0, 160) + '"' + (n[qkey(x.text)] > 1 ? ` (on ${n[qkey(x.text)]} days)` : '')).join('; ') + said(r, rs) : ''; }).filter(Boolean);
+    let s = lines.join('\n'); if(max && s.length > max) s = s.slice(0, max).replace(/[^\n]*$/, '').trim();
     return s;
   }
   // a backup's archive: messages you lack are added (by time + text); a day you have nothing for is added whole

@@ -20,7 +20,7 @@
 // The user can see and delete every note (Settings › AI › What AI Knows); Reset What AI Knows clears all of it.
 
 const AthleteMemory = (() => {
-  const NAME = 'athleteMem', MAX = 300, LEDGER_MAX = 200, TEXT_MAX = 160, DAY = 864e5;
+  const NAME = 'athleteMem', MAX = 5000, LEDGER_MAX = 200, TEXT_MAX = 160, DAY = 864e5;
   const KINDS = ['profile', 'context', 'injury', 'preference', 'reported'];   // reported (step 2): how a muscle / the body FEELS today, next to the RECOVERY+ estimate
   const nm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ς/g, 'σ').replace(/\s+/g, ' ').trim();
   let mem = null, ver = 0;
@@ -163,6 +163,7 @@ const AthleteMemory = (() => {
         if(said){ if(!gate('replace', was, { kind, topic, key, text, days: r.days })) return; }   // batch 1: the user's own words decide, else a Yes / Keep It card
         else if(r.replace !== true){ out.conflicts.push({ was, now: text }); return; }   // a contradiction: the coach asks first, never a silent overwrite
         out.dropped.push(...m.items.splice(i, 1)); }
+      const same = i < 0 ? m.items.find(x => covers(x, { kind, text })) : null; if(same){ same.n = (same.n || 1) + 1; same.last = now; save(); return; }   // told again under another name: more confident, not a second note
       const days = Math.max(1, Math.min(60, Math.round(+r.days) || (kind === 'reported' ? 3 : 7)));
       const it = { id: Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7), kind, topic, key, text, src: 'ai', sp: String(sp || '').slice(0, 12), at: now, day: dayOf(now),
         mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1,
@@ -172,8 +173,18 @@ const AthleteMemory = (() => {
     if(out.added.length || out.dropped.length || out.closed.length){ trim(m); save(); }
     return out;
   }
+  // ---- the same fact told twice (owner, 1 Jan 2027: everything they tell, never twice) ----
+  // covers(a, b): note a already says all of note b: every word of b is in a, the same numbers, and both or neither are a "not" ("likes fish" and "does not
+  // like fish", left and right, 100 and 110 kg are never the same). Only within one kind; temporary notes and how a muscle feels have dates, so they stay.
+  const FILL = new Set('i im he she they them their his her my me you your the a an is are be to of and or in on at for with that it its very really usually often always also has have had user ειμαι ειναι εχω εχει εχουν και η ο το τα οι τον την του τησ των στο στη στην στον στισ στουσ μου με για να ενα μια πολυ συνηθωσ'.split(' '));
+  const NEG = /\b(not|no|never|dont|doesnt|cant|cannot|wont|hates?|dislikes?|avoids?|stopped|quit|used|was|were|until|except|only|unless|without|longer|δεν|μην|ποτε|οχι|μισω|μισει|αποφευγ\p{L}*|σταματησ\p{L}*|χωρισ|μονο|εκτοσ|πρωην)(?!\p{L})/u;
+  const wordsOf = s => nm(s).replace(/[’']/g, '').split(/[^\p{L}\p{N}.]+/u).map(w => w.replace(/^\.+|\.+$/g, '')).filter(w => w && !FILL.has(w)).map(w => /^\p{L}{4,}s$/u.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w);
+  function covers(a, b){ if(!a || !b || a.kind !== b.kind || (a.kind !== 'profile' && a.kind !== 'preference')) return false; const B = wordsOf(b.text), A = new Set(wordsOf(a.text)); if(B.length < 2 && !(B.length && A.size === 1)) return false;
+    const t2 = s => nm(s).replace(/[’']/g, ''); return !!t2(a.text).match(NEG) === !!t2(b.text).match(NEG) && B.every(w => A.has(w)); }
+  // a list of notes without the ones another note already covers (reading only: nothing saved is changed); the fuller one stays, of two equal ones the first
+  const distinct = l => l.filter((x, i) => !l.some((y, j) => j !== i && covers(y, x) && (!covers(x, y) || j < i)));
   const dayOf = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  // over MAX: expired / healed first, then the oldest temporary note, then the oldest preference; profile notes and open injuries go last
+  // over MAX (owner, 1 Jan 2027: no limit in practice; only a guard for the phone's storage): expired / healed first, then the oldest temporary note, then the oldest preference; profile notes and open injuries go last
   function trim(m){ const rank = x => x.kind === 'injury' && x.open === false ? 0 : x.kind === 'context' || x.kind === 'reported' ? 1 : x.kind === 'preference' ? 2 : 3;
     while(m.items.length > MAX){ let j = 0; m.items.forEach((x, k) => { const a = m.items[j]; if(rank(x) < rank(a) || (rank(x) === rank(a) && x.at < a.at)) j = k; }); m.items.splice(j, 1); } }
   // every memory (in force or not) matching words, newest first, for the memories() tool and Settings
@@ -269,5 +280,5 @@ const AthleteMemory = (() => {
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
-  return { answers, observe, accept, userSaid, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, taste, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  return { distinct, answers, observe, accept, userSaid, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, taste, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();

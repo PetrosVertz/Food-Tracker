@@ -39,7 +39,7 @@ const SRC = [
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
   pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tireX', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'CB_PTS', 'cbBase', 'suggestFor', 'sugReps', 'restNow', 'restReps', 'setDrafts', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
-    'gcActive', 'exMine', 'exRest', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
+    'gcActive', 'exMine', 'exRest', 'gcSmall', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'KBELLS', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec', 'gymBwDash'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
@@ -77,6 +77,18 @@ const ses = (dAgo, ex, extra) => { const d = daysAgo(dAgo); sid++; return { id: 
 const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e4).toISOString(), clock0: Date.now() - 30 * 6e4, name: 'Push', type: 'push', prs: [],
   exercises: ex.map(([exId, sets, reps]) => ({ exId, reps: reps || '8-12', rest: 120, sets: sets.map(([w, r, done]) => ({ id: 'q' + Math.random(), type: 'N', w: w === '' ? '' : String(w), r: r === '' ? '' : String(r), done: !!done })) })), ...(extra || {}) });
 
+// ================================================================ Owner 1 Jan 2027: exercise names in a reply open their window; what they log is what they have
+{
+  const c = boot({ sessions: [ses(3, [['ez_preacher', [[30, 12]]], ['squat', [[100, 5]]]])] }), G = c.GymIntel, ids = x => G.spots(x).map(h => h.id);
+  const ex = c.exById('ez_preacher'); check(ex && ids(`Your ${ex.en.toLowerCase()} went up`).join() === 'ez_preacher' && ids(`Your ${ex.en.replace(/ /, '-')}s went up`).join() === 'ez_preacher', `spots: a logged exercise by its name, hyphens and plural too (${ex && ex.en})`);
+  const t = 'Keep the Bench Press heavy. Then bench press again, and leg extensions.', h = G.spots(t); check(h.length === 2 && t.slice(h[0].start, h[0].end) === 'Bench Press', `spots: each exercise once, with its place in the text (${h.map(x => x.id).join(', ')})`);
+  check(!ids('Do you have a squat rack?').length && !ids('Eat more protein and sleep well.').length, 'spots: a squat rack or plain words are not exercises');
+  check(/Done in the last 6 months[^\n]*never ask[^\n]*preacher/i.test(G.brief('plan', 'gym', 'what about my biceps?').text), 'the coach is told what they train with, so it never asks if they have it');
+}
+{
+  const c = boot({}); c.profile.gymReps = '5-8'; const w = c.gcWorkout({ name: 'Legs', exercises: [{ name: 'Hack squat', sets: 4, reps: '10-12' }, { name: 'Standing calf raise', sets: 4, reps: '12-15' }, { name: 'Wrist curl', sets: 3, reps: '12-15' }] });
+  check(w && w.tpl.exercises.map(x => x.reps).join() === '5-8,12-15,12-15', `a chosen 5-8 rep range is for the big lifts; calves and forearms keep their higher reps (${w && w.tpl.exercises.map(x => x.reps).join()})`);
+}
 // ================================================================ Owner 22 Dec 2026: how tired the muscles are (muscle work before it + the clock)
 {
   // tw: a workout with real tick times: [[exId, minute of the first set, [[w, r], …]], …], sets 3 min apart
@@ -409,7 +421,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const S = [ses(3, [['bench', [[60, 10]]], ['lat_pulldown', [[50, 10]]]])];
   const c = boot({ sessions: S, tpls: [{ id: 't1', name: 'My Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '8-12', rest: 120 }] }] });
   const b = c.GymIntel.brief('plan', 'gym', 'Build me a push workout for 45 minutes');
-  check(/Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text), 'workout request: saved workouts and equipment go in (recovery comes from the shared sheet)');
+  check(/Saved workouts \(PLANNED[^\n]*:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text), 'workout request: saved workouts and equipment go in (recovery comes from the shared sheet)');
   const names = c.GymIntel.names();
   check(!/Treadmill/i.test(names) && !/Dumbbell Curl/.test(names) && /Bench press/i.test(names), 'workout request: the exercise list is only their equipment (no dumbbells for a barbell + cable athlete)');
   const w = c.gcWorkout({ name: 'Push', exercises: [{ name: 'Bench Press', sets: 4, reps: '8-12' }, { name: 'Bench Press', sets: 3 }, { name: 'Smith Machine Bench Press', sets: 3 }, { name: 'Moon Laser Press', sets: 3 }, { name: 'Overhead Press', sets: 20 }] });
@@ -592,8 +604,8 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const ms = Math.min(first.ms, ...[0, 1, 2, 3].map(() => timed(boot({ sessions: S, tpls: T })).ms));
     const pw = c.gcPrompt(ch('Build me a push workout'), null, 'Build me a push workout');
     const all = c.gcNames().length;
-    check(!pq.includes('Exercise list') && pq.length < 12500, `prompt size (Coaches 2.0: one full packet, ≤ ~1.8× the old 7,000; owner allows 2–3×): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
-    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 12500, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
+    check(!pq.includes('Exercise list') && pq.length < 16000, `prompt size (Coaches 2.0: one full packet, owner allows 2–3× the old 7,000; 1 Jan 2027: 1,500 letters went to his livelier personality): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
+    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 16000, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
     check(ms < 150, `speed: building the prompt over 200 workouts takes ${ms} ms`);
   }
   // ================================================================ 22. Refinement Patch 36 (#22): Intensity / Rep Range cards only until set

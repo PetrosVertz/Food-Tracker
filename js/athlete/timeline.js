@@ -68,13 +68,14 @@ const AthleteTimeline = (() => {
 
   // month by month, newest first: workouts, new bests (2 named), weight first → last, target / goal changes, injuries, goal weight, notes.
   // For the context part (the AI reads it for "since when / how far have I come"; it never recites it).
-  function summary(months){ months = Math.max(1, Math.min(+months || 6, 24)); const by = {};
+  // noNotes: without what they told the coaches (the notes part already has every one of those lines)
+  function summary(months, noNotes){ months = Math.max(1, +months || 6); const by = {};
     all().forEach(e => { const m = e.d.slice(0, 7); (by[m] = by[m] || []).push(e); });
     return Object.keys(by).sort().reverse().slice(0, months).map(m => { const E = by[m], n = k => E.filter(e => e.kind === k), bits = [];
       if(n('workout').length) bits.push(`${n('workout').length} workouts`);
       const pr = n('pr'); if(pr.length) bits.push(`${pr.length} new best${pr.length > 1 ? 's' : ''} (${pr.filter(e => /^new best/.test(e.text)).slice(0, 2).map(e => e.text.replace(/^new best: /, '')).join(', ') || 'volume'})`);
       const wt = n('weight').slice().reverse(); if(wt.length) bits.push(wt.length > 1 ? `weight ${wt[0].text.replace('weight ', '')} → ${wt[wt.length - 1].text.replace('weight ', '')}` : wt[0].text);
-      ['goal', 'targets', 'goalWeight', 'injury', 'healed', 'note'].forEach(k => n(k).slice(0, 2).forEach(e => bits.push(`${e.text} (${e.d.slice(8)})`)));
+      ['goal', 'targets', 'goalWeight', 'injury', 'healed', ...(noNotes ? [] : ['note'])].forEach(k => n(k).forEach(e => bits.push(`${e.text} (${e.d.slice(8)})`)));
       return bits.length ? `${m}: ${bits.join('; ')}` : ''; }).filter(Boolean); }
 
   // Coaches 3.0 C7: phases (bulk / cut / recomp) with dates, from the goal in targets.hist (the goal in force before each change day) and

@@ -882,6 +882,8 @@ const E2E = [
   { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-editor-e2e.js', ok: 'workout template editor e2e', fail: 'workout template editor e2e', strict: false, t: 240000 },
   { f: 'tools/coach-chat-e2e.js', ok: 'Coach chat e2e (date, calendar, keywords, retry, copy)', fail: 'Coach chat e2e', strict: true, t: 240000 },
+  { f: 'tools/coach-facts-e2e.js', ok: 'what the coaches are told e2e (fact sheet, new cards)', fail: 'what the coaches are told e2e', strict: true, t: 180000 },
+  { f: 'tools/coach-progress-e2e.js', ok: 'coach progress answers e2e', fail: 'coach progress answers e2e', strict: true, t: 180000 },
   { f: 'tools/coach-charts-e2e.js', ok: 'coach charts + cards e2e', fail: 'coach charts + cards e2e', strict: true, t: 180000 },
   { f: 'tools/coach-dock-e2e.js', ok: 'coach docking e2e', fail: 'coach docking e2e', strict: false, t: 240000 },
   { f: 'tools/lifters-e2e.js', ok: 'simulated lifters (weights that fit, increases they can do, no false cards) e2e', fail: 'simulated lifters e2e', strict: true, t: 180000 },

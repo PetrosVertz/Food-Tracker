@@ -108,10 +108,33 @@ const Away = (() => {
     return null; }
 
   // ---------- for the coaches ----------
+  // the day they said they are back, from what they told a coach during (or up to 2 weeks before) this time away ("back on 7 January"): 'YYYY-MM-DD' | null.
+  // Read only, from the coaches' notes; the record itself keeps no end date (only the user ends Away Mode)
+  const MON = ['jan|ιαν', 'feb|φεβ', 'mar|μαρ', 'apr|απρ', 'may|μαι', 'jun|ιουν', 'jul|ιουλ', 'aug|αυγ', 'sep|σεπ', 'oct|οκτ', 'nov|νοε', 'dec|δεκ'];
+  const BACK = /\b(back|home|return(s|ing)?|until|till|to)\b|[-–]|επιστρ|γυρ[ιν]|πισω|μεχρι|εωσ|ωσ /;
+  function dayIn(s, from){ const fix = (d, m, y) => { let k = null; for(const yy of y ? [y] : [+from.slice(0, 4), +from.slice(0, 4) + 1]){ const z = `${yy}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if(z >= from && !isNaN(ms(z)) && new Date(ms(z)).getUTCDate() === +d){ k = z; break; } } return k; };
+    const out = [], w = MON.map((r, i) => [new RegExp('^(' + r + ')'), i + 1]), mon = x => (w.find(([r]) => r.test(x)) || [])[1];
+    for(const m of s.matchAll(/(\d{4})-(\d{2})-(\d{2})/g)) out.push([m.index, fix(+m[3], +m[2], +m[1])]);
+    for(const m of s.matchAll(/(\d{1,2})(?:st|nd|rd|th|η|ησ)?\s+(?:of\s+)?([a-zα-ω]{3,})/g)) if(mon(m[2])) out.push([m.index, fix(+m[1], mon(m[2]))]);
+    for(const m of s.matchAll(/([a-zα-ω]{3,})\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!:)/g)) if(mon(m[1])) out.push([m.index, fix(+m[2], mon(m[1]))]);
+    const l = out.filter(x => x[1]).sort((a, b) => a[0] - b[0]); return l.length ? l[l.length - 1][1] : null; }   // "from 20 December to 7 January": the last one
+  function backOn(){ const e = now(); if(!e || typeof AthleteMemory === 'undefined' || !AthleteMemory.list) return null; const td = today(), lo = add(e.from, -14); let best = null;
+    try{ AthleteMemory.list().forEach(x => { const s = String(x && x.text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ'); if(!BACK.test(s) || !/trip|travel|\baway\b|\bback (on|in|home|by|from|to|at)\b|\bhome\b|holiday|vacation|\breturn|ταξιδ|λειπ|διακοπ|γυρ|επιστρ|πισω/.test(s) || /injury|reported/.test(x.kind || '')) return;   // never an injury note ("my back")
+      const said = x.at ? new Date(x.at).toLocaleDateString('en-CA') : x.day || td; if(said < lo) return; const d = dayIn(s, e.from); if(d && d > td && diff(td, d) <= 120 && (!best || said >= best.said)) best = { d, said }; }); }catch(err){ return null; }
+    return best && best.d; }
+  // they told a coach about a trip that is going on, but Away Mode is off: the plan may not apply (owner, 1 Jan 2027). '' when it is on or nothing was said
+  function told(){ if(now() || typeof AthleteMemory === 'undefined' || !AthleteMemory.list) return ''; const td = today(); let x = null; try{ x = AthleteMemory.list().find(n => { if(n.kind !== 'context') return false; const s = String(n.text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+      if(!/\btrip\b|travel|\baway\b|holiday|vacation|ταξιδ|λειπ|διακοπ/.test(s)) return false; const from = n.at ? new Date(n.at).toLocaleDateString('en-CA') : td, d = BACK.test(s) ? dayIn(s, add(from, -14)) : null; return !d || d > td; }); }catch(e){}
+    return x ? ' They told a coach about a trip (in their notes below) but Away Mode is off: if it covers today, the week plan does not apply, so do not push it; show that you know about the trip, and if it is not clear whether they are away right now, ask once.' : ''; }
+  // the Gym Coach's opening words while away (no AI): he knows it before they say anything (owner, 1 Jan 2027). '' = the usual opening
+  const paused = () => { const e = now(); return e && e.why !== 'break' ? e : null; };   // travelling or sick: the week plan does not apply now
+  function hello(){ const e = now(); if(!e || e.why === 'break') return ''; if(e.why === 'sick') return T_('coachGymSick'); const b = backOn();
+    return T_('coachGymAway', { b: b ? T_('coachAwayBack', { d: new Date(b + 'T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'long' }) }) : '' }); }
   function aiLine(){ const e = now(), td = today(), W = { travel: 'travelling', sick: 'sick', break: 'on a long break from the app' };
-    if(e) return ` Away Mode is on: they are ${W[e.why]} since ${e.from}. Their normal routine is paused: missed workouts, supplements and food logs in this time are not a habit and not a failure, so do not count them, mention them as misses or push the plan. ${e.why === 'sick' ? 'Rest first; no hard training until they feel well.' : 'If they ask: short hotel or bodyweight workouts and simple eating-out choices.'}`;
+    const bk = backOn();
+    if(e) return ` Away Mode is on: they are ${W[e.why]} since ${e.from}. Their normal routine is paused: missed workouts, supplements and food logs in this time are not a habit and not a failure, so do not count them, mention them as misses or push the plan.${bk ? ` They told you they are back on ${bk}.` : ''} ${e.why === 'break' ? '' : `THE WEEK PLAN DOES NOT APPLY until they are home: there is no session today or tomorrow, so never say "tomorrow's session", "go ahead and train" or "ready for your next workout"; talk about the first workout back${bk ? ` (from ${bk})` : ''} instead. Say it yourself, do not wait to be asked: the first time in this chat that training, progress, recovery or the plan comes up, show in a few words that you know they are ${W[e.why]}${bk ? ' and when they are back' : ''}, then fit the whole answer to it; after that only when it matters. `}${e.why === 'sick' ? 'Rest first; no hard training until they feel well.' : 'If they ask: short hotel or bodyweight workouts and simple eating-out choices.'}`;
     const l = list().filter(x => x.to && diff(x.to, td) <= 14).pop();
-    return l ? ` They were ${W[l.why]} from ${l.from} to ${l.to} (Away Mode): missed days in that time say nothing about their habits; ease them back in.` : ''; }
+    return told() + (l ? ` They were ${W[l.why]} from ${l.from} to ${l.to} (Away Mode): missed days in that time say nothing about their habits; ease them back in.` : ''); }
 
   // ---------- the window (#ovAway) and the notification ----------
   // short = no weekday, for the note: some browsers write "Mon, 21 Dec", which pushed it onto one more line
@@ -161,5 +184,5 @@ const Away = (() => {
     if(!r) return toast(T_('awBad'), undefined, undefined, 'date');
     close('ovAway'); say(r.text, r.undo); });
 
-  return { list, isOff, now, count, reach, lastTrip, weight, auto, start, stop, still, remove, suspect, review, home, aiLine, answer, openWin, banner, paint, notify, day: D };
+  return { backOn, hello, paused, list, isOff, now, count, reach, lastTrip, weight, auto, start, stop, still, remove, suspect, review, home, aiLine, answer, openWin, banner, paint, notify, day: D };
 })();

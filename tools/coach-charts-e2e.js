@@ -86,15 +86,15 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   const g = await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].map(c => ({ t: c.querySelector('.cchead b').textContent, x: c.textContent })));
   const rec = g.find(c => /Muscle Recovery/.test(c.t)), wk = g.find(c => /Last Workout: Push/.test(c.t));
   ok(rec && /(Fresh|Recovering|Fatigued)/.test(rec.x) && !/\d+\s?h\b/.test(rec.x) && wk && /3 sets/.test(wk.x) && /55/.test(wk.x), `gym chat: two cards in one answer, recovery as Fresh / Recovering / Fatigued (no hours) and the last workout (${g.map(c => c.t).join(' + ')})`);
-  ok(await page.evaluate(() => { const r = CoachCharts.render({ kind: 'strength' }); return !!(r && /Bench/i.test(r.title) && /<svg/.test(r.html)); }), 'strength card with no exercise named: your most-trained lift');
+  ok(await page.evaluate(() => { const r = CoachCharts.render({ kind: 'strength' }); return !!(r && r.title === t('chProgress') && /<svg/.test(r.html) && /data-cxmus="chest"/.test(r.html)); }), 'strength card with no exercise named: the whole body, never one lift');
   mode = 'none'; const n0 = g.length;
   await page.click('#coachChips [data-cg="recovery"]');
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(300);
   const n1 = await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].filter(c => /Muscle Recovery/.test(c.textContent)).length);
   ok(n1 === 2, `a quick-reply chip brings its card even when the AI picked none ("Am I Recovered?" → recovery card; ${n0} → ${n1} recovery cards)`);
-  await page.click('#coachChips [data-cg="strength"]');
+  await page.click('#coachChips [data-cg="progress"]');
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(300);
-  ok(await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].some(c => /Strength/.test(c.textContent) && c.querySelector('svg'))), '"How Am I Progressing?" brings a strength progression chart');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].some(c => /Your Progress/.test(c.textContent) && /overall strength/.test(c.textContent) && c.querySelector('svg'))), '"How Am I Progressing?" brings the whole-body progress card');
   // text, chart, text, chart, text: each part waits for the one before it (the chart pops in after its paragraph, then the next paragraph is written)
   mode = 'mark';
   await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'walk me through it'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });

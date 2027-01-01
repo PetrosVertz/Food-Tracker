@@ -329,7 +329,7 @@ function lwSub(st){ return `${lwAmtLbl(st)} · ${lwCalc(st).kcal} kcal`; }
 const lwSubH = st => `${esc(lwAmtLbl(st))} · ${lwMacros(lwCalc(st))}`;
 // Refinement Patch 24 (#51): a food is "selected" when a draft with the same identity is in the basket (LW.added) — never a cosmetic flag
 // a food saved from an AI estimate (Food Coach or a quick estimate) says so: a small Estimate tag with the AI badge after it
-const lwEstTag = info => { const f = info && info.food; return f && (f.source === 'estimate' || f.via === 'coach') ? `<span class="sttag est">${t('lwEstTag')}</span>${AI.badge()}` : ''; };
+const lwEstTag = info => { const f = info && info.food; return f && (f.source === 'estimate' || f.via === 'coach') ? `<span class="sttag est">${t('lwEstTag')}</span>` : ''; };
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
 // an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
@@ -936,12 +936,12 @@ const logQGenInfo = g => ({ ...fInfo_({ ...g, unit: g.unit }), name: L(g), icon:
 // The prompt is short on purpose: the context is one line (FoodCoach.context), the chat is the last 4 lines, the library only what shares a word.
 function logQPrompt(txt, ch, fix, ed){
   const ln = lang === 'el' ? 'Greek' : 'English', conv = logQConv(ch);
-  return `${AI.voice('chef')}Here you are Food Coach, the chef robot in the food tracker, for someone who lifts weights. No lectures, no talk about how you calculate. If something is unknown, say so.
+  return `${AI.voice('chef')}Here you are Food Coach, the chef robot in the food tracker, for someone who lifts weights. Good company at the table, not a calorie police officer. No lectures, no talk about how you calculate. If something is unknown, say so.
 Context: ${FoodCoach.context()}
 ${conv ? `Recent chat:\n${conv}\n` : ''}User: """${txt}"""
 Only the logged foods in Context count as eaten: never treat foods you suggested or listed in this chat as eaten until they appear there. You can see every logged food with its macros and the user's usual day, so use them to explain totals (e.g. why fat is high today). Talk like a normal conversation. If they repeat or re-ask something already in the chat or on the list on screen, answer it again in full: you may say you had it before ("like I said, …"), then give the whole answer and the full list again. Never refuse, never point them back to an earlier message. Stay on food, nutrition, supplements, drinks, cooking and how eating affects their training and body goals; for anything else say in one friendly line that you are the food coach and leave it.
 intent: "log" = they say what they ate or drank (even if they also ask something), or correct the list; "suggest" = they ask what to eat to fit their targets; "answer" = a question in your area (food, nutrition, macros, eating for recovery, sleep, supplements, hydration) or about recovery; "chat" = anything else.${ed ? logEditAsk(ed) : ''}
-reply: ${ln}, usually short (about ${AI.words(60)} words), longer when they ask for detail, a plan or an explanation (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
+reply: ${ln}, usually short (about ${AI.words(60)} words), longer when they ask for detail, a plan or an explanation (bullets only when listing, as the formatting rules say). For "log": a short natural reaction to the food itself, like a friend would (not "logged" or "noted"; not a verdict on it), plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
 meals (only for "suggest", else []): answer exactly what they asked. When it is about ONE meal or snack (tonight, dinner, now, a snack) or names an amount (e.g. "95 g protein"): 1-3 ALTERNATIVE options for that meal, each one ALONE meeting what they asked, and pick = true. Otherwise 1-3 simple meals or snacks that together fit what is left of the day's targets in Context (never over it), and pick = false. From common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix, !!ed) : ''}
@@ -1490,8 +1490,8 @@ function logEditAI(r, ed, day, ch, reply, txt){
 function logQTalk(){ const b = (typeof Persona === 'object' && Persona.prefs && Persona.prefs().base) || 'balanced'; return t('logQTalk_' + (['balanced', 'motivator', 'analytical'].includes(b) ? b : 'balanced')); }
 // thanks / hello / totals, in plain words
 function logQQuick(q, prev){
-  if(q.kind === 'thanks') return t('logQThanks');
-  if(q.kind === 'hi') return t('logQHi');
+  if(q.kind === 'thanks') return Persona.line('logQThanks');
+  if(q.kind === 'hi') return Persona.line('logQHi');
   const v = (o, k) => k === 'kcal' ? `${Math.round(o.kcal)} kcal` : `${fmt(Math.round(o[k]))} g ${t('logQN_' + k)}`;
   if(q.kind === 'last') return t('logQAnsLast', { v: v(logQTot(prev), q.key) }) + (prev.items.some(it => !it.st) ? ' ' + t('logQAnsMiss') : '');
   const tg = targetFor(curDay), tk = { kcal: 'k', p: 'p', c: 'c', f: 'f' }[q.key];
@@ -1654,7 +1654,7 @@ function logQUndoOf(m, a){
 // wiring (called once from wire/03, where the Log Food sheet is wired): Food Coach answers with logQSend; the rows inside its cards
 function logQWire(){
   // keep: a message that names a dish or a food the app knows stays with Food Coach even if it also says "gym" (no handoff; Athlete OS routing)
-  Coach.setup('chef', { kind: 'chef', first: () => t('coachFoodHi'), send: logQSend, camera: true, scan: () => startScan('log'),
+  Coach.setup('chef', { kind: 'chef', first: () => Persona.line('coachFoodHi'), send: logQSend, camera: true, scan: () => startScan('log'),
     keep: txt => { try{ if(mealDetect(txt).dish) return true; const w = norm(txt).split(' '); return w.some(x => x.length >= 4 && foodWords().has(x)); }catch(e){ return false; } },
     persist: { load: (id, ch) => logQRestore(ch), save: (id, msgs) => msgs ? logQPersist(msgs) : FoodCoach.chatClear() } });   // Food Coach 2.0: the chat survives a restart (coach.js persist)
   // Patch 35 (#64): the Shopping Coach is the same Food Coach conversation (same memory, fridge and food facts), opened from Shopping with the Fridge AI robot

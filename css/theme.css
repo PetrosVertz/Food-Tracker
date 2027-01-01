@@ -2077,6 +2077,8 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 .cname b,.cname small{display:block} .cname b{color:var(--t-text);font-size:18px;font-weight:var(--w-bold)} .cname small{color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-reg)}
 .cmsg.bot .ctext{flex:none;padding-top:0;font-size:16px;line-height:1.5;white-space:normal}
 .cmsg.bot .ctext.cwork{font-size:var(--fs-label)}
+/* the answer while it is being written looks exactly like the finished one (the "thinking" line is a flex row: it squeezed paragraphs side by side) */
+.cmsg.bot .ctext.cwork.clive{display:block;min-height:0;font-size:16px;color:var(--t-text)}
 .ctext p{margin:0} .ctext p+p,.ctext p+ul,.ctext p+ol,.ctext ul+p,.ctext ol+p{margin-top:.65em}
 .ctext ul,.ctext ol{margin:0;padding-left:1.3em} .ctext li+li{margin-top:.3em} .ctext b{font-weight:var(--w-bold)}
 .cmsg.bot .ccacts{justify-content:flex-start}
@@ -2372,7 +2374,16 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .chartcard .cctab{font-size:var(--fs-label)} .chartcard .cctab th,.chartcard .cctab td{padding:9px 4px} .chartcard .cctab tbody th{padding-right:8px} .chartcard .cctab td{color:var(--t-muted)} .chartcard .cctab td.on,.chartcard .cctab tr.on td{color:var(--t-text);font-weight:var(--w-bold)}
 .chartcard .cctab thead th{font-size:11px} .ccsame{color:var(--t-muted);font-size:12px}
 .chartcard .statgrid>div{align-items:flex-start;padding:10px 12px} .chartcard .statgrid b{font-variant-numeric:tabular-nums}
-.ccrows li{padding:9px 0;border-top:1px solid var(--t-line);align-items:center} .ccrows b{display:inline-flex;align-items:center;gap:8px;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med)}
+.ccrows li{padding:9px 0;border-top:1px solid var(--t-line);align-items:center} .ccrows b{display:inline-flex;align-items:center;gap:8px;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med);white-space:nowrap}
+/* rows that open the app's own window (an exercise, a muscle): name + small line, a thin bar, the change, an arrow (owner, 1 Jan 2027) */
+.cclinks{gap:0} .cclinks li{display:block;padding:0}
+.cclink{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 0;border:0;background:none;color:var(--t-text);font:inherit;font-size:var(--fs-label);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cclink:active{opacity:.6} .cclink:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:8px}
+.cclink>span{flex:1 1 0;min-width:0} .cclink em{display:block;font-style:normal;font-size:var(--fs-body);line-height:1.25;overflow-wrap:anywhere} .cclink small{color:var(--t-muted);font-size:12px} .cclink>span small{display:block;margin-top:1px}
+.chartcard .cclink>.ccbar{flex:0 0 64px;height:6px} .chartcard .ccbar.b-warn>i{background:var(--kw-warn)} .chartcard i.t-supp,.chartcard .ccbar.b-supp>i{background:var(--t-supp)} .chartcard i.t-gold,.chartcard .ccbar.b-gold>i{background:var(--t-gold)} .cclink>b{flex:none;gap:6px} .cclink>svg{flex:none;color:var(--t-muted)}
+/* an exercise name in the coach's text: a dotted line under it, a tap opens the exercise */
+.cxl{display:inline;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;text-decoration:underline dotted var(--t-accent-ink,var(--t-accent)) 1.5px;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.cxl:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
 .ccdots{display:inline-flex;gap:4px} .ccdots i{width:8px;height:8px;border-radius:99px;background:var(--t-accent)}
 .ccrecg{display:flex;flex-direction:column;gap:12px} .ccrecg p{margin:0 0 8px;font-size:12px;font-weight:var(--w-bold)}
 .ccpills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px} .ccpills li{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--t-sel);font-size:var(--fs-label);color:var(--t-text)} .ccpills i{width:7px;height:7px;border-radius:99px}
@@ -2382,7 +2393,7 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .chartcard .ccsteps li:last-child{padding-bottom:0} .chartcard .ccsteps li:not(:last-child)::before{content:'';position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--t-sel)}
 .chartcard .ccsteps b{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on);font-size:13px;font-weight:700} .chartcard .ccsteps span{padding-top:4px}
 /* Premium answers (owner, 9 Dec 2026): the first line (the takeaway) in bold (body stays 16px, Coach chat spec), amounts in the accent colour, round bullets */
-.cmsg.bot .ctext>p:first-child:not(:only-child){font-weight:var(--w-bold)} .cmsg.bot .ctext>p:first-child:not(:only-child) .ckw{font-weight:inherit}
+.cmsg.bot .ctext .clead{font-weight:var(--w-bold)} .cmsg.bot .ctext .clead :is(.ckw,.cxl){font-weight:inherit}
 .cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
 .cmsg.bot .ctext ul{list-style:none;padding-left:0} .cmsg.bot .ctext ul>li{position:relative;padding-left:1.1em} .cmsg.bot .ctext ul>li::before{content:'';position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:99px;background:var(--t-accent)}
@@ -3031,8 +3042,8 @@ body:has(#ovTour.open) .toast{visibility:hidden!important}
 .accuse{margin:var(--s3) 0} .accuse span{display:block;margin-bottom:var(--s2);color:var(--t-muted)} .accuse i{display:block;height:8px;border-radius:4px;background:var(--t-card2);overflow:hidden} .accuse b{display:block;height:100%;border-radius:4px;background:var(--t-accent)}
 .aioklist{margin:var(--s3) 0 0;padding-left:20px} .aioklist li{margin:0 0 var(--s3)}
 #accBody .hint a,:is(#aiOkMore,#copyOkMore) a{color:var(--t-accent-ink,var(--t-accent))}
-/* the coach chat says that it is an AI (js/coach.js draw, index.html #coachAi) */
-.caisay{margin:0;text-align:center} #ovCoach .ctitle .aibadge{flex:none;margin:0}
+/* the coach chat says that it is an AI: the line on top (js/coach.js draw) and "AI Assistant" under his name; no label next to the date (owner, 1 Jan 2027) */
+.caisay{margin:0;text-align:center}
 
 /* ---------- See-through page tiles (owner 31 Dec 2026: "B but a bit less see-through") ----------
    Over a background layer (Background Icons on, or a Special Look) the tiles of every page are the card colour at 48 % with a thin edge, so the background and its

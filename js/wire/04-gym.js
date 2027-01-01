@@ -538,12 +538,12 @@ makeSwipeDelete($('sesBody'), '.setrow', row => { const xi = +row.closest('[data
 const gcStarters = () => [t('gcAskW'), ...(tpls.length ? [t('gcAskImp')] : []), ...(sessions.some(s => s.date && -daysUntil(s.date) <= 3) ? [t('gcAskDeb')] : []), t('gcAskSets')];
 // one conversation for the three Gym Coach doors (share: 'gym'), kept 7 days; the live workout's door adds its live data to the answers (gym.js gcPrompt)
 const gcPersist = { load: () => GymIntel.chatLoad('gym', null), save: (id, msgs) => GymIntel.chatSave('gym', msgs, null) };
-Coach.setup('gym', { kind: 'gym', share: 'gym', camera: true, send: gymCoachSend, starters: gcStarters, persist: gcPersist });
+Coach.setup('gym', { kind: 'gym', share: 'gym', camera: true, first: () => Away.hello() || Persona.line('coachGymHi'), send: gymCoachSend, starters: gcStarters, persist: gcPersist });
 // 0.7.8: the Start Workout window's door: opened from the robot in its title bar, no floating bubble
 Coach.setup('gymstart', { kind: 'gym', share: 'gym', camera: true, send: gymCoachSend, starters: gcStarters, persist: gcPersist });
 $('stCoach').addEventListener('click', () => { Phone.haptic(); Coach.open('gymstart'); });
 // the live workout's door: the sweatband robot bubble, its own opening message
-Coach.setup('gymlive', { kind: 'gym', share: 'gym', camera: true, first: () => t('gcLiveHi'), send: gymCoachSend, persist: gcPersist });
+Coach.setup('gymlive', { kind: 'gym', share: 'gym', camera: true, first: () => Persona.line('gcLiveHi'), send: gymCoachSend, persist: gcPersist });
 
 // Profile › Leaderboards: no body weight or sex yet → Settings › Body (tiers need both)
 // 0.7.9 leaderboards: Add a 1RM
