@@ -715,14 +715,18 @@ const GymIntel = (() => {
   // and the AI picks what it uses; more comes through the data tools (AthleteTools). Exercise and muscle NAMES in the message are still looked
   // up (that is parsing, not routing): their detail packs go in, and a follow-up within 30 minutes keeps them. intent is always 'all' now.
   const FOCUS = {};
-  function brief(mode, id, text){
+  // the exercises and muscles a message is about, kept for a follow-up within 30 minutes (and for the offline answer)
+  function focusOf(mode, id, text){
     let ids = mentioned(text), mus = muscles(text);
     const prev = FOCUS[id], recent = prev && Date.now() - prev.at < 30 * 6e4;
     if(!ids.length && recent) ids = prev.ids;
     if(!mus.length && recent && !mentioned(text).length) mus = prev.mus || [];
     if(!ids.length && mode === 'live' && typeof active !== 'undefined' && active){ const c = typeof active.cur === 'number' ? active.exercises[active.cur] : null, x = c || [...active.exercises].reverse().find(z => z.sets.some(s => s.done));
       if(x && lift(x.exId)) ids = [x.exId]; }
-    FOCUS[id] = { ids, mus, at: Date.now() };
+    FOCUS[id] = { ids, mus, at: Date.now() }; return { ids, mus };
+  }
+  function brief(mode, id, text){
+    const { ids, mus } = focusOf(mode, id, text);
     const eq = equipPack(), parts = [athletePack()], last = mode !== 'live' && !/no finished/i.test(debriefPack());
     if(mode === 'live') parts.push(livePack());
     if(ids.length) parts.push('About the exercises in question:\n' + focusPack(ids));
@@ -814,8 +818,8 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
   // the packet's parts one by one, for the Athlete Tree (js/athlete/tree.js)
-  const pack = { live: livePack, focus: focusPack, body: bodyPack, saved: savedPack, history: historyPack, progressing: progressingPack, debrief: debriefPack, past: pastPack, known: knownPack, athlete: athletePack,
+  const pack = { live: livePack, focus: focusPack, body: bodyPack, saved: savedPack, history: historyPack, progressing: progressingPack, debrief: debriefPack, past: pastPack, known: knownPack, athlete: athletePack, names,
     equipLine(){ const e = equipPack(); return `${e.join(', ') || 'unknown (assume a normal gym)'}.${e.length ? machinePack() : ''}`; } };
-  return { pack, light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, muscles, spots, brief, names, equipment, voice, offline,
+  return { pack, light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, muscles, spots, brief, focusOf, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();

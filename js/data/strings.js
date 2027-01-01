@@ -2687,5 +2687,10 @@ Object.assign(S, {   // owner, 1 Jan 2027: the coach's own lines are friendlier 
   logQHi_3: ['Hello! The kitchen is open. Tell me what you ate, or ask away.', 'Γεια! Η κουζίνα είναι ανοιχτή. Πες μου τι έφαγες ή ρώτα ελεύθερα.'],
   logQThanks: ['Anytime! You eat, I count. Fair deal.', 'Όποτε θες! Εσύ τρως, εγώ μετράω. Δίκαιη συμφωνία.'],
   logQThanks_2: ['My pleasure. See you at the next meal.', 'Χαρά μου. Τα λέμε στο επόμενο γεύμα.'],
+  // Athlete Tree: what a coach is looking up, by branch group ({x} = an exercise or muscle)
+  trLookX: ['Checking your {x}…', 'Κοιτάζω: {x}…'], trLook: ['Checking your records…', 'Κοιτάζω τα στοιχεία σου…'],
+  trLook_training: ['Checking your training…', 'Κοιτάζω την προπόνησή σου…'], trLook_g_recovery: ['Checking your recovery…', 'Κοιτάζω την αποκατάστασή σου…'],
+  trLook_g_food: ['Checking your food…', 'Κοιτάζω το φαγητό σου…'], trLook_g_body: ['Checking your weight…', 'Κοιτάζω το βάρος σου…'],
+  trLook_g_supps: ['Checking your supplements…', 'Κοιτάζω τα συμπληρώματά σου…'], trLook_g_history: ['Looking back…', 'Κοιτάζω πιο πίσω…'],
   logQThanks_3: ['Any time. That\'s what the hat is for.', 'Όποτε θες. Γι\' αυτό φοράω τον σκούφο.']
 });

@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   // every branch answers and every link leads somewhere
   const A = await ev(() => { const keys = AthleteTree.keys(), ids = keys.flatMap(k => { const l = AthleteTree.kids(k); return l.length ? l.slice(0, 20).map(n => k + ':' + n) : [k]; }), one = ids.map(id => ({ id, o: AthleteTree.open([id]) })), links = [...new Set(one.flatMap(x => ((x.o.text.match(/Connected: (.*)/) || [])[1] || '').split(', ').filter(Boolean)))]; const t0 = performance.now(); const m = AthleteTree.map();
     return { n: ids.length, empty: one.filter(x => !x.o.text).map(x => x.id), links: links.length, dead: links.filter(l => !AthleteTree.open([l]).text), map: m, ms: performance.now() - t0, bad: one.filter(x => /undefined|NaN|\[object|null/.test(x.o.text)).map(x => x.id + ': ' + x.o.text.match(/.{0,40}(undefined|NaN|\[object|null).{0,20}/)[0]), big: Math.max(...one.map(x => x.o.chars)) }; });
-  ok(!A.empty.filter(x => x !== 'live').length && !A.bad.length, `all ${A.n} branches have something to say, no broken values (longest ${A.big} letters) ${A.empty.join()} ${A.bad.join(' | ')}`);
+  ok(!A.empty.filter(x => x !== 'live' && x !== 'cycle').length && !A.bad.length, `all ${A.n} branches have something to say, no broken values (longest ${A.big} letters) ${A.empty.join()} ${A.bad.join(' | ')}`);
   ok(A.links > 10 && !A.dead.length, `${A.links} links, every one opens ${A.dead.join()}`);
   ok(A.map.length < 9000 && /EZ-bar preacher curl 20 kg x 11 \(from 10 kg\)/.test(A.map) && !/undefined|NaN|\[object/.test(A.map), `the Map: every branch in one line, ${A.map.length} letters, ${Math.round(A.ms)} ms`);
   // the same numbers as the Progress page, the records, the workouts

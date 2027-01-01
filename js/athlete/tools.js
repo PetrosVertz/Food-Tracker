@@ -182,13 +182,14 @@ const AthleteTools = (() => {
       return Object.entries(s.activeSession.acuteFatigueByHead).sort((x, y) => (+y[1].fatigue || +y[1] || 0) - (+x[1].fatigue || +x[1] || 0)).slice(0, 10).map(([h, v]) => `${h} ${typeof v === 'object' ? JSON.stringify(v) : r1(v)}`).join('; '); } },
     recoverySupport: { desc: 'RECOVERY+ sleep and nutrition support: is food / sleep supporting recovery, goal assessment, reason codes', run(){
       const s = recSnap(); if(!s) return 'RECOVERY+ unknown.'; const n = s.support && s.support.nutrition, sl = s.support && s.support.sleep;
-      return `Nutrition for recovery: ${n ? `${n.status} (${n.confidence}; goal ${n.goalContext || '?'}: ${n.goalAssessment || 'unknown'}; ${n.reasons.join(', ') || 'no reasons'}; ${n.eligibleCompletedDays} finished days)` : 'not shared / unknown'}. Sleep: ${sl ? `${sl.status} (${sl.observedNights} nights; ${sl.reasons.join(', ')})` : 'no sleep data (unknown, not poor)'}.`; } },
+      return `Nutrition for recovery: ${n ? `${n.status} (${n.confidence}; goal ${n.goalContext || '?'}: ${typeof n.goalAssessment === 'string' ? n.goalAssessment : n.goalAssessment ? `energy ${String(n.goalAssessment.observedEnergyRelation || 'unknown').replace(/_/g, ' ')}, weight ${n.goalAssessment.estimatedWeightTrend || 'unknown'}` : 'unknown'}; ${n.reasons.join(', ') || 'no reasons'}; ${n.eligibleCompletedDays} finished days)` : 'not shared / unknown'}. Sleep: ${sl ? `${sl.status} (${sl.observedNights} nights; ${sl.reasons.join(', ')})` : 'no sleep data (unknown, not poor)'}.`; } },
     recoveryHistory: { desc: 'daily RECOVERY+ summaries for the last {days} days (default 21): readiness and which groups were still recovering', run(a){
       const C = G('AthleteRecHist'); if(!C) return 'No recovery history yet.'; const l = C.list(Math.max(3, Math.min(90, +(a && a.days) || 21)));
       return l.length ? l.map(x => `${x.day}: ${x.overall}; recovering ${x.rec.join(', ') || 'none'}${x.felt ? '; user said: ' + x.felt : ''}`).join('\n') : 'No recovery history yet.'; } },
   };
 
-  const list = () => Object.entries(T).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
+  // keys: only these (the Athlete Tree: "open" reads the branches, a few look-ups that need words or days stay); without keys: all but the tree's own
+  const list = keys => (keys ? keys.filter(k => T[k]).map(k => [k, T[k]]) : Object.entries(T).filter(([, v]) => !v.tree)).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
   async function run(name, args, ctx){
     const t_ = T[name]; if(!t_) return `Unknown tool "${String(name).slice(0, 30)}".`;
     try{ return cut(await t_.run(args && typeof args === 'object' ? args : {}, ctx || {})); }catch(e){ try{ console.warn('athlete tool', name, e); }catch(_){} return `Tool ${name} failed (unknown).`; }

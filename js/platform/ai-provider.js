@@ -276,6 +276,7 @@ const OpenRouterProvider = openAICompat('openrouter', 'OpenRouter', 'https://ope
 //   - req.cacheFrom: the prompt from that letter on is the same fixed instructions every time (the coaches' rules, tools, cards, charts). It goes in
 //     `system` with a cache mark, so Claude reuses it at about a tenth of the price; the changing part (facts, today, the chat) is the user message.
 //     Other providers get the very same text as one prompt, as before.
+//     req.cacheMap (a later position): what follows it is a second cached block (the Athlete Tree's Map, the same during a chat).
 //   - no temperature: Claude Haiku 5.5 / Sonnet 5.5 refuse any non-default value (HTTP 400).
 //   - thinking is on by default and counts toward max_tokens, so room for it is added on top of the answer's own limit; the answer is read from the
 //     text blocks only. req.effort ('low' | 'medium' | 'high') sets how much it thinks; unset = the model's default.
@@ -284,14 +285,14 @@ const OpenRouterProvider = openAICompat('openrouter', 'OpenRouter', 'https://ope
 const CLAUDE_THINK_ROOM = 3000;
 function claudeBody(req, model){
   const cut = req.cacheFrom > 0 && req.cacheFrom < String(req.prompt).length ? req.cacheFrom : 0, full = String(req.prompt);
-  const fixed = cut ? full.slice(cut).trim() : '', varying = cut ? full.slice(0, cut) : full;
+  const map = cut && req.cacheMap > cut && req.cacheMap < full.length ? req.cacheMap : full.length, fixed = cut ? full.slice(cut, map).trim() : '', tail = cut ? full.slice(map).trim() : '', varying = cut ? full.slice(0, cut) : full;
   const T = req.turns ? aiTurns(req.turns) : { turns: [], lead: '' };
   const content = [...[].concat(req.images || []).map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })),
     { type: 'text', text: T.lead + varying + (req.json === false || req.talk ? '' : '\nAnswer with the JSON object only.') }];
   // Coaches 4.0: the chat so far as real turns (user / assistant), the newest one marked for the cache so the next message reuses it
   const turns = T.turns.map((x, i) => ({ role: x.role, content: [{ type: 'text', text: x.text, ...(i === T.turns.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}) }] }));
   return { model, max_tokens: (req.maxTokens || 1500) + CLAUDE_THINK_ROOM,
-    ...(fixed ? { system: [{ type: 'text', text: fixed, cache_control: { type: 'ephemeral' } }] } : {}),
+    ...(fixed ? { system: [fixed, tail].filter(Boolean).map(x => ({ type: 'text', text: x, cache_control: { type: 'ephemeral' } })) } : {}),
     ...(req.effort ? { output_config: { effort: req.effort } } : {}),
     messages: [...turns, { role: 'user', content }] };
 }
