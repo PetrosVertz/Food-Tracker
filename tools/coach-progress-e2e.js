@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Owner, 1 Jan 2027: a general "how am I progressing?" showed a chest dips graph, and the coach did not know the user was away. In the real app:
+// the whole-body progress card, one muscle's card, words and cards with the same numbers, exercise links and the windows they open, the text while
+// it is being written, and the coach's opening while away. Run: node tools/coach-progress-e2e.js (SHOT=<folder> saves pictures, LIGHT=1 in Light mode)
+const fs = require('fs'), path = require('path'), http = require('http');
+const root = path.join(__dirname, '..'); let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
+const pw = require('playwright');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+  if(!f.startsWith(root) || !fs.existsSync(f)){ r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms)), SHOT = process.env.SHOT || '', LIGHT = !!process.env.LIGHT;
+const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }], usageMetadata: { promptTokenCount: 500, candidatesTokenCount: 60, totalTokenCount: 560 } });
+(async () => {
+  const browser = await pw.chromium.launch(), errs = []; let reply = {}, prompt = '';
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOT ? 2 : 1, colorScheme: LIGHT ? 'light' : 'dark' });
+  await ctx.route(u => !u.href.startsWith(`http://localhost:${port}`), async (route, req) => { const u = req.url(); if(!/generativelanguage/.test(u)) return route.abort();
+    if(req.method() === 'GET') return route.fulfill({ json: { models: [{ name: 'models/gemini-flash-latest', supportedGenerationMethods: ['generateContent'] }] } });
+    prompt = JSON.stringify(req.postData() || ''); return route.fulfill({ json: gem({ workout: null, style: null, ...reply }) }); });
+  const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
+  await page.goto(`http://localhost:${port}/`);
+  await page.evaluate(light => { localStorage.clear(); const dk = d => d.toLocaleDateString('en-CA'), d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x; };
+    localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', theme: light ? 'light' : 'dark', lastBackup: new Date().toISOString() }));
+    localStorage.setItem('ft.settings.v1', JSON.stringify({ geminiKey: 'test-key', model: 'gemini-flash-latest', theme: light ? 'light' : 'dark' }));
+    localStorage.setItem('ft.targets.v1', JSON.stringify({ goal: 'bulk', bw: 80, gym: { k: 2800, p: 180, c: 320, f: 80 }, rest: { k: 2400, p: 170, c: 250, f: 75 } })); localStorage.setItem('ft.weights.v1', JSON.stringify({ [dk(d(3))]: 80 }));
+    // ten weeks of Push / Pull / Legs, every second day, until 13 days ago; chest dips are the lift done most often
+    const P = { Push: [['bench', 80, 8, .5], ['dips', 0, 10, 0], ['ohp', 45, 8, .25]], Pull: [['lat_pulldown', 60, 10, .6], ['ez_preacher', 24, 12, .35], ['dips', 0, 10, 0]], Legs: [['hack_squat', 100, 6, 1.5], ['leg_ext', 50, 12, -.2], ['dips', 0, 10, 0]] }, ses = [];
+    for(let n = 83, i = 0; n >= 13; n -= 2, i++){ const nm = ['Push', 'Pull', 'Legs'][i % 3], x = d(n); x.setHours(18, 0, 0, 0); ses.push({ id: 's' + i, date: dk(x), start: x.toISOString(), end: new Date(+x + 36e5).toISOString(), mins: 60, vol: 5000, name: nm, type: nm.toLowerCase(),
+      exercises: P[nm].map(([id, w, r, up]) => ({ exId: id, sets: [1, 2, 3].map(k => ({ id: 'z' + i + id + k, type: 'N', w: String(Math.round((w + up * i) * 2) / 2 || ''), r: String(r), done: true })) })) }); }
+    localStorage.setItem('ft.gym.sessions', JSON.stringify(ses)); }, LIGHT);
+  await page.goto(`http://localhost:${port}/?r=1`); await sleep(500);
+  await page.evaluate(() => { tpls.push({ id: 't1', name: 'Legs', type: 'legs', exercises: [{ exId: 'hack_squat', sets: 3, reps: '10-15' }] }); saveG('tpl'); for(let i = 0; i < 7; i++) gymPlan[i] = { tpl: 't1' }; saveG('plan'); });
+  const idle = () => page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 });
+  const ask = async (q, r) => { reply = r; await page.evaluate(q => { const ta = $('coachIn'); ta.value = q; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); }, q); await sleep(150); await idle(); await sleep(500); };
+  const last = () => page.evaluate(() => { const ms = [...document.querySelectorAll('#coachList .cmsg')], i = ms.map(m => m.classList.contains('me')).lastIndexOf(true); return ms.slice(i + 1).flatMap(m => [...m.querySelectorAll('.chartcard .cchead b')].map(b => b.textContent)); });
+  const shot = async n => { if(SHOT){ await sleep(900); await page.screenshot({ path: path.join(SHOT, n + (LIGHT ? '-light' : '') + '.png') }); } };
+  const shut = id => page.evaluate(id => close(id), id).then(() => sleep(450));
+
+  await page.evaluate(() => Coach.open('gym')); await sleep(600);
+  ok(await page.evaluate(() => !document.querySelector('#ovCoach .chead .aibadge') && /AI Assistant/.test($('coachList').textContent)), 'no AI label next to the date; "AI Assistant" stays under his name');
+  // 1. general question: the AI picks chest dips, the app shows the whole body
+  await ask('How is my strength progressing lately?', { reply: 'You are getting stronger where it counts. Your bench press and lat pulldown moved up over the last weeks, while leg extensions stayed flat.\n\n- Bench press: 3 sets of 8-10 reps\n- EZ-bar preacher curls: rest 2-3 minutes', chart: { kind: 'strength', exercise: 'Chest dips', say: 'Your strength went up across most of your muscles after the training block you finished, and the only thing that stood still were the leg extensions, which we can fix.' } });
+  let c = await last(); ok(c.join() === 'Your Progress', `a general progress question: the whole body, never one exercise (${c.join(' + ')})`);
+  const g = await page.evaluate(() => { const o = sbmOverview(), k = [...document.querySelectorAll('.chartcard')].pop(), x = [...document.querySelectorAll('#coachList .ctext')].filter(e => /getting stronger where/.test(e.textContent)).pop(); return { card: k.querySelector('.ccbig b').textContent, want: sbmPct(o.pct), rows: k.querySelectorAll('[data-cxmus]').length, sorted: o.rows.every((r, i, a) => !i || a[i - 1].pct >= r.pct), facts: CoachCharts.facts([]),
+    links: [...x.querySelectorAll('.cxl')].map(b => b.dataset.cxinfo), nums: [...x.querySelectorAll('.cnum')].map(b => b.textContent), lead: x.querySelector('.clead').textContent, page: o.rows.every(r => { const m = sbmMuscles().find(q => q.key === r.key); return Math.abs(sbmStat(m).pct - r.pct) < 1e-9; }) }; });
+  ok(g.card === g.want && g.rows >= 5 && g.sorted && g.page, `the card: overall ${g.card}, ${g.rows} muscles, the Progress page's own numbers`);
+  ok(g.facts.includes('overall ' + g.want.replace('−', '-')) && /Main lifts/.test(g.facts), `the coach reads the same number in his facts (${g.facts.slice(0, 260)}…)`);
+  ok(prompt.includes('Strength progress, the one answer') && /really 3x about 6/.test(prompt), 'his request carries them, and what they really do next to the planned 10-15 reps');
+  ok(['bench', 'lat_pulldown', 'leg_ext', 'ez_preacher'].every(x => g.links.includes(x)), `exercise names in the text are links (${g.links.join(', ')})`);
+  ok(g.nums.includes('8-10 reps') && g.nums.includes('2-3 minutes'), `a whole range stands out, not half of it (${g.nums.join(' | ')})`);
+  ok(g.lead === 'You are getting stronger where it counts.', `only the short opening is bold (${g.lead})`);
+  await shot('1-progress'); await page.evaluate(() => { const l = $('coachList'); l.scrollTop = l.scrollHeight; }); await shot('1b-progress-card');
+  // 2. the windows, opened over the chat
+  await page.evaluate(() => document.querySelector('#coachList .cxl[data-cxinfo="ez_preacher"]').click()); await sleep(600);
+  ok(await page.evaluate(() => $('ovExInfo').classList.contains('open') && $('ovCoach').classList.contains('open') && !!$('eiProg')), 'a tap on a name opens the exercise, with a Progress button'); await shot('2-exinfo');
+  await page.click('#eiProg'); await sleep(600);
+  ok(await page.evaluate(() => $('ovSbmEx').classList.contains('open') && $('sbmExT').textContent === exName('ez_preacher') && !!document.querySelector('#sbmExBody svg')), 'Progress opens its graph, best set and last workouts'); await shot('3-exprogress');
+  await shut('ovSbmEx'); await shut('ovExInfo');
+  ok(await page.evaluate(() => $('ovCoach').classList.contains('open') && !document.querySelector('.overlay.open:not(#ovCoach)')), 'closing them comes back to the chat');
+  await page.evaluate(() => document.querySelector('#coachList [data-cxmus]').click()); await sleep(600);
+  ok(await page.evaluate(() => $('ovSbm').classList.contains('open')), 'a muscle row opens that muscle'); await page.evaluate(() => document.querySelector('#sbmBody [data-sbmx]').click()); await sleep(500);
+  ok(await page.evaluate(() => $('ovSbmEx').classList.contains('open')), 'and its exercises open from there'); await shut('ovSbmEx'); await shut('ovSbm');
+  // 3. one muscle
+  await ask('What about my biceps?', { reply: 'Your biceps are coming along nicely with the preacher curls.' });
+  c = await last(); const m = await page.evaluate(() => { const k = [...document.querySelectorAll('.chartcard')].pop(); return { ex: [...k.querySelectorAll('[data-cxprog]')].map(b => b.dataset.cxprog), svg: !!k.querySelector('svg.ccv'), lnk: [...document.querySelectorAll('#coachList .ctext')].filter(e => /coming along/.test(e.textContent)).pop().querySelectorAll('.cxl').length }; });
+  ok(c.length === 1 && /Biceps/.test(c[0]) && m.svg && m.ex.includes('ez_preacher') && m.lnk === 1, `"What about my biceps?": the biceps card with its exercises, even when the AI picked none (${c.join()}, ${m.ex.join()})`);
+  ok(/ez_preacher|preacher curl \d+ sets, best/i.test(prompt), 'and the coach had the biceps numbers in front of him'); await page.evaluate(() => { const l = $('coachList'); l.scrollTop = l.scrollHeight; }); await shot('4-biceps');
+  // 4. what the filter keeps
+  const f = await page.evaluate(() => { const k = (q, r, l) => CoachCharts.fit(l, { text: q, reply: r || '' }).map(x => x.kind).join(); const S = [{ kind: 'strength', exercise: 'Bench Press' }];
+    return { own: k('how is my bench progressing?', '', S), rec: k('am I recovered?', '', [{ kind: 'recovery' }]), none: k('what should I train today?', '', []), plan: k('Improve one of my workouts', 'ok', []), said: k('any weak points?', 'Your bench press lags behind.', S), off: k('any weak points?', 'Legs lag behind.', S), sore: k('what about my biceps?', 'They are still recovering.', []), el: k('Πώς προχωράει η δύναμή μου;', '', S), legs: k('are my legs stronger?', '', []) }; });
+  ok(f.own === 'strength' && f.rec === 'recovery' && !f.none && !f.plan && f.said === 'strength' && !f.off && !f.sore && f.el === 'progress' && f.legs === 'muscleprogress', `other questions keep their own cards (${JSON.stringify(f)})`);
+  ok(await page.evaluate(() => { const r = CoachCharts.render({ kind: 'weight', say: 'x' }) , s = CoachCharts.render({ kind: 'progress', say: 'Most of your muscles moved up after the training block you finished, and the one thing that stood still was the leg extensions which we can still fix together' }); const d = document.createElement('div'); d.innerHTML = s.html; const h = d.querySelector('.ccsay').textContent; return h.length <= 140 && /\w…$/.test(h) && !/toge…$/.test(h); }), 'a long headline ends at a whole word');
+  // 5. the text while it is being written looks like the finished text (the squeezed columns of the recording)
+  const st = await page.evaluate(() => { const l = $('coachList'), mk = (c, h) => { const d = document.createElement('div'); d.className = 'cmsg bot'; d.innerHTML = `<div class="ctext ${c}">${h}</div>`; l.appendChild(d); const e = d.firstChild, p = [...e.querySelectorAll('p')].map(x => x.getBoundingClientRect()), s = getComputedStyle(e), r = { w: Math.round(p[0].width), below: p[1].top >= p[0].bottom && p[2].top >= p[1].bottom, fs: s.fontSize, c: s.color }; d.remove(); return r; }; const h = '<p>One line of words here.</p><p>Two lines of words here.</p><p>Three.</p>'; return [mk('cwork clive', h), mk('', h)]; });
+  ok(st[0].below && JSON.stringify(st[0]) === JSON.stringify(st[1]), `while it is written: same width, size and colour, paragraphs under each other (${JSON.stringify(st[0])})`);
+  // 6. away
+  await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 10); const b = new Date(); b.setDate(b.getDate() + 6); window.BK = b; Away.start('travel', d.toLocaleDateString('en-CA')); AthleteMemory.accept([{ kind: 'context', topic: 'all', key: 'trip', days: 20, text: `Away travelling, back on ${b.getDate()} ${b.toLocaleDateString('en-GB', { month: 'long' })}` }], 'gym', {}); });
+  const aw = await page.evaluate(() => ({ back: Away.backOn(), want: BK.toLocaleDateString('en-CA'), hi: Away.hello(), txt: AI.knows('gym') }));
+  ok(aw.back === aw.want && /I know you’re away until \d+ \w+/.test(aw.hi), `the coach opens knowing the trip (${aw.hi})`);
+  ok(/no workout planned \(they are away/.test(aw.txt) && !/Tomorrow: gym/.test(aw.txt) && !/Next planned workout/.test(aw.txt) && !/tomorrow is a big/.test(aw.txt) && /WEEK PLAN DOES NOT APPLY/.test(aw.txt), 'his facts no longer say "Tomorrow: Legs" while they are away');
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); Coach.dismiss('gym'); GymIntel.chatSave('gym', null, null); }); await page.goto(`http://localhost:${port}/?r=2`); await sleep(500); await page.evaluate(() => Coach.open('gym')); await sleep(900);
+  ok(await page.evaluate(() => /I know you’re away until/.test($('coachList').textContent)), 'a fresh chat starts with it'); await shot('5-away');
+  // 7. Open Progress leaves the chat for the page
+  await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'How is my strength progressing lately?'; }); await ask('How is my strength progressing?', { reply: 'Good overall.' });
+  await page.evaluate(() => [...document.querySelectorAll('[data-cxgo]')].pop().click()); await sleep(900);
+  ok(await page.evaluate(() => location.hash === '#gym-prog' && !$('ovCoach').classList.contains('open')), 'Open Progress goes to the Progress page, the chat waits in its bubble');
+  ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  await browser.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('FAIL crashed: ' + (e && e.stack || e)); process.exit(1); });

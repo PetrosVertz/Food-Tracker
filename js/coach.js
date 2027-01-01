@@ -155,15 +155,22 @@ Return ONLY JSON: {"reply": string}`, img);
       ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.whyOpen ? String(x.body || '').replace('<details class="actwhy">', '<details class="actwhy" open>') : x.body || ''}${acts}</div>`;   // C4: the "Why?" fold stays open across redraws
   }
   // a reply as html: paragraphs, "- " bullets, "1. " numbered lines, **bold**; kw → up to 4 coloured keywords (taps = buttons unless ro, read-only)
-  const KS = '', KM = '', KE = '';
+  const KS = '', KM = '', KE = '', XS = '';
   function fmtReply(text, kw, ro, skip){   // skip: a keyword id not to colour (the one this answer explains)
-    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '');
-    if(kw && typeof CoachKw !== 'undefined') CoachKw.find(s, 5).filter(h => h.id !== skip).slice(0, 4).reverse().forEach(h => { s = s.slice(0, h.start) + KS + h.id + KM + s.slice(h.start, h.end) + KE + s.slice(h.end); });
+    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '');
+    // exercise names open their window (GymIntel.spots, owner 1 Jan 2027); they win over a keyword in the same words
+    let xs = []; if(kw && !ro && typeof GymIntel !== 'undefined' && GymIntel.spots) try{ xs = GymIntel.spots(s).slice(0, 10); }catch(e){}
+    const kws = kw && typeof CoachKw !== 'undefined' ? CoachKw.find(s, 5).filter(h => h.id !== skip && !xs.some(x => h.start < x.end && x.start < h.end)).slice(0, 4) : [];
+    [...xs.map((h, i) => ({ ...h, open: XS + i })), ...kws.map(h => ({ ...h, open: KS + h.id }))].sort((a, b) => b.start - a.start).forEach(h => { s = s.slice(0, h.start) + h.open + KM + s.slice(h.start, h.end) + KE + s.slice(h.end); });
     const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '').replace(new RegExp(KS + '([a-z0-9]+)' + KM + '([^' + KE + ']*)' + KE, 'g'), (m, id, w) => {
       const k = typeof CoachKw !== 'undefined' && CoachKw.byId(id); if(!k) return w;
-      return ro ? `<span class="ckw kw-${k.cat}">${w}</span>` : `<button type="button" class="ckw kw-${k.cat}" data-kw="${id}" aria-label="${esc(t('coachKwA', { x: w }))}">${w}</button>`; });
+      return ro ? `<span class="ckw kw-${k.cat}">${w}</span>` : `<button type="button" class="ckw kw-${k.cat}" data-kw="${id}" aria-label="${esc(t('coachKwA', { x: w }))}">${w}</button>`; })
+      .replace(new RegExp(XS + '(\\d+)' + KM + '([^' + KE + ']*)' + KE, 'g'), (m, i, w) => xs[i] ? `<button type="button" class="cxl" data-cxinfo="${esc(xs[i].id)}" aria-label="${esc(t('coachExOpen', { x: w }))}">${w}</button>` : w);
     const out = []; let para = [], list = null;
-    const endPara = () => { if(para.length) out.push(`<p>${para.map(inl).join('<br>')}</p>`); para = []; };
+    // the opening sentence (the takeaway) in bold, only when it is short and more follows: a whole bold block is hard to read (owner, 1 Jan 2027)
+    const bare = x => x.replace(/[][a-z0-9]*||\*\*/g, ''), total = bare(s).trim().length;
+    const lead = x => { const m = x.match(lang === 'el' ? /^.*?[.!?;](?=\s|$)/ : /^.*?[.!?](?=\s|$)/), a = m ? m[0] : x, n = bare(a).length; return n <= 120 && (a.match(/\*\*/g) || []).length % 2 === 0 && total > n + 20 && !/:$/.test(a) ? `<span class="clead">${inl(a)}</span>${inl(x.slice(a.length))}` : inl(x); };
+    const endPara = () => { if(para.length) out.push(`<p>${para.map((x, i) => !out.length && !i ? lead(x) : inl(x)).join('<br>')}</p>`); para = []; };
     const endList = () => { if(list) out.push(`<${list.tag}>${list.items.map(x => `<li>${inl(x)}</li>`).join('')}</${list.tag}>`); list = null; };
     s.split('\n').forEach(line => {
       const ul = line.match(/^\s*[-•*]\s+(.*)$/), ol = !ul && line.match(/^\s*\d{1,2}[.)]\s+(.*)$/);
@@ -174,7 +181,7 @@ Return ONLY JSON: {"reply": string}`, img);
     return nums(out.join(''));
   }
   // owner, 9 Dec 2026 (premium answers): amounts with a unit ("96 g", "2,400 kcal", "+5 kg", "3 sets") stand out, in text only (never inside a tag)
-  const NUM = /([+\u2212-]?\d+(?:[.,]\d+)*\s?(?:g|kg|kcal|cal|ml|l|%|reps?|sets?|min|mins|minutes|hours?|h|days?|weeks?|γρ|κιλά|θερμίδες|σετ|επαναλήψεις|λεπτά|ώρες|μέρες|εβδομάδες))(?![\p{L}\d])/gu;
+  const NUM = /((?:\d+(?:[.,]\d+)*\s?(?:-|\u2013|to|έως)\s?)?[+\u2212-]?\d+(?:[.,]\d+)*\s?(?:g|kg|kcal|cal|ml|l|%|reps?|sets?|min|mins|minutes|hours?|h|days?|weeks?|γρ|κιλά|θερμίδες|σετ|επαναλήψεις|λεπτά|ώρες|μέρες|εβδομάδες))(?![\p{L}\d])/gu;
   const nums = h => h.replace(/>([^<]+)</g, (m, x) => '>' + x.replace(NUM, '<b class="cnum">$1</b>') + '<');
   // a reply that came as one long block gets breathing room: short paragraphs of about 2 sentences (lists and paragraphs Coach wrote stay as they are)
   function airy(t0){ const s = String(t0 || '').trim(); if(s.includes('\n') || s.length < 260) return s;
@@ -248,7 +255,7 @@ Return ONLY JSON: {"reply": string}`, img);
     el.classList.toggle('hide', !el.childElementCount); el.setAttribute('aria-label', t('coachMy')); }
   // [label, question, the card that always comes with its answer (drawn from your records; none when the data is missing)]
   const QR = { chef: () => [['qrLogToday', 'qrLogTodayQ', 'macros'], ['qrMacros', 'qrMacrosQ', 'kcal'], ['qrEat', 'qrEatQ', 'macros']].map(([l, q, g]) => ({ l: t(l), q: t(q), g })),
-    gym: () => [['qrDeload', 'qrDeloadQ', 'recovery'], ['qrProgress', 'qrProgressQ', 'strength'], ['qrRecovered', 'qrRecoveredQ', 'recovery']].map(([l, q, g]) => ({ l: t(l), q: t(q), g })) };
+    gym: () => [['qrDeload', 'qrDeloadQ', 'recovery'], ['qrProgress', 'qrProgressQ', 'progress'], ['qrRecovered', 'qrRecoveredQ', 'recovery']].map(([l, q, g]) => ({ l: t(l), q: t(q), g })) };
   // an old day's chat (read-only): what was saved that day, from the archive (cards come back as their titles)
   function oldMsgs(c){ const r = typeof AthleteChats !== 'undefined' ? AthleteChats.get(c.id, c.view) : null;
     return r ? r.msgs.map(x => ({ who: x.who, text: x.text, kw: x.kw || null })) : []; }
@@ -384,7 +391,9 @@ Return ONLY JSON: {"reply": string}`, img);
         if(r.cards.length) ac.cards(r.cards); if(r.refused) ac.say(t('actCant', { n: r.refused })); });
       // Coaches 2.0 step 5: a chart the AI picked, drawn from the app's own records (no numbers from the AI); none when the data is missing
       // a quick-reply chip's own card comes too when the AI picked none of that kind (the chip asked for it)
-      const specs = done && done.charts ? done.charts.map(x => x.spec) : [];
+      let specs = done && done.charts ? done.charts.map(x => x.spec) : [];
+      // owner, 1 Jan 2027: the cards must answer what was asked (a general progress question never gets one exercise's graph)
+      if(ok && text && kindOf(id) === 'gym' && typeof CoachCharts !== 'undefined' && CoachCharts.fit) try{ specs = CoachCharts.fit(specs, { text, reply: c.msgs.slice(i0).filter(m => m.who === 'bot' && m.text).map(m => m.text).join('\n') }); }catch(e){ console.warn('coach cards', e); }
       if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
       if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html, ctx: chartCtx(x, g) }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1); pthink(id, false);
@@ -796,7 +805,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       const more = e.target.closest('[data-more]'); if(more && cur){ Phone.haptic(); const l = $('coachList'), h0 = l.scrollHeight, y0 = l.scrollTop; CH[cur].showAll = true; draw(); l.scrollTop = y0 + (l.scrollHeight - h0); return; }   // earlier messages come in above, what you were reading stays where it is
       const sc = e.target.closest('[data-cst]'); if(sc && cur){ Phone.haptic(); $('coachIn').value = sc.dataset.cst; send(); return; }
       // buttons inside a card: the app's own windows (the form demo, the exercise info), opened over the chat
-      const cx = e.target.closest('[data-cxdemo],[data-cxinfo]'); if(cx){ Phone.haptic(); try{ if(cx.dataset.cxdemo && typeof openDemo === 'function') openDemo(cx.dataset.cxdemo); else if(cx.dataset.cxinfo && typeof openExInfo === 'function') openExInfo(cx.dataset.cxinfo); }catch(err){ console.warn('coach card', err); } return; }
+      const cx = e.target.closest('[data-cxdemo],[data-cxinfo],[data-cxprog],[data-cxmus],[data-cxgo]'); if(cx){ Phone.haptic(); const D = cx.dataset; try{ if(D.cxprog) openExProg(D.cxprog); else if(D.cxmus) openSbm(D.cxmus); else if(D.cxgo){ minimize(); location.hash = '#' + D.cxgo; } else if(cx.dataset.cxdemo && typeof openDemo === 'function') openDemo(cx.dataset.cxdemo); else if(cx.dataset.cxinfo && typeof openExInfo === 'function') openExInfo(cx.dataset.cxinfo); }catch(err){ console.warn('coach card', err); } return; }
       const kw = e.target.closest('[data-kw]'); if(kw && cur){ Phone.haptic(); kwAsk(kw.dataset.kw, kw.textContent); return; }
       const rt = e.target.closest('[data-retry]'); if(rt && cur){ Phone.haptic(); retry(rt.dataset.retry); return; }
       if(e.target.closest('[data-aisetup]')){ Phone.haptic(); if(typeof aiSetup === 'function') aiSetup(); return; }

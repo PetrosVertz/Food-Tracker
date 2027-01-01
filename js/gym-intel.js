@@ -580,6 +580,24 @@ const GymIntel = (() => {
   const MOVE = { press_h: 'horizontal press (push)', press_v: 'overhead press (push)', fly: 'fly', row: 'row (pull)', pulldown: 'pulldown / pull-up (pull)', pullover: 'pullover (pull)', shrug: 'shrug (pull)',
     raise: 'raise', curl: 'curl', ext: 'extension', squat: 'squat', hinge: 'hinge', lunge: 'lunge', pushup: 'push-up (push)', dip: 'dip (push)', hang: 'hang', carry: 'carry' };
   const moveOf = id => { const p = exById(id).p; return MOVE[p] || (p ? String(p).replace(/_/g, ' ') : 'other'); };
+  // spots(text) → [{ start, end, id }]: exercise names written in a coach's reply, so each can open its window (owner, 1 Jan 2027). Names of two words or
+  // more from the library, hyphens and a plural s ignored; what they have logged also by its short name ("preacher curl" = their EZ bar preacher
+  // curl) and by one word ("squat", never the "squat rack"). Each exercise once, the longest name wins. Names only: nothing is guessed from it.
+  let SP = { k: '' }; const spW = w => { const x = norm(w); return x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x; }, spT = s => String(s || '').match(/[\p{L}\p{N}]+/gu) || [];
+  const SP_EQ = /^(ez|bar|barbell|dumbbell|cable|machine|smith|kettlebell|band|plate|loaded|seated|standing|lever)$/;
+  function spotMap(){ const S = typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [], L = EX(), k = [S.length, L.length].join('|'); if(SP.k === k) return SP;
+    const all = new Map(), own = new Map(), mine = new Set(S.flatMap(s => (s && s.exercises || []).map(x => x && x.exId)));
+    const put = (M, ws, id) => { const p = ws.join(' '); if(!p) return; if(!M.has(p)) M.set(p, id); else if(M.get(p) !== id) M.set(p, null); };   // two exercises with one name: neither
+    L.forEach(x => { if(!x || isCardio(x.id)) return; const nms = [x.en, x.el].map(n => spT(n).map(spW)).filter(w => w.length);
+      nms.forEach(w => { if(w.length > 1) all.set(w.join(' '), x.id); }); (x.al || []).map(n => spT(n).map(spW)).filter(w => w.length > 1).forEach(w => { if(!all.has(w.join(' '))) all.set(w.join(' '), x.id); });
+      if(mine.has(x.id)) nms.forEach(w => { put(own, w, x.id); let s = w.slice(); while(s.length > 2 && SP_EQ.test(s[0])) s = s.slice(1); if(s.length !== w.length) put(own, s, x.id); }); });
+    return SP = { k, all, own }; }
+  function spots(text){ const s = String(text || ''), W = [...s.matchAll(/[\p{L}\p{N}]+/gu)].map(m => ({ a: m.index, b: m.index + m[0].length, w: spW(m[0]) })), M = spotMap(), out = [], had = new Set();
+    for(let i = 0; i < W.length; i++) for(let n = Math.min(7, W.length - i); n > 0; n--){ if(n > 1 && /[.!?;:,\n]/.test(s.slice(W[i].a, W[i + n - 1].b))) continue;
+      const p = W.slice(i, i + n).map(x => x.w).join(' '), id = n > 1 ? M.own.get(p) || M.all.get(p) : M.own.get(p); if(!id) continue;
+      if(n === 1 && W[i + 1] && /^(rack|bar|day|pattern|movement|stand|στάση)$/.test(W[i + 1].w)) break;
+      if(!had.has(id)){ had.add(id); out.push({ start: W[i].a, end: W[i + n - 1].b, id }); } i += n - 1; break; }
+    return out; }
   // facts about the muscles in question: this session (done apart from planned), the last 7 days, RECOVERY+, food today/yesterday, and what is unknown
   function bodyPack(hs, mode){
     const out = [`The athlete asks about: ${hs.map(HN).join(', ')}.`], unknown = [];
@@ -634,8 +652,8 @@ const GymIntel = (() => {
       return `- ${nm(id)} (${x.e}, target ${reps} reps). Recorded: ${h.length ? h.slice(-4).map(line).join(' | ') : 'nothing yet'}. Evidence: ${evTxt}. App's progression read: ${rec}.${p && p.why ? ' Facts: ' + p.why.join('; ') + '.' : ''}`; }).join('\n');
   }
   function athletePack(){
-    const s = typeof gymStyle === 'function' ? gymStyle() : { k: 'mid' }, cad = cadence(), n28 = (typeof sessions !== 'undefined' ? sessions : []).filter(x => x.start && ago(x.start) <= 28).length;
-    return `Athlete (body weight and goal are in the shared fact sheet): ${n28} workouts in the last 4 weeks${cad ? `, usually every ${Math.round(cad * 10) / 10} days` : ''}; style ${s.k}${typeof gymReps === 'function' && gymReps() ? `, chosen rep range ${gymReps()}` : ''}.`;
+    const s = typeof gymStyle === 'function' ? gymStyle() : { k: 'mid' };
+    return `Athlete (everything else about them is in the shared fact sheet): style ${s.k}${typeof gymReps === 'function' && gymReps() ? `, chosen rep range ${gymReps()}` : ''}.`;
   }
   // Coaches 3.0 C11: equipment learned from what they log — saved workouts + the last 180 days (and at least the last 20 workouts): the
   // types they use, and for machines the exact machines (one machine logged does not mean the gym has every machine). Not Right on
@@ -650,13 +668,21 @@ const GymIntel = (() => {
   function equipPack(){ return equipOff() ? [] : [...equipUsed().types]; }
   function machinePack(){ if(equipOff()) return ''; const m = [...equipUsed().machines]; if(!m.length) return '';
     return ` Machines: only the ones they have used (${m.slice(0, 12).map(id => { const r = exById(id); return r && r.en || id; }).join(', ')}); ask before suggesting another machine.`; }
-  function historyPack(n){ return (typeof sessions !== 'undefined' ? sessions : []).slice().sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, n).map(s =>
+  function historyPack(n, skip){ return (typeof sessions !== 'undefined' ? sessions : []).slice().sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(skip || 0, n).map(s =>
     `- ${s.date} ${s.name || s.type || ''}: ${(s.exercises || []).map(x => { const d = (x.sets || []).filter(z => z.done && isMainSet(z)); if(!d.length) return null; if(isCardio(x.exId)) return nm(x.exId);
       const top = d.filter(z => z.w !== '' && +z.r > 0).sort((a, b) => +b.w - +a.w || +b.r - +a.r)[0]; return `${nm(x.exId)} ${d.length}x${top ? ` top ${+top.w}x${top.r}` : ''}`; }).filter(Boolean).join(', ')}`).join('\n') || '- none yet'; }
-  function savedPack(n){ return (typeof tpls !== 'undefined' && tpls ? tpls : []).slice(0, n).map(tp => `- "${tp.name}" (${tp.type}): ${tp.exercises.map(e => `${nm(e.exId)} ${e.sets}x${e.reps}`).join(', ')}`).join('\n') || '- none yet'; }
+  function savedPack(){ return (typeof tpls !== 'undefined' && tpls ? tpls : []).map(tp => `- "${tp.name}" (${tp.type}): ${tp.exercises.map(e => `${nm(e.exId)} ${e.sets}x${e.reps}${realTx(e)}`).join(', ')}`).join('\n') || '- none yet'; }
+  // what they really do on an exercise (AthleteState.lifts(): the middle of their last 12 weeks), said only when it differs from the plan
+  function realTx(e){ let v = null; try{ v = typeof AthleteState !== 'undefined' && AthleteState.lifts ? AthleteState.lifts()[e.exId] : null; }catch(x){} if(!v || !v.reps) return '';
+    const m = String(e.reps || '').match(/\d+/g) || [], lo = +m[0], hi = +(m[1] || m[0]); return v.reps < lo || v.reps > hi || (v.sets && v.sets !== +e.sets) ? ` (really ${v.sets || e.sets}x about ${v.reps})` : ''; }
+  // owner, 1 Jan 2027 ("do you have a preacher bench?" to someone who logs preacher curls): what they train with is proof of what they have
+  function knownPack(){ if(equipOff()) return ''; const from = new Date(Date.now() - 180 * 864e5).toLocaleDateString('en-CA'), n = {};
+    (typeof sessions !== 'undefined' ? sessions : []).forEach(s => { if((s.date || '') >= from) (s.exercises || []).forEach(x => { if(lift(x.exId)) n[x.exId] = (n[x.exId] || 0) + 1; }); });
+    const l = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([id]) => nm(id));
+    return l.length ? `Done in the last 6 months (so they HAVE the bench, rack, bar or machine for these: never ask): ${l.join(', ')}.` : ''; }
   function progressingPack(){ const ids = [...new Set((typeof sessions !== 'undefined' ? sessions : []).slice(-12).flatMap(s => (s.exercises || []).map(x => x.exId)))].filter(lift);
     const up = [], down = []; ids.forEach(id => { const e = evidence(id); if(e.level === 'none' || e.onBreak) return; if(e.trend === 'up') up.push(nm(id)); else if(e.trend === 'down' && e.compN >= 3) down.push(nm(id)); });
-    return (up.length ? `Progressing well (keep these): ${up.slice(0, 8).join(', ')}. ` : '') + (down.length ? `Slipping lately: ${down.slice(0, 5).join(', ')}.` : ''); }
+    return (up.length ? `Progressing well (keep these): ${up.join(', ')}. ` : '') + (down.length ? `Slipping lately: ${down.join(', ')}.` : ''); }
   function livePack(){ const L = live(); if(!L) return 'No workout running.';
     return `Workout running now: "${L.name}"${L.mins != null ? `, ${L.mins} min in` : ''}. In order:\n` + L.xs.map(x => `${x.i + 1}. ${nm(x.exId)}${x.i === L.cur ? ' [current]' : ''}${x.ended ? ' [finished]' : ''}: ${x.cardio ? `${x.done} done` : `${x.done}/${x.planned} sets${x.sets && x.sets.length ? ' ' + x.sets.map(z => `${z.w}x${z.r}${z.rir != null ? '@' + z.rir + 'RIR' : ''}`).join(' ') : ''}${x.reps ? `, target ${x.reps}` : ''}${x.last ? `; last time ${line(x.last)}` : '; first time'}${x.flags.length ? `; notes: ${x.flags.map(f => f.startsWith('sharp') ? 'big rep drop between sets at the same weight' : f === 'ahead' ? 'ahead of last time' : 'well below last time on the first set').join(', ')}` : ''}${x.drop != null && !x.flags.some(f => f.startsWith('sharp')) ? `; rep loss between sets ${Math.round(x.drop * 100)}% (normal fatigue)` : ''}`}`).join('\n')
       + `\nWorked so far this session (hard sets): ${Object.entries(L.groups).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ') || 'nothing yet'}.`; }
@@ -675,7 +701,7 @@ const GymIntel = (() => {
   function debriefPack(){ const s = (typeof sessions !== 'undefined' ? sessions : []).slice().sort((a, b) => String(b.start).localeCompare(String(a.start)))[0]; if(!s) return 'No finished workout yet.';
     const rows = (s.exercises || []).filter(x => lift(x.exId)).map(x => { const h = usual(hist(x.exId).filter(z => z.start < s.start)), cur = hist(x.exId).find(z => z.id === s.id); if(!cur) return null;
       const prev = h[h.length - 1], d = prev && prev.e1 ? Math.round((cur.e1 / prev.e1 - 1) * 100) : null;
-      return `- ${nm(x.exId)}: ${line(cur)}${prev ? `; previous ${line(prev)}${d != null ? ` (estimated strength ${d >= 0 ? '+' : ''}${d}%)` : ''}` : '; first time'}`; }).filter(Boolean);
+      return `- ${nm(x.exId)}: ${line(cur)}${prev ? `; previous ${line(prev)}${d != null ? ` (estimated strength ${d >= 0 ? '+' : ''}${d}% on the workout before; one workout, not a trend)` : ''}` : '; first time'}`; }).filter(Boolean);
     const pr = (s.prs || []).map(p => `${nm(p.exId)} ${p.kind === 'v' ? 'volume' : p.kind === 'w' ? `weight ${p.w} kg x ${p.r}` : p.kind}`);
     const e = efOf(s), ck = e ? effortCheck(s) : null, ckTx = !ck ? '' : ck.code === 'hard_down' ? ` It felt hard but they lifted less than last time${ck.pct != null ? ` (volume ${ck.pct}%)` : ''}: possibly sleep, food or tiredness building up; ask, do not diagnose.`
       : ck.code === 'easy_up' ? ' It felt easy and they beat last time: room to add weight next time.' : ` The same work felt ${ck.e - ck.pe} steps harder than last time (${EFN(ck.pe)}): watch recovery.`;
@@ -697,14 +723,14 @@ const GymIntel = (() => {
     if(!ids.length && mode === 'live' && typeof active !== 'undefined' && active){ const c = typeof active.cur === 'number' ? active.exercises[active.cur] : null, x = c || [...active.exercises].reverse().find(z => z.sets.some(s => s.done));
       if(x && lift(x.exId)) ids = [x.exId]; }
     FOCUS[id] = { ids, mus, at: Date.now() };
-    const eq = equipPack(), parts = [athletePack()];
+    const eq = equipPack(), parts = [athletePack()], last = mode !== 'live' && !/no finished/i.test(debriefPack());
     if(mode === 'live') parts.push(livePack());
     if(ids.length) parts.push('About the exercises in question:\n' + focusPack(ids));
     if(mus.length) parts.push(bodyPack(mus, mode));
     // item 19 (one sheet): recovery, hard sets this week, food, body weight and goal come ONCE, in the shared fact sheet (AI.knows('gym') →
     // AthleteContext); this packet carries only what is gym-only (live workout, exercises asked about, equipment, saved and recent workouts,
     // progressing lifts, the last workout, past proposals). The food diary in detail: the diary data tool.
-    parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.${eq.length ? machinePack() : ''}`, `Saved workouts:\n${savedPack(10)}`, `Recent workouts (newest first):\n${historyPack(4)}`, progressingPack());
+    parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.${eq.length ? machinePack() : ''}`, knownPack(), `Saved workouts (PLANNED sets x reps; "really" = what they actually do: it wins, never quote the plan's reps as theirs):\n${savedPack()}`, `Recent workouts (newest first${last ? '; the last one is below in full' : ''}; all the others: the workouts look-up):\n${historyPack(9, last ? 1 : 0)}`, progressingPack(), typeof CoachCharts !== 'undefined' && CoachCharts.facts ? CoachCharts.facts(mus, true) : '');
     if(mode !== 'live') parts.push(debriefPack());
     const past = pastPack(); if(past) parts.push(past);
     const txt = parts.filter(Boolean).join('\n');
@@ -787,6 +813,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
-  return { light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  return { light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, muscles, spots, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();

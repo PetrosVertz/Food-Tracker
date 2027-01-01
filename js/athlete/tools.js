@@ -9,7 +9,7 @@
 // Adding a tool: one entry in T (desc + run). Tools for RECOVERY+ (Step 2) and charts (Step 5) join the same table.
 
 const AthleteTools = (() => {
-  const LIMIT = 6500, DAY = 864e5;   // letters per tool answer (the exercise list is the longest, ~6,000)
+  const LIMIT = 40000, DAY = 864e5;   // letters per tool answer: only a guard against a runaway one (owner, 1 Jan 2027: no limit on what the app tells)
   // the app's records, read where they live (classic-script globals; nothing is copied or kept here)
   const REF = {
     sessions: () => typeof sessions !== 'undefined' ? sessions : undefined,
@@ -62,23 +62,25 @@ const AthleteTools = (() => {
       const q = a && a.exercise ? nm(a.exercise) : '', { from, to } = range(a, 28);
       const list = sess().filter(s => { const d = dayOfS(s); return d >= from && d <= to; }).filter(s => !q || (s.exercises || []).some(x => nm(exn(x.exId)).includes(q)));
       if(!list.length) return `No workouts recorded ${from}..${to}${q ? ' with ' + a.exercise : ''}.`;
-      return list.slice(0, 20).map(s => `${dayOfS(s)} ${s.name || 'workout'}: ` + (s.exercises || []).filter(x => !q || nm(exn(x.exId)).includes(q)).map(x => `${exn(x.exId)} ${setsTxt(x) || 'no sets'}`).join('; ')).join('\n'); } },
+      return list.map(s => `${dayOfS(s)} ${s.name || 'workout'}: ` + (s.exercises || []).filter(x => !q || nm(exn(x.exId)).includes(q)).map(x => `${exn(x.exId)} ${setsTxt(x) || 'no sets'}`).join('; ')).join('\n'); } },
     trainingStyle: { desc: 'how they train and how they rest between sets, in detail (volume, reps, failure, progression, equipment, rests against the timer, what short rests cost), where the workout time goes, how long each saved workout will take them, when they are strongest', run(){
       const Y = G('AthleteStyle'), F = G('WorkoutFlow'), l = [...(Y ? Y.ai(true) : []), ...(F ? F.ai(true) : [])]; return l.length ? l.join('\n') : 'Not enough workouts yet to tell.'; } },
     exerciseHistory: { desc: 'the last n sessions of one exercise {exercise, n}: date and sets', run(a){
       const q = nm(a && a.exercise); if(!q) return 'Say which exercise.'; const n = Math.max(1, Math.min(20, +(a && a.n) || 8)), out = [];
       for(const s of sess()){ for(const x of s.exercises || []){ if(nm(exn(x.exId)).includes(q) && setsTxt(x)){ out.push(`${dayOfS(s)} ${exn(x.exId)}: ${setsTxt(x)}`); break; } } if(out.length >= n) break; }
       return out.length ? out.join('\n') : `No sets recorded for ${a.exercise}.`; } },
+    progress: { desc: 'how their strength is going: overall, by muscle and the main lifts, the same numbers as the progress cards {muscle?} (adds that muscle\'s exercises with sets, best set and change)', run(a){
+      const C = typeof CoachCharts !== 'undefined' ? CoachCharts : null, GI = G('GymIntel'); const s = C && C.facts ? C.facts(a && a.muscle && GI && GI.muscles ? GI.muscles(a.muscle) : []) : ''; return s || 'Not enough workouts yet to tell.'; } },
     exerciseList: { desc: 'the exact English names of the exercises the user can do with their equipment {muscle?} (use these names in a workout)', run(a){
       const GI = G('GymIntel'); const all = GI && GI.names ? GI.names() : ''; const q = nm(a && a.muscle);
       if(!all) return 'Exercise list unknown.'; return q ? (all.split('; ').filter(x => nm(x).includes(q)).join('; ') || all) : all; } },
     weekPlan: { desc: 'the weekly gym plan (which saved workout or rest on each weekday)', run(){
       const p = G('gymPlan') || {}, tp = G('tpls') || [], W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const rows = [1, 2, 3, 4, 5, 6, 0].map(wd => { const x = p[wd]; const t_ = x && tp.find(y => y.id === x.tpl); return `${W[wd]}: ${!x || !x.tpl ? 'not set' : x.tpl === 'rest' ? 'rest' : t_ ? t_.name : 'gym'}`; });
-      return rows.join('; '); } },
+      return rows.join('; ') + (typeof Away !== 'undefined' && Away.paused && Away.paused() ? '. PAUSED: they are away, so none of it applies until they are back.' : ''); } },
     savedWorkouts: { desc: 'the saved workouts (templates) with exercises, sets x reps', run(){
       const tp = G('tpls') || []; if(!tp.length) return 'No saved workouts.';
-      return tp.slice(0, 20).map(x => `"${x.name}" (${x.type || '?'}): ` + (x.exercises || []).map(e => `${exn(e.exId)} ${e.sets}x${e.reps}`).join(', ')).join('\n'); } },
+      return tp.map(x => `"${x.name}" (${x.type || '?'}): ` + (x.exercises || []).map(e => `${exn(e.exId)} ${e.sets}x${e.reps}`).join(', ')).join('\n'); } },
     // Coaches 3.0 B1: each day says whether it was complete (AthleteState.dayStatus)
     diary: { desc: 'the food diary for days {from,to} (max 14 days): each food with grams/amount and macros, plus day totals vs target', run(a){
       const { from, to } = range(a, 2), dl = G('dayLog') || {}, out = [], tf = G('targetFor'), st = d => typeof AthleteState !== 'undefined' && AthleteState.dayStatus ? AthleteState.dayStatus(d) : '';
@@ -98,7 +100,7 @@ const AthleteTools = (() => {
       const pts = ds.filter(d => v(d) > 30); if(!pts.length) return `No weigh-ins in the last ${n} days (unknown).`;
       const tw = typeof AthleteState !== 'undefined' && AthleteState.trendWeight ? AthleteState.trendWeight(w, n) : null;   // Coaches 3.0 B1
       const first = pts[0], last = pts[pts.length - 1], wk = (new Date(last) - new Date(first)) / DAY / 7;
-      return `${pts.length} weigh-ins: ` + pts.slice(-12).map(d => `${d} ${r1(v(d))}`).join(', ') + (wk >= 1 ? `. Change ${r1(v(last) - v(first))} kg over ${r1(wk)} weeks (${r1((v(last) - v(first)) / wk)} kg/week).` : '.')
+      return `${pts.length} weigh-ins: ` + pts.map(d => `${d} ${r1(v(d))}`).join(', ') + (wk >= 1 ? `. Change ${r1(v(last) - v(first))} kg over ${r1(wk)} weeks (${r1((v(last) - v(first)) / wk)} kg/week).` : '.')
         + (tw && tw.n >= 3 ? ` Trend weight (smoothed, use this for decisions; single weigh-ins swing with water): ${r1(tw.kg)} kg${tw.kgPerWeek != null ? `, ${tw.kgPerWeek > 0 ? '+' : ''}${tw.kgPerWeek} kg/week over ${tw.weeks} weeks` : ''}.` : ''); } },
     supplements: { desc: 'supplements and which were taken in a date range {from,to}', run(a){
       const sp = G('supps') || [], sl = G('suppLog') || {}, { from, to } = range(a, 7); if(!sp.length) return 'No supplements set up.';
@@ -110,14 +112,14 @@ const AthleteTools = (() => {
       const A = G('SuppAdvice'); if(!A) return 'Supplement advice unknown.'; let out = A.text();
       const sp = G('supps') || [], ids = sp.map(s => (A.rowOf(s) || {}).id).filter(Boolean);
       if(a && a.name){ const r = A.rowOf({ name: a.name }); if(r) ids.unshift(r.id); else out += `\n${a.name}: not in the catalogue (unknown: say so, do not guess a dose).`; }
-      const fx = [...new Set(ids)].slice(0, 12).map(id => A.facts(id)).filter(Boolean); if(fx.length) out += '\nCatalogue facts:\n- ' + fx.join('\n- ');
+      const fx = [...new Set(ids)].map(id => A.facts(id)).filter(Boolean); if(fx.length) out += '\nCatalogue facts:\n- ' + fx.join('\n- ');
       return out; } },
     fridge: { desc: 'what is in the Inventory (fridge) list', run(){
       const s = G('settings') || {}, f = G('fridge') || []; if(G('ui') && G('ui').noKitchen) return 'Inventory is switched off (unknown).';
-      return f.length ? f.slice(0, 60).map(x => x.name + (x.qty ? ` ${x.qty}${x.unit || ''}` : '')).join(', ') : 'Inventory list is empty or not kept (unknown).'; } },
-    shopping: { desc: 'the shopping (Groceries) list', run(){ const g = G('groc') || []; return g.length ? g.slice(0, 60).map(x => x.name + (x.done ? ' (bought)' : '')).join(', ') : 'Shopping list is empty.'; } },
+      return f.length ? f.map(x => x.name + (x.qty ? ` ${x.qty}${x.unit || ''}` : '')).join(', ') : 'Inventory list is empty or not kept (unknown).'; } },
+    shopping: { desc: 'the shopping (Groceries) list', run(){ const g = G('groc') || []; return g.length ? g.map(x => x.name + (x.done ? ' (bought)' : '')).join(', ') : 'Shopping list is empty.'; } },
     savedMeals: { desc: 'the saved meals with their foods and macros', run(){ const m = G('meals') || []; if(!m.length) return 'No saved meals.';
-      return m.slice(0, 30).map(x => `"${x.name}"${x.items ? ': ' + x.items.map(i => i.name || '').filter(Boolean).slice(0, 8).join(', ') : ''}${x.kcal ? ` (${r0(x.kcal)} kcal)` : ''}`).join('\n'); } },
+      return m.map(x => `"${x.name}"${x.items ? ': ' + x.items.map(i => i.name || '').filter(Boolean).slice(0, 8).join(', ') : ''}${x.kcal ? ` (${r0(x.kcal)} kcal)` : ''}`).join('\n'); } },
     foodLibrary: { desc: 'search the user\'s own foods {query}: name, per 100 g kcal / protein / carbs / fat', run(a){
       const q = nm(a && a.query), f = G('foods') || []; const hit = f.filter(x => !q || nm(x.name + ' ' + (x.brand || '')).includes(q)).slice(0, 20);
       return hit.length ? hit.map(x => `${x.name}${x.brand ? ' (' + x.brand + ')' : ''}: per 100 ${x.unit === 'ml' ? 'ml' : 'g'} ${r0(x.kcal)} kcal P${r1(x.p)} C${r1(x.c)} F${r1(x.f)}`).join('\n') : `No saved food matches "${(a && a.query) || ''}".`; } },

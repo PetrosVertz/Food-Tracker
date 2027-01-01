@@ -309,6 +309,21 @@ function sbmDrawRings(now){
 function sbmFocus(id){ const rg = $('sbmRings'); if(!rg) return; rg.classList.toggle('focus', id != null);
   rg.querySelectorAll('.seg[data-sbmx],.lbl,.knob').forEach(a => { a.classList.toggle('fade', id != null && a.dataset.sbmx !== id); a.classList.toggle('hot', id != null && a.dataset.sbmx === id); }); }
 
+// the whole body in one line (owner, 1 Jan 2027: a general "how am I progressing?" needs an overall answer, not one exercise). The same muscle lines
+// and the same period as the Progress page: the overall % is their average, each muscle counting by the main sets logged for it in the period.
+// recent = the last 4 weeks of TRAINING (the 28 days up to the last workout), so a trip or a break never reads as standing still.
+// → { from, last, pct, recent, pts, rows: [{ key, name, pct, recent, sets }] } (best change first) | null; read by the coach's progress cards and facts
+function sbmOverview(){ let last = '';
+  const L = sbmMuscles().map(m => { const st = sbmStat(m); if(!st || st.pct === undefined) return null; const all = sbmSeries(m).pts, e = all[all.length - 1]; if(e.t > last) last = e.t;
+    return { m, st, all, sets: sbmBreak(m).reduce((a, x) => a + x.sets, 0) }; }).filter(x => x && x.sets > 0);
+  if(!L.length) return null; const cut = new Date(new Date(last) - 28 * 864e5).toISOString(), at = (a, tk) => { let v = a[0].v; for(const q of a){ if(q.t > tk) break; v = q.v; } return v; };
+  const avg = f => { let w = 0, s = 0; L.forEach(x => { const v = f(x); if(v > 0){ w += x.sets; s += x.sets * Math.log(v); } }); return w ? Math.exp(s / w) : 1; };
+  const real = x => x.st.pts.filter(q => !q.now), ts = [...new Set(L.flatMap(x => real(x).map(q => q.t)))].sort();
+  const rows = L.map(x => { const e = x.all[x.all.length - 1]; return { key: x.m.key, name: x.st.name, sets: x.sets, pct: x.st.pct, recent: e.t > cut && x.all[0].t <= cut ? (e.v / at(x.all, cut) - 1) * 100 : undefined }; }).sort((a, b) => b.pct - a.pct);
+  const rc = L.filter(x => x.all[0].t <= cut), tail = x => x.all[x.all.length - 1].v;
+  return { from: L[0].st.from, last, rows, pts: ts.map(tk => ({ t: tk, v: avg(x => at(x.st.pts, tk) / x.st.pts[0].v) })), pct: (avg(x => x.st.pct / 100 + 1) - 1) * 100,
+    recent: rc.length ? (() => { let w = 0, s = 0; rc.forEach(x => { w += x.sets; s += x.sets * Math.log(tail(x) / at(x.all, cut)); }); return (Math.exp(s / w) - 1) * 100; })() : undefined }; }
+
 // ---------- the windows: the line in the shared graph window (css .gwin; look B, owner 22 Dec 2026), a finger-drag readout, blocks that rise in ----------
 function sbmLine(pts, o){
   const W = 340, H = 190, L = 16, R = o.noY ? 16 : 54, T = 28, B = 30, PW = W - L - R, Hc = H - T - B, pa = sbmPath(pts, PW, Hc, 0, 0), id = 'sbmg-' + o.id, P = pa.P, f = v => v.toFixed(1), yv = v => T + Hc * (1 - (v - pa.lo) / (pa.hi - pa.lo));
@@ -354,7 +369,9 @@ function openSbm(key, part, again){
 }
 // the exercise window ovSbmEx: real lifted numbers (best set per workout as an estimated max, the best set, sets logged, the last workouts)
 function openSbmEx(id, again){
-  const mu = sbmMu(); if(!mu) return; const x = SBM.ex.find(q => q.id === id) || sbmBreak(mu.m).find(q => q.id === id); if(!x) return; SBM.exId = id;
+  // opened from anywhere (a coach's card, Exercise Info): the muscle picked on the page first, else the exercise's own main muscle. false = nothing logged in this period
+  const mu = sbmMu(), own = mu ? SBM.ex.find(q => q.id === id) || sbmBreak(mu.m).find(q => q.id === id) : null, k = own ? null : sbmPrimary(id)[0], m = k && sbmMuscles().find(q => q.key === k);
+  let x = own || (m && sbmBreak(m).find(q => q.id === id)); if(!x) return false; SBM.exId = id;
   const from = sbmFrom(), kg = v => `${fmt(Math.round(bwOut(v)))} ${bwU()}`;   // (the line's height = the set's estimated max, so a rep more counts; its words = the real set)
   $('sbmExT').textContent = exName(id);
   $('sbmExBody').innerHTML = `<div class="sbmbig">${sbmKick(x.pct, from ? from.toISOString() : x.pts[0].t)}${x.chart.length < 2 ? `<div class="sbmchartw sbmnone gwin"><p>${esc(t('sbmNeed2'))}</p></div>` : sbmLine(x.chart, { id: 'ex', label: exName(id), col: `var(--sbm-c${x.c})`, fmt: kg, lbl: sbmSetTxt, noY: true, dots: true, best: true })}</div>
@@ -363,6 +380,7 @@ function openSbmEx(id, again){
     <h3 class="sect">${t('sbmLastW')}</h3><div class="sbmsets">${x.pts.slice(-3).reverse().map(q => `<div class="sbms"><span>${esc(sbmSetTxt(q))}</span><small>${esc(sbmDay(q.t))}</small></div>`).join('')}</div>`;
   sbmRise('sbmExBody'); graphFlow($('sbmExBody')); sbmCount($('sbmExBody').querySelector('.sbmcu'), x.pct, sbmPct, GF_MS * GF_LINE, true); sbmCount($('sbmExBody').querySelector('.sbmcn'), x.sets, v => String(Math.round(v)), 900);
   if(!again) open('ovSbmEx');
+  return true;
 }
 // the blocks of a window rise in one after another (css .sbmw > *, off with Reduce Motion)
 function sbmRise(id){ const b = $(id); [...b.children].forEach((c, i) => c.style.setProperty('--i', i)); b.classList.remove('sbmw'); void b.offsetWidth; b.classList.add('sbmw'); }

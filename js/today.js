@@ -329,7 +329,7 @@ function lwSub(st){ return `${lwAmtLbl(st)} · ${lwCalc(st).kcal} kcal`; }
 const lwSubH = st => `${esc(lwAmtLbl(st))} · ${lwMacros(lwCalc(st))}`;
 // Refinement Patch 24 (#51): a food is "selected" when a draft with the same identity is in the basket (LW.added) — never a cosmetic flag
 // a food saved from an AI estimate (Food Coach or a quick estimate) says so: a small Estimate tag with the AI badge after it
-const lwEstTag = info => { const f = info && info.food; return f && (f.source === 'estimate' || f.via === 'coach') ? `<span class="sttag est">${t('lwEstTag')}</span>${AI.badge()}` : ''; };
+const lwEstTag = info => { const f = info && info.food; return f && (f.source === 'estimate' || f.via === 'coach') ? `<span class="sttag est">${t('lwEstTag')}</span>` : ''; };
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
 // an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);

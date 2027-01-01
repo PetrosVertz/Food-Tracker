@@ -10,7 +10,7 @@
 // It is never shown on screen. Steps and sleep join in only when a phone health source exists (none yet: no Phone.* call for it).
 
 const Know = (() => {
-  const FOOD_DAYS = 28, GYM_DAYS = 56, MAX = 1600;   // look-back windows; the whole profile stays under ~MAX letters
+  const FOOD_DAYS = 28, GYM_DAYS = 56, ALL = Infinity;   // look-back windows; no limit in letters (owner, 1 Jan 2027)
   const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const med = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
   const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
@@ -67,9 +67,9 @@ const Know = (() => {
       `Food (last ${ds.length} complete logged days${half ? `; ${half} half-logged left out` : ''}): usually ~${k} kcal${K ? ` (target ~${K}, ${pct(k, K)}%)` : ''}, protein ~${p} g${P ? ` (target ~${P}, ${pct(p, P)}%; reached on ${hitP} of ${ds.length} days)` : ''}.`
         + (gym.length >= 2 && rest.length >= 2 ? ` Gym days ~${Math.round(avg(gym))} kcal, rest days ~${Math.round(avg(rest))} kcal.` : ''),
       occ.length ? `Meals: about ${med(occ)} a day, first ~${hm(med(firsts))}, last ~${hm(med(lasts))}${peaks.length ? `, usually around ${peaks.map(h => hm(h * 60)).join(', ')}` : ''}.` : '',
-      top(favs, 10, 2).length ? `Eats most often: ${top(favs, 10, 2).map(([n]) => n).join(', ')}.` : '',
-      top(brands, 5, 2).length ? `Brands they buy: ${top(brands, 5, 2).map(([n]) => n).join(', ')}.` : '',
-      top(skip, 5, 2).length ? `Suggested before but never eaten (seems to avoid): ${top(skip, 5, 2).map(([n]) => n).join(', ')}.` : '',
+      top(favs, ALL, 2).length ? `Eats most often: ${top(favs, ALL, 2).map(([n]) => n).join(', ')}.` : '',
+      top(brands, ALL, 2).length ? `Brands they buy: ${top(brands, ALL, 2).map(([n]) => n).join(', ')}.` : '',
+      top(skip, ALL, 2).length ? `Suggested before but never eaten (seems to avoid): ${top(skip, ALL, 2).map(([n]) => n).join(', ')}.` : '',
     ].filter(Boolean);
     return { full: lines.join(' '), short: lines[0] };
   }
@@ -107,13 +107,13 @@ const Know = (() => {
     const cardio = list.filter(s => s.exercises.some(x => isCardio(x.exId))).length;
     const lines = [
       `Training (last ${Math.round(weeks) === 1 ? 'week' : Math.round(weeks) + ' weeks'}): ${list.length} workouts, ~${((dates.length + awq) / (weeks + awq / 7)).toFixed(1)} days a week${days_.length ? `, usually ${days_.join(' ')}` : ''}, starts ~${hm(med(starts))}${mins.length ? `, ~${med(mins)} min` : ''}.`,
-      top(split, 4).length ? `Split: ${top(split, 4).map(([k, n]) => `${k} ${n}x`).join(', ')}${cardio ? `; cardio in ${cardio} workouts` : ''}.` : '',
-      Object.keys(grp).length ? `Hard sets per week: ${top(grp, 10).map(([g, v]) => `${g} ${Math.round(v / weeks)}`).join(', ')}.` : '',
+      top(split, ALL).length ? `Split: ${top(split, ALL).map(([k, n]) => `${k} ${n}x`).join(', ')}${cardio ? `; cardio in ${cardio} workouts` : ''}.` : '',
+      Object.keys(grp).length ? `Hard sets per week: ${top(grp, ALL).map(([g, v]) => `${g} ${Math.round(v / weeks)}`).join(', ')}.` : '',
       st ? `Usually ${st.reps || '?'} reps, ${st.fail}% of sets to failure, ~${st.rest} s rest.` : '',
       nRir >= 5 ? `Effort: ${Math.round(nHard / nRir * 100)}% of logged sets end with 0-1 reps in reserve.` : '',
       nNeg + nHalf >= 3 ? `Uses negatives in ${nNeg} sets and half reps in ${nHalf} sets.` : '',
       lifts.length ? `Strength (estimated 1RM): ${lifts.join('; ')}.` : '',
-      gaps.length ? `Recovery: ~${avg(gaps).toFixed(1)} days between workouts (longest break ${Math.max(...gaps)} days)${every.length ? `; days between two workouts of the same muscle: ${every.slice(0, 6).map(([g, v]) => `${g} ${v.toFixed(1)}`).join(', ')}` : ''}.` : '',
+      gaps.length ? `Recovery: ~${avg(gaps).toFixed(1)} days between workouts (longest break ${Math.max(...gaps)} days)${every.length ? `; days between two workouts of the same muscle: ${every.map(([g, v]) => `${g} ${v.toFixed(1)}`).join(', ')}` : ''}.` : '',
     ].filter(Boolean);
     return { full: lines.join(' '), short: lines[0] };
   }
@@ -133,7 +133,7 @@ const Know = (() => {
     try{
       const k = Store.load('aiKnow', null) || {}, today = todayKey();
       if(!force && k.day === today) return;
-      const f = food(k.since), g = gym(k.since), b = body(k.since), cut = s => String(s || '').slice(0, MAX / 2);
+      const f = food(k.since), g = gym(k.since), b = body(k.since), cut = s => String(s || '');
       Store.save('aiKnow', { day: today, since: k.since || null, body: b, food: cut(f && f.full), foodShort: (f && f.short) || '', gym: cut(g && g.full), gymShort: (g && g.short) || '' });
     }catch(e){ console.warn('aiKnow', e); }   // never in the way of starting the app
   }

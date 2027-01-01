@@ -39,6 +39,10 @@ const suppDueOn = (s, d) => s.often === 'asneeded' || s.often === 'needed' ? fal
 const suppBorn = s => { const c = s.createdAt ? new Date(s.createdAt) : null; return c && !isNaN(c) ? c.toLocaleDateString('en-CA') : ''; };
 const suppAway = d => typeof Away !== 'undefined' && Away.isOff(d);   // Away Mode: not taken on an away day = grey, never a miss, and the run goes on
 // this week, Monday to Sunday: 'y' taken, 'n' missed, '' grey (not on the list yet / not due), 'f' a day still to come; today gets ' t'
+// the last n days it was due (not before it was added, not on days away unless taken; today counts only once ticked) → { taken, due, now: ticked today, dueNow }
+function suppKept(s, n){ const td = todayKey(), born = suppBorn(s); let taken = 0, due = 0;
+  for(let i = 0; i < (n || 28); i++){ const d = addDays(td, -i); if(born && d < born) break; const tk = takesOf(d, s.id).length > 0; if(!tk && (!i || suppAway(d) || !suppDueOn(s, d))) continue; due++; if(tk) taken++; }
+  return { taken, due, now: takesOf(td, s.id).length > 0, dueNow: suppDueOn(s, td) && !suppAway(td) }; }
 function suppWeek(s, d0){ const dow = (new Date(d0 + 'T12:00:00').getDay() + 6) % 7, born = suppBorn(s);
   return Array.from({ length: 7 }, (_, i) => { const d = addDays(d0, i - dow), took = takesOf(d, s.id).length > 0;
     if(d > d0) return 'f'; if(d === d0) return took ? 'y t' : 't'; if(took) return 'y'; return (born && d < born) || suppAway(d) ? '' : suppDueOn(s, d) ? 'n' : ''; }); }

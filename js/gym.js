@@ -2310,7 +2310,7 @@ function openExInfo(id, addCb, keep){
   const cues = (CUES[x.p] || []).map(c => c[L_]).concat(SPECIFIC[id] ? [SPECIFIC[id][L_]] : []), errs = (MISTAKES[x.p] || []).map(c => c[L_]);
   const h = exHistory(id), bestW = h.length ? Math.max(...h.flatMap(s => s.sets.map(z => +z.w))) : null, bestV = h.length ? Math.max(...h.map(s => exVol(id, s.sets.map(z => ({ ...z, done: true })), s.cv))) : null;
   $('eiTitle').textContent = exName(x);
-  $('eiBody').innerHTML = `<div class="row" style="align-items:center;justify-content:flex-start;gap:12px"><div><small class="rmeta">${EL(x.e)} · ${ML(x.m)}</small></div><button type="button" class="pill2 formb eiform" id="eiForm" aria-label="${t('formT')}">${ICO_EYE}${t('formPill')}</button></div>
+  $('eiBody').innerHTML = `<div class="row" style="align-items:center;justify-content:flex-start;gap:12px"><div><small class="rmeta">${EL(x.e)} · ${ML(x.m)}</small></div><button type="button" class="pill2 formb eiform" id="eiForm" aria-label="${t('formT')}">${ICO_EYE}${t('formPill')}</button>${!isCardio(id) && h.length ? `<button type="button" class="pill2 formb eiform" id="eiProg">${svgIcon('chart', 16, 2.2)}${t('eiProgB')}</button>` : ''}</div>
     ${h.length ? `<p class="rmeta" style="margin:10px 0 0">${t('bestW')}: <b>${fmt(bestW)} kg</b> · ${t('bestV')}: <b>${Math.round(bestV).toLocaleString()} kg</b></p>` : ''}
     ${isCardio(id) ? '' : `<div class="eimap">${raExerciseSVG(x.mu, { sex: recSex(), colours: HEAD_COL, idPrefix: 'ei', maxWidth: 340 })}</div>`}
     ${isCardio(id) ? '' : `<button class="foldh" type="button" id="eiMoreB" aria-expanded="false"><b>${t('eiMore')}</b><i>${svgIcon('down', 18, 2)}</i></button>`}
@@ -2322,8 +2322,11 @@ function openExInfo(id, addCb, keep){
   $('eiAdd').classList.toggle('hide', !addCb);
   $('eiAdd').onclick = () => { close('ovExInfo'); if(!keep) close('ovExPick'); addCb && addCb(id); };
   $('eiForm').onclick = () => openDemo(id);
+  { const pb = $('eiProg'); if(pb) pb.onclick = () => { Phone.haptic(); openExProg(id); }; }   // owner, 1 Jan 2027: info and progress are one tap apart
   open('ovExInfo');
 }
+// an exercise's progress window (ovSbmEx, progress.js) from anywhere: the coach's cards, Exercise Info. Nothing logged in the chosen period → says so
+function openExProg(id){ if(openSbmEx(id) === false) toast(t('sbmNeed2'), undefined, undefined, 'chart'); }
 // your own exercise: the muscles you chose (no percentages: there are none), its settings, no rank, and its QR code to share it
 function exInfoCustom(x, addCb, keep){
   const s = cxSpec(x), lit = Object.fromEntries(Object.keys(x.mu || {}).map(h => [h, 100])), uni = isUni(x.id);
@@ -2978,7 +2981,7 @@ const gcNames = () => EX().filter(x => x.m !== 'cardio' && x.en).map(x => x.en).
 const GC_WORKOUT = '"workout": null, or (only when you suggest a full workout or an improved version of one of theirs) {"name": string, "type": "push"|"pull"|"legs"|"upper"|"lower"|"full", "based_on": the exact name of their saved workout you improved, or null, "exercises": [{"name": exact English name from the exercise list, "sets": number, "reps": string like "8-12", "rest": seconds}]}';
 // Gym Coach intelligence: a small, task-specific packet (GymIntel.brief) instead of everything every time. The exercise list goes in only
 // when the message asks for a workout, and then only the athlete's equipment; for other questions the app matches names itself (exByName).
-const GC_BUILD = 'Workouts: only when they ask for one (or for an improved one). Prefer adapting one of their saved workouts when it fits (set "based_on"); keep exercises that are progressing; no two exercises with the same movement for the same muscle unless asked; about 4 to 7 exercises for an hour (fewer if they want it shorter); fit the recovery notes (other muscles or lighter work for groups still recovering, unless they ask); use only equipment they use.';
+const GC_BUILD = 'Workouts: only when they ask for one (or for an improved one). Prefer adapting one of their saved workouts when it fits (set "based_on"); keep exercises that are progressing; no two exercises with the same movement for the same muscle unless asked; about 4 to 7 exercises for an hour (fewer if they want it shorter); use the sets and reps they really do on each exercise (not the numbers of the saved plan; calves, abs and back extensions usually need more reps than squats); fit the recovery notes (other muscles or lighter work for groups still recovering, unless they ask); use only equipment they use.';
 // ONE conversation for every Gym Coach window (Create a Workout, Start a Workout, the live workout): they differ only in their opening message and chips.
 // Whatever is asked is answered in whichever window it is asked: a workout to build, a plan, technique, progress, recovery, food for training; a workout that
 // is running right now only adds its live data (and lets the answer propose one change to it); a photo is read as gym equipment.
@@ -3003,12 +3006,14 @@ Conversation so far (latest last):
 ${ch.transcript()}
 ${img ? `The athlete also sent the attached photo${Array.isArray(img) && img.length > 1 ? 's (' + img.length + ', read them together)' : ''}.\n` : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : ''}${live ? ', ' + GC_CHANGE : ''}${img ? '' : ', ' + GC_MATCH}, "style": null | "low" | "mid" | "high"}`;
 }
+// calves and forearms: small muscles that keep their own, usually higher, reps whatever Rep Range is chosen (owner's review, 1 Jan 2027: 5-8 reps on a calf raise)
+const gcSmall = x => (((x && x.mu) || {}).calves || 0) >= 50 || (((x && x.mu) || {}).forearms || 0) >= 50;
 // the AI's workout → a workout in the app's shape (exercises it named that we don't have are left out)
 function gcWorkout(w){
   if(!w || !Array.isArray(w.exercises)) return null;
   const list = w.exercises.map(e => { const x = exByName(e && e.name); if(!x) return null;
     const sets = Math.max(1, Math.min(8, Math.round(+e.sets) || exMine(x.id).sets || 3)), reps = /^\d+(\s*[-–]\s*\d+)?$/.test(String(e.reps || '').trim()) ? String(e.reps).trim().replace(/\s*[-–]\s*/, '-') : exMine(x.id).reps;
-    const rr = gymReps(), r2 = rr && !isCardio(x.id) && x.m !== 'core' && x.e !== 'bodyweight' ? rr : reps;   // 0.7.9: the chosen Rep Range wins
+    const rr = gymReps(), r2 = rr && !isCardio(x.id) && x.m !== 'core' && x.e !== 'bodyweight' && !gcSmall(x) ? rr : reps;   // 0.7.9: the chosen Rep Range wins (not on calves and forearms: gcSmall)
     return { exId: x.id, sets, reps: r2, rest: rest30(+e.rest || exRest(x.id)), ...(isUni(x.id) ? { uni: true } : {}) }; }).filter(Boolean)
     .filter((e, i, a) => a.findIndex(z => z.exId === e.exId) === i)
     .filter((e, i, a) => { const x = exById(e.exId); return isCardio(e.exId) || a.findIndex(z => { const y = exById(z.exId); return y.p === x.p && y.h === x.h; }) === i; })   // Gym Coach intelligence: no redundant twins
@@ -3432,7 +3437,7 @@ function gymStyle(){ const read = typeof CoachThinks !== 'undefined' && CoachThi
 const gsName = k => t({ low: 'gsLow', mid: 'gsMid', high: 'gsHigh' }[k]);
 // one line for every gym suggestion prompt
 function gymStyleRule(){ const s = gymStyle(), rr = gymReps();
-  return (rr ? `Rep range the user chose for working sets: ${rr} reps (use it for every lift except core and cardio). ` : '') + `Training style: ${s.k === 'low' ? 'low volume / high intensity' : s.k === 'high' ? 'high volume / lower intensity' : 'in between'}${s.own ? ' (the user chose this)' : s.read ? ` (from their last ${s.n} workouts: about ${s.perWk} hard sets per muscle a week, usually ${s.reps} reps, ${s.fail}% of sets to failure, ${s.rest} s rest)` : ' (not enough workouts yet to tell)'}. Fit every suggestion to it: ${GS_RULE[s.k]}.`; }
+  return (rr ? `Rep range the user chose for working sets: ${rr} reps (use it for every lift except core, cardio, calves and forearms: those keep the reps they really do, usually 10-20). ` : '') + `Training style: ${s.k === 'low' ? 'low volume / high intensity' : s.k === 'high' ? 'high volume / lower intensity' : 'in between'}${s.own ? ' (the user chose this)' : s.read ? ` (from their last ${s.n} workouts: about ${s.perWk} hard sets per muscle a week, usually ${s.reps} reps, ${s.fail}% of sets to failure, ${s.rest} s rest)` : ' (not enough workouts yet to tell)'}. Fit every suggestion to it: ${GS_RULE[s.k]}.`; }
 // 0.7.9: Intensity and Rep Range are pickers: the tapped button slides on (accent), the others off; the choice is saved at once and the card stays
 // (the chat redraws only on new messages, so the buttons are switched in place and the card is kept in step for later redraws)
 function gcChoose(card, i, sub){
