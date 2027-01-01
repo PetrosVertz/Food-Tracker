@@ -291,5 +291,7 @@ const AthleteContext = (() => {
     stats.builds++; cache.set(key, out); if(cache.size > 40) cache.delete(cache.keys().next().value);
     return { ...out, cached: false };
   }
-  return { build, partsFor, ORDER, stats: () => ({ ...stats }), _clear(){ cache.clear(); stats.builds = stats.hits = 0; } };
+  // one part alone, for the Athlete Tree (js/athlete/tree.js)
+  function part(id, spec){ try{ return P[id] ? P[id](spec || { id: 'tree' }) || '' : ''; }catch(e){ console.warn('athlete context', id, e); return ''; } }
+  return { part, build, partsFor, ORDER, stats: () => ({ ...stats }), _clear(){ cache.clear(); stats.builds = stats.hits = 0; } };
 })();

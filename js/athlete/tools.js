@@ -201,5 +201,7 @@ const AthleteTools = (() => {
     return out;
   }
   const add = (name, spec) => { T[name] = spec; };
-  return { list, run, runAll, add, names: () => Object.keys(T), LIMIT };
+  // the same look-up at once, for the Athlete Tree (every tool here reads what is already on the phone)
+  function read(name, a){ const t_ = T[name]; if(!t_) return ''; try{ const r = t_.run(a || {}, {}); return typeof r === 'string' ? r : ''; }catch(e){ console.warn('athlete tool', name, e); return ''; } }
+  return { read, list, run, runAll, add, names: () => Object.keys(T), LIMIT };
 })();
