@@ -604,8 +604,8 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const ms = Math.min(first.ms, ...[0, 1, 2, 3].map(() => timed(boot({ sessions: S, tpls: T })).ms));
     const pw = c.gcPrompt(ch('Build me a push workout'), null, 'Build me a push workout');
     const all = c.gcNames().length;
-    check(!pq.includes('Exercise list') && pq.length < 14000, `prompt size (Coaches 2.0: one full packet, ≤ 2× the old 7,000; owner allows 2–3×): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
-    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 14000, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
+    check(!pq.includes('Exercise list') && pq.length < 16000, `prompt size (Coaches 2.0: one full packet, owner allows 2–3× the old 7,000; 1 Jan 2027: 1,500 letters went to his livelier personality): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
+    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 16000, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
     check(ms < 150, `speed: building the prompt over 200 workouts takes ${ms} ms`);
   }
   // ================================================================ 22. Refinement Patch 36 (#22): Intensity / Rep Range cards only until set

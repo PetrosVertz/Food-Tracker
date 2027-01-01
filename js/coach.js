@@ -47,7 +47,7 @@ const Coach = (() => {
   const kindOf = id => (CFG[id] && CFG[id].kind) || (/^gym/.test(id) ? 'gym' : 'chef');
   const cfg = id => CFG[id] || {};
   const title = id => val(cfg(id).title) || t('coachMy');   // Coach chat spec: one Coach, "My Coach" everywhere he is opened from
-  const firstMsg = id => val(cfg(id).first) || t(kindOf(id) === 'gym' ? 'coachGymHi' : 'coachFoodHi');
+  const firstMsg = id => val(cfg(id).first) || Persona.line(kindOf(id) === 'gym' ? 'coachGymHi' : 'coachFoodHi');
   // cfg.share: windows that are only different doors to ONE conversation (Gym Coach: Create a Workout, Start a Workout, the live workout): they get the same chat
   // object (messages, memory, answers); each keeps its own opening message, chips and bubble
   const chat = id => CH[id] || (CH[id] = cfg(id).share && cfg(id).share !== id ? chat(cfg(id).share) : { id, msgs: [], ctl: null, draft: '', img: null });

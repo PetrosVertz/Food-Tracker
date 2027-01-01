@@ -2672,3 +2672,20 @@ Object.assign(S, {
   chSleep: ['Your Sleep', 'Ο Ύπνος Σου'], chSleepU: ['hours last night logged', 'ώρες στην τελευταία καταγραφή'], chHrs: ['h', 'ώρες'], chSlept: ['Hours slept', 'Ώρες ύπνου'], chSleep7: ['7 hours', '7 ώρες'],
   chSupps: ['Supplement Routine', 'Ρουτίνα Συμπληρωμάτων'], chSuppsU: ['taken in 4 weeks', 'στις 4 εβδομάδες'], chSuppsNow: ['{a} of {b} today', '{a} από {b} σήμερα'],
   chBack: ['Your Comeback', 'Η Επιστροφή Σου'], chBackU: ['of your strength is back', 'της δύναμής σου επέστρεψε'], chBackGap: ['After {n} days off', 'Μετά από {n} ημέρες παύση'], chBackN: ['Training days since: {n}', 'Ημέρες προπόνησης από τότε: {n}'], chBackWas: ['Before: {n}', 'Πριν: {n}'] });
+Object.assign(S, {   // owner, 1 Jan 2027: the coach's own lines are friendlier and change by the day (Persona.line)
+  coachGymHi: ['Hey, Coach here. I can build you a workout, fix up one of yours, or argue about your favourite exercise. What are we doing?', 'Γεια, εδώ ο Coach. Φτιάχνω προπόνηση, βελτιώνω μια δική σου ή τσακωνόμαστε για την αγαπημένη σου άσκηση. Τι κάνουμε;'],
+  coachGymHi_2: ['Sweatband on, I\'m ready. Ask me about a workout, an exercise or your progress.', 'Έβαλα κορδέλα, είμαι έτοιμος. Ρώτα με για προπόνηση, άσκηση ή την πρόοδό σου.'],
+  coachGymHi_3: ['You bring the effort, I\'ll bring the plan. New workout, or shall we look at one of yours?', 'Εσύ φέρνεις την προσπάθεια, εγώ το πλάνο. Νέα προπόνηση ή βλέπουμε μια δική σου;'],
+  coachFoodHi: ['So, what was on the plate? Tell me what you ate, with amounts if you know them, and I\'ll do the maths. Or ask me what to eat next.', 'Λοιπόν, τι είχε το πιάτο; Πες μου τι έφαγες, με ποσότητες αν τις ξέρεις, και κάνω εγώ τα μαθηματικά. Ή ρώτα με τι να φας μετά.'],
+  coachFoodHi_2: ['Chef\'s hat on, no judgement. Tell me what you ate, or ask me what fits next.', 'Φόρεσα σκούφο και δεν κρίνω κανέναν. Πες μου τι έφαγες ή ρώτα με τι ταιριάζει μετά.'],
+  coachFoodHi_3: ['Tell me what you ate and I\'ll count it, so you can just enjoy it. Stuck on the next meal? Ask me that too.', 'Πες μου τι έφαγες και το μετράω εγώ, εσύ απλώς απόλαυσέ το. Κόλλησες στο επόμενο γεύμα; Ρώτα με κι αυτό.'],
+  gcLiveHi: ['I\'m right here between sets. Send me a photo of a machine you\'re not sure about, or ask me anything about this workout.', 'Είμαι εδώ ανάμεσα στα σετ. Στείλε μου φωτογραφία ένα μηχάνημα που δεν ξέρεις ή ρώτα με ό,τι θες για την προπόνηση.'],
+  gcLiveHi_2: ['I can\'t spot you, no arms, but I can answer questions. A machine you don\'t know? Send me a photo.', 'Δεν μπορώ να σε βοηθήσω στην μπάρα, δεν έχω χέρια, αλλά απαντάω σε ερωτήσεις. Δεν ξέρεις ένα μηχάνημα; Στείλε φωτογραφία.'],
+  gcLiveHi_3: ['You lift, I\'ll think. Ask me about the next set, or send me a photo of a machine.', 'Εσύ σηκώνεις, εγώ σκέφτομαι. Ρώτα με για το επόμενο σετ ή στείλε φωτογραφία ένα μηχάνημα.'],
+  logQHi: ['Hey! What\'s on the menu? Tell me what you ate, or ask me anything about food.', 'Γεια! Τι έχει το μενού; Πες μου τι έφαγες ή ρώτα με ό,τι θες για φαγητό.'],
+  logQHi_2: ['Hey, good to see you! Eaten anything good?', 'Γεια, χαίρομαι που σε βλέπω! Έφαγες τίποτα καλό;'],
+  logQHi_3: ['Hello! The kitchen is open. Tell me what you ate, or ask away.', 'Γεια! Η κουζίνα είναι ανοιχτή. Πες μου τι έφαγες ή ρώτα ελεύθερα.'],
+  logQThanks: ['Anytime! You eat, I count. Fair deal.', 'Όποτε θες! Εσύ τρως, εγώ μετράω. Δίκαιη συμφωνία.'],
+  logQThanks_2: ['My pleasure. See you at the next meal.', 'Χαρά μου. Τα λέμε στο επόμενο γεύμα.'],
+  logQThanks_3: ['Any time. That\'s what the hat is for.', 'Όποτε θες. Γι\' αυτό φοράω τον σκούφο.']
+});

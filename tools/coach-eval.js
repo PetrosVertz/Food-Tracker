@@ -130,7 +130,7 @@ const Q = [
   check(ANNOUNCE.test('According to your profile, you eat late.') && ANNOUNCE.test("I've noticed you skip legs.") && ANNOUNCE.test('Σύμφωνα με το προφίλ σου τρως αργά.') && !ANNOUNCE.test('Try a bigger breakfast on gym days.') && !ANNOUNCE.test('Your usual oats work well here.'),
     'D1: the real-mode score marks down an answer that announces the profile');
   check(sheetFood === sheetGym, `shared sheet: Food Coach and Gym Coach get the same fact sheet (${sheetFood.length} letters)`);
-  check(sheetFood.length <= 6000 && A.Supervisor.spec('chef').budget === 6000, `shared sheet: inside its 6,000-letter budget (was 1,500): ${sheetFood.length} letters for this athlete`);
+  check(A.Supervisor.spec('chef').budget === Infinity && sheetFood.length > 1500 && !A.AthleteContext.build(A.Supervisor.spec('chef'), {}).dropped.length, `shared sheet: nothing the app knows is cut off any more (owner, 1 Jan 2027; was 6,000 letters): ${sheetFood.length} letters for this athlete`);
   check(/allergic|peanut/i.test(A.Supervisor.protocol('chef', 0)) === false && /"remember"/.test(A.Supervisor.protocol('chef', 0)) && /"need"/.test(A.Supervisor.protocol('chef', 0)) && /"handoff": "gym"/.test(A.Supervisor.protocol('chef', 0)), 'protocol: need / remember / handoff are offered to the Food Coach');
   const stats = { n: 0, factsOk: 0, toolsRun: 0, remembered: 0, handoffs: 0, untouched: 0, promptMax: 0 };
   for (const [coach, text, facts, scripted] of Q) {
