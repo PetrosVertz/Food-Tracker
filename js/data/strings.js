@@ -1842,6 +1842,8 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkGoalReached: ['You are at your goal weight of {kg}', 'Είσαι στο βάρος-στόχο σου, {kg}'],
   thkGoalWait: ['Goal weight {kg}: a date once your weigh-ins show a 2-week trend', 'Βάρος-στόχος {kg}: ημερομηνία μόλις τα ζυγίσματα δείξουν τάση 2 εβδομάδων'],
   thkGoalSub: ['Your goal weight, from your trend weight and its pace', 'Ο στόχος βάρους σου, από την τάση του βάρους σου και τον ρυθμό της'],
+  actWeigh: ['Weigh-In {d}: {w}', 'Ζύγιση {d}: {w}'], actSleep: ['Sleep {d}: {h} Hours', 'Ύπνος {d}: {h} Ώρες'], actHours: ['{h} hours', '{h} ώρες'], actEffort: ['{n}: {l} Effort', '{n}: {l} Προσπάθεια'],
+  actToday: ['Today', 'Σήμερα'], actLastNight: ['Last Night', 'Χθες Βράδυ'], actWas: ['Was {x}', 'Ήταν {x}'], whyTOpen: ['your records', 'τα στοιχεία σου'],
   actGoalW: ['Goal Weight: {n}', 'Βάρος-Στόχος: {n}'], actGoalWOff: ['Remove Goal Weight', 'Αφαίρεση Βάρους-Στόχου'],
   ciMonthFood: ['A new month. Want a short look back at {m} and one thing to focus on?', 'Νέος μήνας. Θες μια σύντομη ματιά στον μήνα που πέρασε ({m}) και ένα πράγμα να προσέξεις;'],
   ciMonthFoodAsk: ['Give me a short look back at {m}: food, protein and weight. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): φαγητό, πρωτεΐνη και βάρος. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],

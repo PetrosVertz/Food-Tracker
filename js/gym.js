@@ -1132,6 +1132,8 @@ let SLP_FROM = 4;   // the hour the question starts (after midnight, before bed,
 function athleteSleepRecords(){ const now = Date.now(); return Object.entries(sleepLog || {}).filter(([d, h]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && +h >= 2 && +h <= 16).map(([d, h]) => { const end = Math.min(now, +new Date(d + 'T07:00:00')); return { start: end - h * 36e5, end, kind: 'asleep', source: 'manual', hoursOnly: true, day: d }; }); }
 // one tap: the hours of last night; the same tap again takes it back. → the value now saved (null = none)
 function sleepSet(h){ const d = todayKey(), was = sleepLog[d]; if(h == null || was === h) delete sleepLog[d]; else sleepLog[d] = h; Store.save('sleepLog', sleepLog); if(ui.slpAsk){ delete ui.slpAsk; saveUI(); } return sleepLog[d] == null ? null : sleepLog[d]; }
+// the same for any day, from a coach's card (Athlete Tree step 4): hours, or null to take it off → what was there before (null = nothing)
+function sleepPut(d, h){ const was = sleepLog[d] == null ? null : sleepLog[d]; if(h == null) delete sleepLog[d]; else sleepLog[d] = h; Store.save('sleepLog', sleepLog); _recMapV = null; return was; }
 // on the page itself it asks until it is answered that day; left alone on SLP_ASKS days, it stays only in the Recovery Insights window (until it is used again)
 function sleepAsk(){ if(settings.recNoSleep || sleepLog[todayKey()] != null || new Date().getHours() < SLP_FROM) return false;
    const tk = todayKey(), a = ui.slpAsk && typeof ui.slpAsk === 'object' ? ui.slpAsk : { n: 0, d: '' };
@@ -2577,6 +2579,9 @@ function setEffort(v, keepPos){ const ses = SM_SES; v = Math.max(1, Math.min(10,
   real.effort10 = v; delete real.effort; ses.effort10 = v; delete ses.effort; saveG('ses'); _recMapV = null;
   const w = RecoveryCore.effortWord(v), box = document.querySelector('#smBody .eftrack'); if(box){ if(!keepPos) box.style.setProperty('--efp', efPosOf(v)); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === w))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(efWordKey(v)); }
   if(wordWas !== w) Phone.vibrate(5); }   // a tick when the word changes (the hidden steps make no tick)
+// the effort of one finished workout from a coach's card (Athlete Tree step 4): v = a step 1-10, or what effortPut returned before (Undo) → what was there
+function effortPut(id, v){ const s = sessions.find(x => x.id === id); if(!s) return null; const was = { ...('effort' in s ? { effort: s.effort } : {}), ...('effort10' in s ? { effort10: s.effort10 } : {}) };
+  delete s.effort; delete s.effort10; if(v && typeof v === 'object') Object.assign(s, v); else s.effort10 = Math.max(1, Math.min(10, Math.round(+v))); saveG('ses'); _recMapV = null; return was; }
 // ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
 const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
 const smLbl = (icon, txt, cls) => `<div class="smlab${cls ? ' ' + cls : ''}">${svgIcon(icon, 15, 2)}<span>${esc(txt)}</span></div>`;
