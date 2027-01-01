@@ -37,7 +37,7 @@ const SHOT = process.env.SHOT || '', LIGHT = !!process.env.LIGHT, EL = !!process
     Know.daily(true); });
   await page.clock.runFor(1500);
   const R = await page.evaluate(() => { const o = {}; ['gym', 'chef', 'fridge'].forEach(id => { AthleteContext._clear(); o[id] = AthleteContext.build(Supervisor.spec(id), {}); }); AthleteContext._clear(); o.small = AthleteContext.build({ ...Supervisor.spec('gym'), id: 'small', budget: 6000 }, {});
-    o.over = sbmOverview(); o.pct = sbmPct(o.over.pct).replace('−', '-'); o.brief = GymIntel.brief('plan', 'gym', 'what about my biceps?').text; return o; });
+    o.over = sbmOverview(); o.pct = sbmPct(o.over.pct).replace('−', '-'); o.brief = AthleteTree.packet('what about my biceps?', { coach: 'gym', chat: 'facts' }).text; return o; });
   const g = R.gym.text;
   ok(!R.gym.dropped.length && !R.chef.dropped.length && g === R.chef.text, `someone who logs daily: nothing falls out, both coaches read the same ${R.gym.chars} letters (limit ${R.gym.budget})`);
   const P = [['what the app learned', /What the app learned about them/], ['habits', /Training habits/], ['their history', /Timeline \(/], ['earlier chats', /Earlier chats/], ['supplements', /Supplements \(ticked[^\n]*Vitamin D 28\/28[^\n]*Today: taken/], ['the week plan', /Week plan they set: Mon Push A, Wed Pull A, Fri Legs A/], ['sleep in hours', /Sleep \(hours they logged\): last 6\.5 h/], ['the last 7 days of food', /Last 7 days \(7 complete\): average/],

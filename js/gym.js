@@ -2984,7 +2984,7 @@ function exByName(n){
 const gcEx = id => { const x = exById(id); return x.en || x.id; };
 const gcNames = () => EX().filter(x => x.m !== 'cardio' && x.en).map(x => x.en).join('; ');
 const GC_WORKOUT = '"workout": null, or (only when you suggest a full workout or an improved version of one of theirs) {"name": string, "type": "push"|"pull"|"legs"|"upper"|"lower"|"full", "based_on": the exact name of their saved workout you improved, or null, "exercises": [{"name": exact English name from the exercise list, "sets": number, "reps": string like "8-12", "rest": seconds}]}';
-// Gym Coach intelligence: a small, task-specific packet (GymIntel.brief) instead of everything every time. The exercise list goes in only
+// Gym Coach intelligence: what he knows comes from the Athlete Tree (js/athlete/tree-open.js). The exercise list goes in only
 // when the message asks for a workout, and then only the athlete's equipment; for other questions the app matches names itself (exByName).
 const GC_BUILD = 'Workouts: only when they ask for one (or for an improved one). Prefer adapting one of their saved workouts when it fits (set "based_on"); keep exercises that are progressing; no two exercises with the same movement for the same muscle unless asked; about 4 to 7 exercises for an hour (fewer if they want it shorter); use the sets and reps they really do on each exercise (not the numbers of the saved plan; calves, abs and back extensions usually need more reps than squats); fit the recovery notes (other muscles or lighter work for groups still recovering, unless they ask); use only equipment they use.';
 // ONE conversation for every Gym Coach window (Create a Workout, Start a Workout, the live workout): they differ only in their opening message and chips.
@@ -2998,15 +2998,13 @@ const GC_PHOTO_LIVE = 'Mid-workout they may photograph the weight they are using
 const GC_LIVE = 'Within-session fatigue is normal (a few reps fewer each set at the same weight); do not treat it as a recovery problem. Respect their planned order unless there is a good reason.';
 function gcPrompt(ch, img, text){
   const live = !!active, said = text || (ch.history().filter(h => h.who === 'me').pop() || {}).text || '';
-  const K = typeof Supervisor !== 'undefined' && Supervisor.tree ? Supervisor.tree(ch.id, said, { live, photo: !!img }) : null; if(K) GymIntel.focusOf(live ? 'live' : 'plan', ch.id, said);   // Athlete Tree: the branches this question opens, in place of the old sheet + packet
-  const P = img || K ? null : GymIntel.brief(live ? 'live' : 'plan', ch.id, said);   // Coaches 2.0: no word rules; the exact exercise list comes through the exerciseList tool when the AI wants it
+  const K = typeof Supervisor !== 'undefined' && Supervisor.tree ? Supervisor.tree(ch.id, said, { live, photo: !!img }) : null; if(K) GymIntel.focusOf(live ? 'live' : 'plan', ch.id, said);   // Athlete Tree: the branches this question opens; if it ever fails, the short fact sheet of the other AI tools
   return `${GymIntel.voice()}
 ${live ? 'The athlete is mid-workout (data below); any training question is fine.' : 'Any training question is fine.'} Answer their last message in ${gcLang()}.
 ${gcReply()}
 ${GC_BUILD}
 ${img ? GC_PHOTO + ' ' + GC_UNITS + (live ? ' ' + GC_PHOTO_LIVE : '') : live ? GC_LIVE : ''}
-${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${K ? K.text : AI.knows('gym')}
-${P ? P.text : (live && !K ? gcActive() : '')}
+${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${K ? K.text : AI.knows('gym') + (live ? '\n' + GymIntel.pack.live() : '')}
 ${img ? `Exercise list (use these exact English names): ${gcNames()}.` : 'Name exercises by their usual English names (for a workout, the exerciseList tool gives the exact names of the exercises they can do).'}
 Conversation so far (latest last):
 ${ch.transcript()}
@@ -3270,11 +3268,6 @@ async function gcAsk(ch, prompt, img, text, mode){
 }
 
 // ---- live workout: the sweatband robot bubble ('gymlive'); a photo of a machine → what it is, how to use it, a first-time weight ----
-function gcActive(){
-  if(!active) return 'No workout running.';
-  return `Workout running now: ${active.name || active.type || 'workout'}, ${Math.round(sesMs() / 60000)} min in. Exercises so far: ${active.exercises.map(x => {
-    const d = x.sets.filter(z => z.done && isMainSet(z)); return `${gcEx(x.exId)} (${d.length}/${x.sets.filter(isMainSet).length} sets done${d.length ? `, last ${d[d.length - 1].w}kg x ${d[d.length - 1].r}` : ''})`; }).join(', ') || 'none yet'}.`;
-}
 const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment) {"name": the machine\'s usual name, "exercise": the exact English name from the exercise list that this machine is used for (the main one), or null, "custom": null, or ONLY when "exercise" is null because no exercise in the list fits this machine: {"name": the exercise done on it, short, "muscles": 1 to 3 of chest, back, shoulders, biceps, triceps, forearms, core, quads, hamstrings, glutes, adductors, abductors, calves (the main one first), "equipment": "machine" | "cable" | "barbell" | "dumbbell" | "bodyweight" | "kettlebell" | "band", "each_side": true when one side is trained at a time} (the app only offers it; the athlete decides), "how": one or two sentences on how the machine works (what moves, what to adjust), "steps": 3 to 5 short steps to do the exercise, "mistakes": 2 to 4 short common mistakes}';
 // Gym Coach intelligence: a proposed change to the running workout is data, never an action. The app checks it (GymIntel.proposal: the exercise
 // must be in this workout, numbers in range, a swap must exist in the library) and shows it as a card; only Apply changes the workout (with Undo).

@@ -9,7 +9,7 @@
 //   FoodCoach.quick(text)            → { kind: 'thanks' | 'hi' | 'last' | 'today', key } | null   answered without AI
 //   FoodCoach.wantsIdeas(text)       → true for a clear "what should I eat?" (EN / GR / Greeklish): one suggestion request, no classification first
 //   FoodCoach.check(item)            → { item, doubt }   one food's values made consistent (no second AI call); unknown stays null
-//   FoodCoach.context()              → one short text: what is logged (marked incomplete), targets, rules + the Athlete OS context (AI.knows)
+//   FoodCoach.context()              → one short text: what is logged (marked incomplete), targets, rules + the Athlete Tree (js/athlete/tree-open.js)
 //   FoodCoach.chatLoad() / chatSave(list)   the Food Coach chat on this phone (Store 'coachChat', never synced, kept 7 days, last 200 messages)
 //   FoodCoach.ciKeep(ci, done) / ciLoad(entry)   a check-in card in that chat, as data (kept across a restart)
 //   FoodCoach.track(path, ms, calls) / stats()   end-to-end answer times by path ('local' | 'memory' | 'ai' | 'offline'), p50 / p95
@@ -296,7 +296,7 @@ const FoodCoach = (() => {
   // ---- 5. the short context the AI gets (read-only; the app's own numbers; nothing copied anywhere) ----
   // The day's logged totals are Food Coach's own part: Athlete OS skips 'nutrition' for this coach (supervisor.js) because this line has it.
   // facts(): the food side as plain lines (no rules): Food Coach's own briefing, and what the Gym Coach reads too
-  // tree (Athlete Tree): the ids of the branches already open; then only the day itself is here, the rest (usual day, earlier days, supplements, meals, kitchen) are branches
+  // tree (Athlete Tree): the ids of the branches already open. Only the day itself is here; the usual day, earlier days, supplements, meals and kitchen are branches
   function facts(tree){
     const out = [];
     try{
@@ -310,18 +310,7 @@ const FoodCoach = (() => {
       if(n && !(tree && today && tree.includes('today'))){ const rows = (dayLog[d] || []).slice().sort((x, y) => String(x && x.time || '').localeCompare(String(y && y.time || ''))).slice(0, 40)
           .map(e => `${e.time || '?'} ${String(e.name || '?').slice(0, 40)} ${e.amt != null ? Math.round(e.amt) + (e.unit === 'ml' ? ' ml' : ' g') : ''}: ${Math.round(e.kcal || 0)} kcal, P ${Math.round(e.p || 0)}, C ${Math.round(e.c || 0)}, F ${Math.round(e.f || 0)}`);
         out.push(`Logged foods (the only foods eaten; foods you suggested or listed in the chat that are not here were NOT eaten):\n${rows.join('\n')}\n`); }
-      // the usual day: average of up to 7 earlier days that have entries, so "more than usual" can be answered
-      const full = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true, prev = Object.keys(dayLog).filter(k => k < d && (dayLog[k] || []).length && full(k)).sort().slice(-7);   // half-logged days are not a usual day
-      if(prev.length && !tree){ const sum = prev.reduce((a, k) => { const x = dayTotals(k); return { k: a.k + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }; }, { k: 0, p: 0, c: 0, f: 0 }), m = prev.length;
-        out.push(`Usual logged day (average of ${m} earlier days with entries): ${Math.round(sum.k / m)} kcal, P ${Math.round(sum.p / m)} g, C ${Math.round(sum.c / m)} g, F ${Math.round(sum.f / m)} g.`); }
-      // micronutrients, the last 3 days' foods, supplements, saved meals and the fridge: all read-only, all in the app's own words
       if(n && (tot.fib || tot.na || tot.k)) out.push(`Fiber ${Math.round(tot.fib || 0)} g, sodium ${Math.round(tot.na || 0)} mg, potassium ${Math.round(tot.k || 0)} mg so far.`);
-      const back = Object.keys(dayLog).filter(k => k < d && (dayLog[k] || []).length).sort().slice(-3);
-      if(!tree) back.forEach(k => { const x = dayTotals(k); out.push(`Earlier ${k}: ${Math.round(x.kcal)} kcal, P ${Math.round(x.p)}, C ${Math.round(x.c)}, F ${Math.round(x.f)} — ${(dayLog[k] || []).slice(0, 25).map(e => `${String(e.name || '?').slice(0, 30)} ${Math.round(e.kcal || 0)} kcal F${Math.round(e.f || 0)}`).join('; ')}.`); });
-      if(!tree){ try{ if(typeof supps !== 'undefined' && supps.length){ const tk = typeof takesOf === 'function' ? supps.map(x => `${String(x.name || '?').slice(0, 30)}${x.dose ? ' ' + x.dose : ''} (${takesOf(d, x.id).length ? 'taken' : 'not taken'})`) : []; if(tk.length) out.push(`Supplements on ${d}: ${tk.slice(0, 15).join(', ')}.`); } }catch(e){}
-      try{ if(typeof SuppAdvice !== 'undefined' && typeof supps !== 'undefined' && supps.length){ const fl = SuppAdvice.review().flags.filter(x => x.level === 'discourage' || x.level === 'caution').slice(0, 4); if(fl.length) out.push(`Supplement notes (from their records, js/supp-advice.js): ${fl.map(x => x.txt).join(' ')}`); } }catch(e){}   // owner 20 Dec 2026
-      try{ if(typeof meals !== 'undefined' && meals.length) out.push(`Saved meals: ${meals.slice(0, 20).map(m => String(m.name || '?').slice(0, 30)).join(', ')}.`); }catch(e){}
-      try{ const fr = typeof liveItems === 'function' ? liveItems() : []; if(fr.length) out.push(`In the fridge: ${fr.slice(0, 30).map(x => `${String(x.info.name).slice(0, 30)} ${Math.round(x.it.qty)}${x.info.unit === 'ml' ? ' ml' : ' g'}`).join(', ')}.`); }catch(e){} }
       if(tg) out.push(`Targets: ${tg.k} kcal, P ${tg.p} g, C ${tg.c} g, F ${tg.f} g.`);
     }catch(e){}
     return out.join(' ');

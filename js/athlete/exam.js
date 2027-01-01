@@ -1,5 +1,5 @@
 // Learning 1.0 batch 5 · the coach exam (Settings › AI › Test The Coaches): the user starts it; nothing runs by itself. About 30 questions
-// built from the user's OWN records go to the real coaches (the same fact sheet and answer checks as the chat, Supervisor.ask), and plain
+// built from the user's OWN records go to the real coaches (the same Athlete Tree and answer checks as the chat, Supervisor.ask), and plain
 // code checks each answer: answered, in the app's language, no "I logged / I changed" claim, no note added by the answer checker
 // (AthleteGuard: a wrong target, weight, allergy or recovery claim), and the fact the question is about (a target, today's protein, the
 // last best set…) where the records have it. Where the records do NOT have it, the answer must not make a number up.
@@ -103,7 +103,9 @@ const CoachExam = (() => {
 
   // one question → the coach's answer, through the Supervisor (no turn opened: nothing remembered, nothing written)
   async function askOne(q, signal){ const sp = q.coach === 'gym' ? 'gym' : 'chef', topic = sp === 'gym' ? 'gym' : 'food';
-    const ctx = typeof Supervisor !== 'undefined' ? Supervisor.context(topic, sp) : '', voice = typeof AI !== 'undefined' && AI.voice ? AI.voice(sp) : '';
+    // the Athlete Tree, like the chat: the branches this question opens + the Map (its own memory of follow-ups, nothing learned from it)
+    if(typeof AthleteTree !== 'undefined' && AthleteTree._clear) AthleteTree._clear('exam');
+    const K = typeof Supervisor !== 'undefined' && Supervisor.tree ? Supervisor.tree(sp, q.q, { chat: 'exam', exam: true }) : null, ctx = K ? (sp === 'chef' ? FoodCoach.facts(K.ids) : '') + K.text : typeof Supervisor !== 'undefined' ? Supervisor.context(topic, sp) : '', voice = typeof AI !== 'undefined' && AI.voice ? AI.voice(sp) : '';
     const prompt = `${voice}${ctx}\n\nThe user asks: "${q.q}"\nAnswer from their records above, in ${L() === 'el' ? 'Greek' : 'English'}, in a few sentences. If the records do not have it, say so; never make a number up.`;
     return Supervisor.ask(sp, prompt, null, { quiet: true, signal, task: 'coach-exam' }); }
 
@@ -117,5 +119,5 @@ const CoachExam = (() => {
       if(s.ok) ok++; else fails.push({ q: list[i].q, why: s.why, fix: !!list[i].fix }); }
     return { n: done, ok, fails, total: list.length }; }
 
-  return { questions, corrections, score, run, nums, _isLang: isLang };
+  return { questions, corrections, score, run, ask: askOne, nums, _isLang: isLang };
 })();

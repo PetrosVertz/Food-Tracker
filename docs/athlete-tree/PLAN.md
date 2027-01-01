@@ -93,6 +93,9 @@ Never: a guess of the AI saved as a fact; a log changed without a tap; removing 
 7. **Smarter:** what changed since the last chat, links between branches, learning which branches a kind of question needs (design point 8), the profiler export reads the tree.
 8. **Compare and switch:** the questions of step 1 again, old against new. The tree becomes the only way only if it wins; then the old sheet code goes.
 
+**Status (1 Jan 2027):** steps 0 to 8 built, each in its own pull request; what the tree knows against the old sheet: `SCORE.md`. Not measured here: how well the real AI writes
+with it (no AI key on the build machine): Settings › AI › Test The Coaches, on the owner's phone.
+
 Stop conditions: an answer gets worse than in step 1, a normal answer needs more than one look-up, saved data would have to change shape (then: a failing case in
 `tools/store-test.js` first, old backups must still import).
 
