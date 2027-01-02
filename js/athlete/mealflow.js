@@ -16,6 +16,7 @@
 //              "Not Right" key (KEYS): a part the user switched off is used nowhere · ai(long) → English facts for the coaches (js/athlete/context.js foodprefs, the tree branch mealrhythm)
 //   lateProtein() → the minute until which the evening protein line waits for somebody who always catches up at dinner | null  · suppOffer() → a supplement whose set time is not the real one
 //   trial() → the small thing they are trying from a coach's card (action tryMeal) and how it goes: { what, since, of, did, now?, was? } | null  · aiTrial() → the same in English
+//   carbsBefore(day), spreadBefore(day) → true | false | null: the two questions of the silent test (step 6)
 //   Parts of the day: morning before 12:00, midday 12-17, evening after 17:00 (the night until 04:00 belongs to it), the same as AthleteState.foodTiming() (owner of the calories by part of the day).
 const MealFlow = (() => {
   const G = n => { try{ return (0, eval)(n); }catch(e){ return undefined; } }, on = (f, ...a) => { try{ const g = G(f); return typeof g === 'function' ? g(...a) : undefined; }catch(e){ return undefined; } };
@@ -126,6 +127,9 @@ const MealFlow = (() => {
     const C = on('AthleteScore.checks') || [], r = l => l.length >= 4 ? { n: l.length, pct: pc(l.filter(x => x.hit).length / l.length) } : null, a = r(C.filter(x => days.has(x.d))), b = r(C.filter(x => x.d <= D && x.d >= addD(D, -42))); if(a && b){ o.now = a; o.was = b; } return o; }
   const TRYAI = { before: 'some carbs in the 3 hours before training', gap: 'at least two hours between the last meal and training', earlier: 'more of the food before 17:00', protein: 'protein in three or more meals' };
   function aiTrial(){ const x = trial(); return !x ? '' : `They are trying since ${x.since}: ${TRYAI[x.what]}. So far ${x.of ? `done on ${x.did} of ${x.of} ${x.gym ? 'workouts' : 'complete days'} with food logged` : 'nothing to judge yet'}${x.now ? `; suggested weights reached ${x.now.pct}% of the time on those days (${x.now.n} checks), ${x.was.pct}% before (${x.was.n})${Math.min(x.now.n, x.was.n) < 8 ? ', too few to call it a result' : ''}` : ''}. Ask how it felt and say honestly whether it helped; if it did not, say so and let it go.`; }
+  // ---------------------------------------------------------------- step 6: that day in yes / no for the silent tests (AthleteScore.mealLink); null = unknown, or in between, or they said Not Right
+  function carbsBefore(d){ if(no('mrGym')) return null; const a = around(d); return !a || !a.timed ? null : a.c >= 25 ? true : a.c <= 10 ? false : null; }
+  function spreadBefore(d){ if(no('mrProt')) return null; const o = day(addD(d, -1)); return !o || !o.full || !o.timed ? null : o.meals.filter(m => m.p >= proteinMeal()).length >= 3; }
   const PT = { morning: 'before 12:00', midday: 'between 12:00 and 17:00', evening: 'after 17:00' }, SH = { even: 'food spread fairly evenly', one: 'one big meal', two: 'two big meals', many: 'many small meals' };
   function ai(long){ const r = read(), L = []; if(r){ const sl = (r.slots || []).map(s => `${s.at} (${s.pct}%)`).join(', ');
       if(!no('mrShape')){ if(r.shape) L.push(`${SH[r.shape]}, ${r.meals} a day`); if(r.big) L.push(`the biggest meal is about ${r.big.pct}% of the day${r.big.when ? `, usually ${r.big.at ? 'about ' + r.big.at : PT[r.big.when]}` : ''}`); if(sl && (long || !r.shape || r.shape !== 'one')) L.push(`usual meals and their share of the day's calories: ${sl}`); }
@@ -138,5 +142,5 @@ const MealFlow = (() => {
     return [head + t.join('; ')]; }
   function aiSupps(){ const s = no('mrSupp') ? null : supps(); if(!s) return ''; const nm = id => (s.list.find(x => x.id === id) || {}).name; const L = s.list.filter(o => o.at || o.miss || o.food).slice(0, 12).map(o => `${o.name}: ${[o.at ? `really taken about ${o.at}${o.off ? ` (set for ${o.set})` : ''}` : '', o.miss ? `mostly forgotten on ${{ rest: 'rest days', gym: 'workout days', weekend: 'weekends', week: 'weekdays' }[o.miss]}` : '', o.food && (o.food.pct <= 40 || o.food.pct >= 80) ? `${o.food.want === 'meal' ? 'works best with a meal' : 'works best on an empty stomach'}, they do that ${o.food.pct}% of the time` : ''].filter(Boolean).join(', ')}`).filter(x => !x.endsWith(': '));
     if(s.part) L.push(`the ones for ${PT[s.part.k]} are forgotten most (${s.part.pct}% taken, the others ${s.part.other}%)`); (s.together || []).forEach(g => L.push(`taken together: ${g.map(nm).join(', ')}`)); return L.length ? 'Supplement times (last 8 weeks, from their real ticks): ' + L.join('; ') + '.' : ''; }
-  return { day, before, around, read, supps, left, lateProtein, suppOffer, trial, aiTrial, TRY: Object.keys(TRY), lines, ai, aiSupps, KEYS, _clear(){ K = null; KS = null; } };
+  return { day, before, around, read, supps, left, lateProtein, suppOffer, trial, aiTrial, carbsBefore, spreadBefore, TRY: Object.keys(TRY), lines, ai, aiSupps, KEYS, _clear(){ K = null; KS = null; } };
 })();

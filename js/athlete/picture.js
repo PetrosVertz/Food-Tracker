@@ -30,7 +30,7 @@ const AthletePicture = (() => {
     // 4. the scorecard: how right the app has been (so the coaches know how far to trust its own numbers) and the optional food ↔ lifting link
     try{ const SC = G('AthleteScore'); if(SC){ const w = SC.weight(); if(w && w.n >= 3) add('weightSuggestions', { rate: w.rate, n: w.n }, 'scorecard (next-weight suggestions checked)', byN(w.n, 5, 15));
       const r = SC.recovery(); if(r && r.n >= 3) add('recoveryModel', { rate: r.rate, n: r.n }, 'scorecard (recovery estimates checked)', byN(r.n, 5, 15));
-      const fl = SC.foodLink ? SC.foodLink() : null; if(fl) add('fuelLift', fl, 'scorecard + complete food days', 'sure'); const sl = SC.sleepLink ? SC.sleepLink() : null; if(sl) add('sleepLift', sl, 'scorecard + sleep they logged', 'sure'); } }catch(e){}
+      const fl = SC.foodLink ? SC.foodLink() : null; if(fl) add('fuelLift', fl, 'scorecard + complete food days', 'sure'); const sl = SC.sleepLink ? SC.sleepLink() : null; if(sl) add('sleepLift', sl, 'scorecard + sleep they logged', 'sure'); const ml = SC.mealLink ? SC.mealLink() : null; if(ml) add('mealLift', ml, 'scorecard + Meal Rhythm', 'sure'); } }catch(e){}
     // the Training Style and Resting Style cards (js/athlete/style.js)
     try{ const Y = G('AthleteStyle'); if(Y){ const a = Y.train(), b = Y.rest(); if(a) add('trainingStyle', { k: a.k, ...(a.perWk ? { perWeek: a.perWk } : {}) }, a.own ? 'you' : 'workouts (last 12 weeks)', a.own ? 'sure' : a.sure); if(b) add('restingStyle', { seconds: b.s, size: b.size }, 'when sets are ticked (last 12 weeks)', b.sure); } }catch(e){}
     // 5. the user's corrections win; what they said is not right is left out
