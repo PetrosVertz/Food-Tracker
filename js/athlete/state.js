@@ -267,6 +267,7 @@ const AthleteState = (() => {
     if(wp){ const D = day(wp.at), plan = g('gymPlan') || {}, pl = [0, 1, 2, 3, 4, 5, 6].filter(d => plan[d] && plan[d].tpl && plan[d].tpl !== 'rest').length;
       const done = new Set((g('sessions') || []).filter(s => s && s.date > D).map(s => s.date)).size;
       if(pl) out.push(`Week plan from a coach card on ${D}: ${pl} workouts a week planned, ${r1_(done / (since(wp) / 7))} a week done since.`); }
+    try{ const t = typeof MealFlow !== 'undefined' ? MealFlow.aiTrial() : ''; if(t) out.unshift(t); }catch(e){}   // Meal Rhythm step 5: the small change they are trying
     return out.slice(0, 5); }
 
   // ---- the Usage Profiler's details, for the app systems (owner, 22 Dec 2026). Read-only, from the records; too little data → that part is absent.
