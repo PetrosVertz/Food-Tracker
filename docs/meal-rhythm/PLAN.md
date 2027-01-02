@@ -154,3 +154,6 @@ How the coach answers:
   the supplement time card (Apply / Undo, once per set time); a saved meal that ended at the same other amount three times in a row starts from that amount; up to three lines on the Athlete
   Profile with Not Right; Meal Rhythm in the Athlete Tree under Food, supplement times under Supplements.
   Portions: single foods already started from the last amount, so only saved meals and recipe servings needed it.
+- **Step 5 · The coaches connect it: done.** Words about how they feel or perform (English, Greek, Greeklish) open how they eat, that day, sleep, recovery and supplements in both coaches;
+  mid-workout the coach sees what came before this workout. The answer rules are in the shared voice; the red flags stand as they were, before any word about food. One small thing to try is a card;
+  the app looks at the next workouts and asks once how it went. Tests use fixed questions and check what the coach is given and told; real AI answers were not judged here (no key in this session).

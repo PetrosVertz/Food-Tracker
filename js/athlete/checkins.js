@@ -100,6 +100,9 @@ const AthleteCheckins = (() => {
       const y = back(1); if(away(y) || AthleteState.dayStatus(y) !== 'low' || (AthleteState.dayDoubt && !AthleteState.dayDoubt(y))) return null;
       const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
       return { key: 'dayfull:' + y, day: y, text: T_('ciDayLight', { k: typeof fmt === 'function' ? fmt(k) : k }), ask: T_('ciDayAsk') }; } },
+    // Meal Rhythm step 5: they tried the coach's small change for a while → how did it go? Once per trial, from either coach
+    { key: 'mealtry', coach: 'both', test(){ const x = typeof MealFlow !== 'undefined' ? MealFlow.trial() : null; if(!x || (x.gym ? x.of < 4 : x.of < 7)) return null; const p = { a: x.did, b: x.of, w: T_('tryW_' + x.what) };
+      return { key: 'mealtry:' + x.id, text: T_(x.did ? (x.gym ? 'ciTryGym' : 'ciTryDay') : 'ciTryNone', p), ask: T_(x.did ? 'ciTryAsk' : 'ciTryNoneAsk', p) }; } },
     // Meal Rhythm step 4: a supplement they really take at another hour than the one set → offer that hour (a card to look at, then Apply / Discard); never changed by itself
     { key: 'supptime', coach: 'food', test(){ const o = typeof MealFlow !== 'undefined' ? MealFlow.suppOffer() : null; if(!o) return null; const c = h => typeof fmtClock === 'function' ? fmtClock(h) : h, p = { n: o.name, a: c(o.to), b: c(o.from) };
       return { key: `supptime:${o.id}:${o.from}`, text: T_('ciSuppTime', p), ask: T_('ciSuppTimeAsk', p), act: { id: 'setSuppTime', args: { id: o.id, time: o.to }, why: T_('ciSuppTimeWhy', p), coach: 'food' } }; } },

@@ -913,6 +913,7 @@ const E2E = [
   { f: 'tools/card-pills-e2e.js', ok: 'exercise card layout + pills e2e', fail: 'exercise card layout + pills e2e', strict: false, t: 240000 },
   { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
   { f: 'tools/recorder-e2e.js', ok: 'workout recorder e2e', fail: 'workout recorder e2e', strict: false, t: 240000 },
+  { f: 'tools/mealcoach-e2e.js', ok: 'meal rhythm coaches e2e', fail: 'meal rhythm coaches e2e', strict: false, t: 180000 },
   { f: 'tools/mealflow-e2e.js', ok: 'meal rhythm e2e', fail: 'meal rhythm e2e', strict: false, t: 180000 },
   { f: 'tools/meal-log-e2e.js', ok: 'meal recorder e2e', fail: 'meal recorder e2e', strict: false, t: 180000 },
   { f: 'tools/restuse-e2e.js', ok: 'rest curve in use e2e', fail: 'rest curve in use e2e', strict: false, t: 240000 },
