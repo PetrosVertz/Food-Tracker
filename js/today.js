@@ -119,7 +119,7 @@ function planKeep(r, say){
 // all = the whole suggestion (Food Coach's card): foods that can't be matched are still marked as handled, as before.
 function planLogItems(day, m, its, all){
   if(!m || m.logged) return null;
-  const added = [], marked = []; let miss = 0;
+  const added = [], marked = []; let miss = 0; mlVia('f', { set: false });   // at the plan's hour, not at theirs
   its.forEach(it => {
     if(it.logged) return;
     const g = Number(it.grams); if(!(g > 0)) return;
@@ -199,6 +199,8 @@ function mkEntry(info, amt, time){
   return { id: uid(), time: time || nowHM(), kind: info.meal ? 'meal' : 'food', refId: info.meal ? info.meal.id : info.food.id,
     name: info.name, icon: info.icon, amt: r1(amt), unit: info.unit, kcal: m.kcal, p: m.p, c: m.c, f: m.f, fib: m.fib, na: m.na, k: m.k };
 }
+// the recorder (js/meal-log.js) is told how the foods saved next are added
+const mlVia = (h, o) => { if(typeof MealLog !== 'undefined') MealLog.via(h, o); };
 function logEntry(date, info, amt, time){
   const e = mkEntry(info, amt, time); (dayLog[date] = dayLog[date] || []).push(e);
   saveLog(); return e;
@@ -408,7 +410,7 @@ function lwDone(){
       if(key && stock > 0){ const x = takeFromFridge(key, m.g); if(x && x.added) toList = true; } });
     saveUI();
     if(LW.time) list.forEach(e => { e.time = LW.time; });   // the time picked in the basket (lwChips)
-    dayLog[day] = (dayLog[day] || []).concat(list); saveLog();   // one write for the whole basket
+    mlVia('s', { set: LW.time ? true : day === todayKey() ? undefined : false }); dayLog[day] = (dayLog[day] || []).concat(list); saveLog();   // one write for the whole basket
     planRollover(); renderAll();
     const ids = new Set(list.map(z => z.id));
     toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
@@ -465,7 +467,7 @@ let combos = Store.load('combos', []);
 const saveCombos = () => Store.save('combos', combos);
 function comboKcal(c){ return Math.round(c.items.reduce((a, e) => a + (+e.kcal || 0), 0)); }
 function comboFromEntries(name, list){
-  const c = { id: uid(), name: name.trim(), items: list.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'id' && k !== 'time'))), at: new Date().toISOString() };
+  const c = { id: uid(), name: name.trim(), items: list.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'id' && k !== 'time' && k !== 'rec'))), at: new Date().toISOString() };
   combos.unshift(c); saveCombos(); return c; }
 function logCombo(c){ const tm = logTimeFor(curDay, (c.items[0] || {}).refId), added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
   LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
@@ -556,7 +558,7 @@ function openAmt(o){
   if(o.mode === 'use') chips.push([o.item.qty, `${t('logAll')} · ${fmtSize(o.item.qty, info.unit)}`]);
   $('amQuick').innerHTML = chips.map(([v, l]) => `<button data-v="${r1(v)}">${esc(l)}</button>`).join('');
   $('amAmt').value = o.mode === 'editlog' ? o.entry.amt : '';
-  $('amTime').value = o.mode === 'editlog' ? o.entry.time : (o.time || nowHM()); syncClocks();
+  $('amTime').value = o.mode === 'editlog' ? o.entry.time : (o.time || nowHM()); o.time0 = $('amTime').value; syncClocks();
   $('amLogWrap').classList.toggle('hide', o.mode !== 'use'); $('amLog').checked = true;
   const key = info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null;
   const stock = key ? (key.foodId ? stockOf(key.foodId) : mealStock(key.mealId)) : 0;
@@ -661,7 +663,7 @@ async function saveQuick(){
   if(QAbusy) return; const day = curDay;   // the day it was typed for: the AI answer or Undo can come after you moved to another day
   const time = QA ? QA.time : daysUntil(curDay) === 0 ? nowHM() : '13:00';
   const dropOld = () => { if(QA){ const l = dayLog[day] || [], i = l.indexOf(QA); if(i > -1) l.splice(i, 1); } };
-  const done = (entry, label) => { const l = dayLog[day] = dayLog[day] || []; l.push(entry); saveLog(); planRollover(); close('ovQuick'); renderAll();
+  const done = (entry, label) => { const l = dayLog[day] = dayLog[day] || []; mlVia('q', { of: QA ? QA.id : null }); l.push(entry); saveLog(); planRollover(); close('ovQuick'); renderAll();
     toast(t('qaLogged', { n: label, k: entry.kcal }), t('undo'), () => { dayLog[day] = (dayLog[day] || []).filter(x => x.id !== entry.id); saveLog(); renderAll(); }, 'meal'); };
   const loc = qaLocal(q);
   if(loc){
@@ -1348,7 +1350,7 @@ const logQFixRows = m => ((m && m.items) || []).map(it => { const r = it.st ? lw
 function logQShow(txt, ch, parts, note, fixOf, photo){
   // 0.8: "yesterday / χθες" logs to yesterday; "takeaway / delivery / παρήγγειλα" makes a food without an amount one restaurant portion
   const wh = FoodCoach.when(txt); if(wh.takeaway) parts = parts.map(p => p.ref || p.tmp ? p : p.qty == null ? { ...p, qty: 1, unit: 'serving', rest: true } : { ...p, rest: true });
-  const m = { id: uid(), items: logQRebuild(parts), mk: photo ? null : 'm:' + norm(txt), state: 'ready', fixOf: fixOf || null, at: todayKey(), day: wh.day ? addDays(todayKey(), wh.day) : null };
+  const m = { id: uid(), items: logQRebuild(parts), mk: photo ? null : 'm:' + norm(txt), state: 'ready', fixOf: fixOf || null, at: todayKey(), day: wh.day ? addDays(todayKey(), wh.day) : null, ...(photo ? { photo: 1 } : {}) };
   if(m.day) note += ' ' + t('logQYest');
   logQResolve(m);
   ch.say(note + (m.fixOf && m.fixOf.state === 'logged' ? ' ' + t('logQFixNote') : ''));
@@ -1617,7 +1619,7 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
     if(info.tmp) info = fInfo_(logQSaveTmp(keep && one ? { ...info.tmp, name: keep } : info.tmp));   // an AI estimate / web value becomes a food in My Foods only now, when you add it; Add & Save on ONE estimate saves it under your name
     if(info !== st.info){ st.info = info; st.ref = lwRef(info); }
     info = { ...info, per: lwPer(st) };
-    logEntry(day, info, r.g, tm); const l = dayLog[day]; added.push(l[l.length - 1]); rows.push({ info, g: r.g });
+    mlVia(m.photo ? 'p' : 'c', { set: false }); logEntry(day, info, r.g, tm); const l = dayLog[day]; added.push(l[l.length - 1]); rows.push({ info, g: r.g });
     logQLearn(m, it, r);
     const mk = logQMemKey(it); if(mk) logPhr[mk] = { ref: st.ref, g: Math.round(r.g), at: Date.now() };   // confirmed: these words mean this food next time
     const key = info.meal ? { mealId: info.meal.id } : { foodId: info.food.id };   // same as logging it in Log Food: it comes out of the fridge

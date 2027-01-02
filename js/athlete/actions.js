@@ -140,7 +140,7 @@ const AthleteActions = (() => {
     logSupplement: { coach: 'food', desc: 'tick a supplement as taken {name, day (default today)}', check(a){
       const s = (g('supps') || []).find(x => nm(x.name) === nm(a.name)) || (g('supps') || []).find(x => nm(x.name).includes(nm(a.name)) && nm(a.name).length > 2); if(!s) return { error: 'entry' };
       const day = DAY.test(a.day || '') ? a.day : g('todayKey')(); if(day > g('todayKey')()) return { error: 'day' };
-      return { title: T('actSupp', { n: s.name }), sub: day, apply(){ const L = g('suppLog'), d = L[day] = L[day] || {}, was = JSON.stringify(d); d.takes = d.takes || {}; d.takes[s.id] = [...(d.takes[s.id] || []), g('nowHM')()].sort(); if(d.ans === 'no') delete d.ans;
+      return { title: T('actSupp', { n: s.name }), sub: day, apply(){ const L = g('suppLog'), d = L[day] = L[day] || {}, was = JSON.stringify(d); d.takes = d.takes || {}; const nt = [...(d.takes[s.id] || []), g('nowHM')()].sort(); if(typeof MealLog !== 'undefined') MealLog.supp(d, day, s.id, d.takes[s.id], nt); d.takes[s.id] = nt; if(d.ans === 'no') delete d.ans;
         if(!Store.save('suppLog', L)){ L[day] = JSON.parse(was); return null; } redraw();
         return () => { L[day] = JSON.parse(was); Store.save('suppLog', L); redraw(); }; } }; } },
     // ---------------- Gym Coach ----------------

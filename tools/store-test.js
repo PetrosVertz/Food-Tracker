@@ -139,6 +139,21 @@ const J = JSON.stringify;
   check(pl.ok && J(pl.next.sessions.find(x => x.id === 'w2').rec) === J(rec), 'recorder: imported on an empty phone unchanged');
   const mine = { ...none, sessions: [{ ...w[1], rec: { v: 1, s: {}, t: {}, live: 50 } }] }, p2 = c.__B.plan(mine, JSON.parse(J(s1))); check(p2.next.sessions.find(x => x.id === 'w2').rec.live === 50, 'recorder: a workout already here keeps its own recording');
 }
+// 4b3. Meal Rhythm, the food and supplement recorder (dayLog[day][].rec, suppLog[day].rec; js/meal-log.js): saved, exported, upgraded, imported and synced unchanged;
+// foods without it stay without it; the long history never leaves the phone
+{
+  const rec = { at: 29728110, h: 's', g0: 100 }, log = { '2026-12-01': [{ id: 'a', time: '09:00', name: 'Egg', amt: 50, kcal: 70 }], '2026-12-02': [{ id: 'b', time: '09:00', name: 'Oats', amt: 80, kcal: 300, rec }] }, sl = { '2026-12-01': { takes: { s1: ['08:00'] } }, '2026-12-02': { takes: { s1: ['08:10'] }, rec: { s1: 29728120 } } };
+  const { Store } = boot({ 'ft.schema': '2', 'ft.log.v1': J(log), 'ft.supplog.v1': J(sl) }); const s1 = Store.snapshot(), up = Store.upgradeBackup(JSON.parse(J(s1)));
+  check(J(s1.dayLog) === J(log) && J(up.dayLog) === J(log) && J(up.suppLog) === J(sl), 'meal recorder: in the backup and through the upgrade unchanged; older foods get none');
+  const BSRC = fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8'), { c } = boot({ 'ft.schema': '2' }); c.normFood = f => f; vm.runInContext(BSRC + '\n;this.__B = Backup;', c);
+  const none = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {}, profile: {}, sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null }, pl = c.__B.plan(none, JSON.parse(J(s1)));
+  check(pl.ok && J(pl.next.dayLog) === J(log) && J(pl.next.suppLog) === J(sl), 'meal recorder: imported on an empty phone unchanged');
+  const mine = { ...none, dayLog: { '2026-12-02': [{ ...log['2026-12-02'][0], rec: { at: 1 } }] } }, p2 = c.__B.plan(mine, JSON.parse(J(s1))); check(p2.next.dayLog['2026-12-02'].length === 1 && p2.next.dayLog['2026-12-02'][0].rec.at === 1, 'meal recorder: a food already here keeps its own recording and is not doubled');
+  // together with the real Store: one save, one change record, older records not touched
+  const w = boot({ 'ft.schema': '2', 'ft.log.v1': J(log) }); vm.runInContext(fs.readFileSync(path.join(root, 'js/meal-log.js'), 'utf8') + '\n;this.__M = MealLog;', w.c); const D2 = w.Store.load('dayLog', {}), before = J(((w.Store.meta().upd || {}).dayLog) || {});
+  D2['2026-12-03'] = [{ id: 'n', time: '09:00', name: 'Rice', amt: 100, kcal: 130 }]; w.__M = w.c.__M; w.__M.sync(D2); w.Store.save('dayLog', D2); const upd = (w.Store.meta().upd || {}).dayLog || {};
+  check(Object.keys(upd).join() === '2026-12-03/n' && before === '{}' && J(w.Store.load('dayLog', {})['2026-12-01']) === J(log['2026-12-01']), 'meal recorder: adding a food marks only that food as changed for the online copy'); check(w.Store.load('dayLog', {})['2026-12-03'][0].rec.at > 0 && !J(w.Store.snapshot()).includes('mlog:'), 'meal recorder: saved with the food; the long history is in no backup');
+}
 // 4c. RECOVERY+: targets.goalAt (the day the goal last changed) is kept in backups, and an older file without it still upgrades unchanged
 {
   const tg = { goal: 'cut', goalAt: '2026-11-20', bw: 80, gym: { k: 2300, p: 160 }, rest: { k: 2100, p: 160 } };

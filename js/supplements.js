@@ -3,7 +3,7 @@
 
 // Supplements: name + dose; a Take button logs the time (change it if you took it earlier); take it again later the same day
 const takesOf = (d, id) => ((suppLog[d] || {}).takes || {})[id] || [];
-function setTakes(d, id, arr){ const day = suppLog[d] = suppLog[d] || {}; day.takes = day.takes || {}; if(arr.length){ day.takes[id] = arr; if(day.ans === 'no') delete day.ans; } else delete day.takes[id]; Store.save('suppLog', suppLog); }   // taking one after saying No takes the No back
+function setTakes(d, id, arr){ const day = suppLog[d] = suppLog[d] || {}; day.takes = day.takes || {}; if(typeof MealLog !== 'undefined') MealLog.supp(day, d, id, day.takes[id], arr); if(arr.length){ day.takes[id] = arr; if(day.ans === 'no') delete day.ans; } else delete day.takes[id]; Store.save('suppLog', suppLog); }   // taking one after saying No takes the No back
 // supplements in day order: by Usual Time, those without a time at the end (stable)
 const suppsByTime = () => supps.map((s, i) => [s, i]).sort((a, b) => (a[0].usualTime || '99:99').localeCompare(b[0].usualTime || '99:99') || a[1] - b[1]).map(x => x[0]);
 function todayProgress(){ const d = todayKey(); return { total: supps.length, done: supps.filter(s => takesOf(d, s.id).length).length }; }

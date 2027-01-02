@@ -714,6 +714,9 @@ catch (e) { fail('training and resting style: tools/style-test.js\n' + String(e.
 // The workout recorder (js/workout-log.js): pretend live workouts on a controlled clock (tools/recorder-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/recorder-test.js')], { stdio: 'pipe' }).toString(); ok('workout recorder: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/recorder-test.js)'); }
 catch (e) { fail('workout recorder: tools/recorder-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Meal Rhythm, the food and supplement recorder (js/meal-log.js): every way a food gets into the diary, on a controlled clock (tools/meal-log-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/meal-log-test.js')], { stdio: 'pipe' }).toString(); ok('meal recorder: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/meal-log-test.js)'); }
+catch (e) { fail('meal recorder: tools/meal-log-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Rest curve + hidden effort, the silent tests (js/athlete/livelearn.js): pretend lifters with a known curve (tools/livelearn-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/livelearn-test.js')], { stdio: 'pipe' }).toString(); ok('live learning: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/livelearn-test.js)'); }
 catch (e) { fail('live learning: tools/livelearn-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
@@ -907,6 +910,7 @@ const E2E = [
   { f: 'tools/card-pills-e2e.js', ok: 'exercise card layout + pills e2e', fail: 'exercise card layout + pills e2e', strict: false, t: 240000 },
   { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
   { f: 'tools/recorder-e2e.js', ok: 'workout recorder e2e', fail: 'workout recorder e2e', strict: false, t: 240000 },
+  { f: 'tools/meal-log-e2e.js', ok: 'meal recorder e2e', fail: 'meal recorder e2e', strict: false, t: 180000 },
   { f: 'tools/restuse-e2e.js', ok: 'rest curve in use e2e', fail: 'rest curve in use e2e', strict: false, t: 240000 },
   { f: 'tools/flow-e2e.js', ok: 'workout rhythm e2e', fail: 'workout rhythm e2e', strict: false, t: 240000 },
   { f: 'tools/style-e2e.js', ok: 'training + resting style cards e2e', fail: 'training + resting style cards e2e', strict: false, t: 240000 },

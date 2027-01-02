@@ -1,4 +1,7 @@
-# Recorder 1.0: the app watches the whole workout, quietly
+# Workout Rhythm (the gym recorder, Recorder 1.0): the app watches the whole workout, quietly
+
+Name (owner, 2 Jan 2027, verbatim): "the gym recorder, is gonna be workout rhythm." It covers all five steps below; "Recorder 1.0" in the code and older
+notes is the same system. The card of step 4 on the Athlete Profile already has this name. Its food partner is Meal Rhythm (`docs/meal-rhythm/PLAN.md`).
 
 Owner, 24 Dec 2026 (in chat, verbatim):
 
