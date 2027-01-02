@@ -2396,6 +2396,10 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .cmsg.bot .ctext .clead{font-weight:var(--w-bold)} .cmsg.bot .ctext .clead :is(.ckw,.cxl){font-weight:inherit}
 .cmsg.bot .ctext .clead.big{display:block;font-size:19px;line-height:1.35;letter-spacing:-.01em}
 .cmsg.bot .ctext b.cnum{font-weight:600;color:inherit;font-variant-numeric:tabular-nums;white-space:nowrap} .cmsg.bot .ctext b.cnum.up{color:var(--t-accent-ink,var(--t-accent))} .cmsg.bot .ctext b.cnum.tm{font-weight:inherit} .cmsg.bot .ctext .clead b.cnum{font-weight:inherit}
+/* things with their own details (Style 2): name and result on one line, the details quiet under them, hairlines between */
+.cmsg.bot .ctext>.crows{list-style:none;margin:1.05em 0;padding:0} .cmsg.bot .ctext>.crows>li{margin:0;padding:12px 0;border-top:1px solid var(--t-line);line-height:1.4} .cmsg.bot .ctext>.crows>li:last-child{border-bottom:1px solid var(--t-line)} .cmsg.bot .ctext>.crows>li::before{content:none}
+.crows>li>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px} .crn{min-width:0;font-weight:600;text-transform:capitalize} .crv{flex:0 1 auto;max-width:55%;text-align:right;font-weight:600;font-variant-numeric:tabular-nums} .crv.up{color:var(--t-accent-ink,var(--t-accent))}
+.crows small{display:block;margin-top:3px;color:var(--t-muted);font-size:14px} .cmsg.bot .ctext .crows :is(b.cnum,.cxl){color:inherit;font-weight:inherit;text-transform:inherit}
 /* things compared (owner, 2 Jan 2027, Style 3): a quiet table, hairlines only, the change in the accent colour */
 .cmsg.bot .ctext>.ctblw{margin:1.05em 0;overflow-x:auto;scrollbar-width:none} .ctblw::-webkit-scrollbar{display:none}
 .ctbl{overflow-wrap:normal;word-break:normal;width:100%;border-collapse:collapse;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}

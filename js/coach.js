@@ -186,6 +186,9 @@ Return ONLY JSON: {"reply": string}`, img);
     const two = R.length === 3 && n > 2; if(two) R = R[0].map((_, i) => R.map(r => r[i]));
     const cell = (x, i) => i ? `<td${CHG.test(mk0(x)) ? ` class="${/^[\u2212-]/.test(mk0(x)) ? 'dn' : 'up'}"` : ''}>${inl(x) || '–'}</td>` : `<th scope="row">${inl(x)}</th>`;
     return `<div class="ctblw"><table class="ctbl${two ? ' two' : ''}"><thead><tr>${R[0].map((x, i) => i ? `<th scope="col">${inl(x)}</th>` : '<td></td>').join('')}</tr></thead><tbody>${R.slice(1).map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  // Style 2 (owner, 2 Jan 2027): things that each have their own details, one row each: "- Name | result | details"
+  function rows(R, tag, inl){ const fix = x => { x = (x || '').trim(); return even(x) ? x : mk0(x); };
+    return `<${tag} class="crows">${R.map((r, i) => { const c = r.map(fix), m = mk0(c[1] || ''), sub = c.slice(2).filter(Boolean).join(' · '); return `<li><div><span class="crn">${tag === 'ol' ? i + 1 + '. ' : ''}${inl(c[0])}</span>${c[1] ? `<span class="crv${CHG.test(m) && !/^[\u2212-]/.test(m) ? ' up' : ''}">${inl(c[1])}</span>` : ''}</div>${sub ? `<small>${inl(sub)}</small>` : ''}</li>`; }).join('')}</${tag}>`; }
   // a fact in two parts: "19 sets" → Sets 19, "best 70 kg × 7" → Best 70 kg × 7, "+17%" → Progress +17%, "40 g protein" → Protein 40 g; null = no clear name for it
   function label(p){ const cap = w => w.charAt(0).toUpperCase() + w.slice(1); let m; if(CHG.test(p) && /%$/.test(p)) return [t('coachTblCh'), p];
     if((m = p.match(/^(\d[\d.,\u2013-]*)\s*(sets?|reps?|kcal|σετ|επαναλήψεις)$/i))) return [/^(set|rep)$/i.test(m[2]) ? cap(m[2]) + 's' : /^kcal$/i.test(m[2]) ? 'kcal' : cap(m[2]), m[1]];
@@ -212,9 +215,11 @@ Return ONLY JSON: {"reply": string}`, img);
     const endPara = () => { if(!para.length) return; const b = para[para.length - 1].match(TITLE); bold = null; if(b && !/[.!?;]$/.test(mk0(b[1]))){ para.pop(); flat(); bold = b[1]; out.push(`<p><b>${inl(bold)}</b></p>`); } else flat(); para = []; };
     const flat = () => { if(para.length) out.push(`<p>${para.map((x, i) => !out.length && !i ? lead(x) : inl(x)).join('<br>')}</p>`); };
     const endList = end => { if(!list) return; const L = list, fs = L.items.map(facts); list = null;
+      if(L.items.some(x => /\s\|(\s|$)/.test(x))){ out.push(rows(L.items.map(x => x.split('|')), L.tag, inl)); return; }
+      if(end && !kw && L.items.length === 1 && mk0(L.items[0]).length < 40) return;   // the first words of a list still being written: a row or a bullet, known in a moment
       if(end && !kw && /^[^:]{2,90}:(\*\*)?\s+\D{0,12}\d/.test(L.items[0])) return;   // still being written, and it may become a table: it appears whole, it never jumps from one shape to the other
       if(fs.every(f => f && f.ps.length > 1)){ const T = asTable(fs); if(T){ out.push(table(T, inl)); return; } }
-      if(fs.some(f => f && f.ps.length > 1) && fs.every(Boolean)){ out.push(fs.map((f, i) => { const no = L.tag === 'ol' ? i + 1 + '. ' : ''; return ttl(no + f.h) + `<ul>${f.ps.map(p => `<li>${inl(p)}</li>`).join('')}</ul>`; }).join('')); return; }
+      if(fs.some(f => f && f.ps.length > 1) && fs.every(Boolean)){ out.push(rows(fs.map(f => { const m = Math.max(0, f.ps.findIndex(p => CHG.test(mk0(p)))); return [f.h, f.ps[m], f.ps.filter((p, k) => k !== m).join(' · ')]; }), L.tag, inl)); return; }
       out.push(`<${L.tag}>${L.items.map(x => `<li>${inl(x)}</li>`).join('')}</${L.tag}>`); };
     let tb = null; const endTb = end => { if(!tb) return; const T = tb; tb = null; if(end && !kw) return; if(T.length > 1 && T[0].length > 1) out.push(table(T, inl)); else T.forEach(r => out.push(`<p>${inl(r.join(' '))}</p>`)); };
     s.split('\n').forEach((line, li, all) => {
