@@ -74,6 +74,8 @@ const MealLog = (() => {
   // the last n days in numbers (the Beta profiler): how they log
   function stats(n){ const out = { days: 0, foods: 0, recorded: 0, asTheyAte: 0, timePicked: 0, timeFilledIn: 0, onALaterDay: 0, corrected: 0, how: {} }, L = G('dayLog') || {}, from = dayOf(minute() - (n || 30) * 1440);
     Object.keys(L).filter(d => isDay(d) && d >= from).forEach(d => { const o = day(d, L); if(!o.n) return; out.days++; out.foods += o.n; out.recorded += o.rec; out.asTheyAte += o.live; out.timePicked += o.picked; out.timeFilledIn += o.filled; out.onALaterDay += o.late; out.corrected += o.fixed; Object.entries(o.how).forEach(([k, v]) => { out.how[k] = (out.how[k] || 0) + v; }); }); return out; }
+  // the one owner of "what is a meal": times (minutes, sorted or not) under 45 minutes apart are one meal → [{ at, last }]. Readers: js/know.js, js/athlete/usage.js, js/athlete/mealflow.js
+  function meals(mins){ const out = []; mins.slice().sort((a, b) => a - b).forEach(m => { const l = out[out.length - 1]; if(!l || m - l.last > 45) out.push({ at: m, last: m }); else l.last = m; }); return out; }
   const history = d => { const B = (G('Store') || {}).big, v = B && B.get && B.get(BIG + d); return v && Array.isArray(v.e) ? v.e : []; };
-  return { sync, via, supp, sure, day, took, stats, history, eaten, KEEP };
+  return { sync, via, supp, sure, day, took, stats, meals, history, eaten, KEEP };
 })();

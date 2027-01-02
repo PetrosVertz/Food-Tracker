@@ -42,9 +42,8 @@ const Know = (() => {
       kc.push([tot.kcal, w]); pr.push([tot.p, w]);
       if(tg){ tk.push([tg.k, w]); tp.push([tg.p, w]); if(hm_ && tot.p >= tg.p * .9) hitP++; }
       if(hm_) (dayInfo(d).type === 'gym' || trained.has(d) ? gym : rest).push(tot.kcal);
-      // eating occasions: entries less than 45 min apart are one meal
-      const ms = l.map(e => toMin(e.time)).filter(m => m !== null).sort((a, b) => a - b), starts = [];
-      ms.forEach(m => { if(!starts.length || m - starts[starts.length - 1].last > 45) starts.push({ at: m, last: m }); else starts[starts.length - 1].last = m; });
+      // eating occasions: MealLog.meals() (js/meal-log.js) decides what one meal is
+      const starts = MealLog.meals(l.map(e => toMin(e.time)).filter(m => m !== null));
       if(hm_ && starts.length){ firsts.push(starts[0].at); lasts.push(starts[starts.length - 1].at); occ.push(starts.length); starts.forEach(s => times.push(s.at)); }
       const seen = new Set();
       l.forEach(e => { const k = e.kind + ':' + e.refId; if(seen.has(k)) return; seen.add(k);

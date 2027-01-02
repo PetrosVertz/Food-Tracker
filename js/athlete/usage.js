@@ -73,7 +73,7 @@ const UsageProfile = (() => {
   function profile_(){ const R = reader(), first = firstDay(); if(!first) return { known: false, daysAtHome: 0 }; const M = learn(today(), R, first), rows = M.rows, L = V.log(), out = { known: M.known, since: first, daysAtHome: rows.length };
     KINDS.forEach(k => { out[k] = kind(k, rows, M); });
     if(out.food.days){ const per = [], meals = [], f = [], l = []; rows.filter(x => x.o.food).forEach(x => { const e = L[x.d], m = e.map(z => minOf(z && z.time)).filter(v => v != null).sort((a, b) => a - b); per.push(e.length);
-        if(m.length){ let n = 1; for(let i = 1; i < m.length; i++) if(m[i] - m[i - 1] > 45) n++; meals.push(n); f.push(m[0]); l.push(m[m.length - 1]); } });
+        if(m.length){ meals.push(MealLog.meals(m).length); f.push(m[0]); l.push(m[m.length - 1]); } });
       const st = typeof AthleteState !== 'undefined' && AthleteState.dayStatus ? rows.filter(x => x.o.food).map(x => AthleteState.dayStatus(x.d)) : [];
       Object.assign(out.food, { entriesPerDay: med(per), timesPerDay: med(meals), firstAt: hm(med(f)), lastAt: hm(med(l)), completeDaysPct: st.length ? Math.round(100 * st.filter(s => s === 'full' || s === 'ok').length / st.length) : null }); }
     if(out.gym.days){ const S = new Set(rows.map(x => x.d)), ss = V.ses().filter(s => S.has(s.date)), pl = ss.filter(s => Array.isArray(s.planned) && s.planned.length); let P = 0, D = 0, main = z => z && z.done !== false && z.type !== 'W' && !z.drop && z.side !== 'R';
