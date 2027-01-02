@@ -184,8 +184,8 @@ document.addEventListener('click', e => { const el = e.target.closest && e.targe
   close('ovCb'); if(el.dataset.cbkeep !== undefined){ if(active){ active.cbSeen = 1; saveG('act'); renderSession(); } return; }
   const u = cbOwn(); if(u) toast(t('cbOwnDone'), t('undo'), u, 'strength'); });
 $('sesSupps').addEventListener('click', e => {
-  const b = e.target.closest('[data-ssup]'); if(!b) return; const k = todayKey(); suppLog[k] = suppLog[k] || {};
-  if(suppLog[k][b.dataset.ssup]) delete suppLog[k][b.dataset.ssup]; else suppLog[k][b.dataset.ssup] = true; Store.save('suppLog', suppLog); renderSession(); renderSupps();
+  const b = e.target.closest('[data-ssup]'); if(!b) return; const k = todayKey(), id = b.dataset.ssup.split('|')[0], day = suppLog[k] || {}, got = takesOf(k, id).length || day[b.dataset.ssup];
+  delete day[b.dataset.ssup]; setTakes(k, id, got ? [] : [nowHM()]); renderSession(); renderSupps();
 });
 
 const bestVolBefore = exId => { const h = exHistory(exId, active && active.id); return h.length ? Math.max(...h.map(z => exVolBasis(exId, z.sets.map(s => ({ ...s, done: true })), z.cv))) : 0; };

@@ -9,6 +9,9 @@
 //              gym: { n, kcal, c (%) | same: true }, weekend: { first (min later), kcal (%), big (points) | same: true }, slots: [{ at, pct, c, p, days (%) }], steady / varied: ['breakfast' …],
 //              end: { kind: 'caughtUp' | 'short', pct, n }, change: { what, from, to } } | null (under 10 complete days)
 //   before(d, min) → what came before a moment of a day (a workout): { k, c, p, gap | null, n, timed }  · around(d) → the same for that day's workout, with what came after
+//   supps() → when they really take their supplements (last 8 weeks, days the app was used): { list: [{ id, name, due, taken, pct, set 'HH:MM' | '', at? their real hour, off? minutes from the
+//              set one, miss? 'rest' | 'gym' | 'weekend' | 'week' (the days it is forgotten on), food? { want: 'meal' | 'empty', pct } }], part? { k, pct, other } (the time of day that is
+//              forgotten most), together: [[id, id …]] } | null
 //   Parts of the day: morning before 12:00, midday 12-17, evening after 17:00 (the night until 04:00 belongs to it), the same as AthleteState.foodTiming() (owner of the calories by part of the day).
 const MealFlow = (() => {
   const G = n => { try{ return (0, eval)(n); }catch(e){ return undefined; } }, on = (f, ...a) => { try{ const g = G(f); return typeof g === 'function' ? g(...a) : undefined; }catch(e){ return undefined; } };
@@ -73,7 +76,27 @@ const MealFlow = (() => {
       if(C){ const v = x => C.what === 'first' ? hhmm(r15(x)) : C.what === 'meals' ? Math.round(x * 10) / 10 : pc(x); out.change = { what: C.what, from: v(C.from), to: v(C.to) }; } }
     return out; }
 
-  let K = null; { const S = G('Store'); if(S && S.onChange) S.onChange(n => { if(['dayLog', 'sessions', 'days', 'targets', 'profile', 'weights', 'plans'].includes(n)) K = null; }); }
+  // ---------------------------------------------------------------- supplements (step 3)
+  const SDAYS = 56, SMIN = 10, mm = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m && +m[1] < 24 ? +m[1] * 60 + +m[2] : null; }, night = m => m < 240 ? m + 1440 : m;
+  // the real hour of a tick, in minutes, or null: recorded = what the recorder knows; from before it only an hour that is not the set one (a tick for an earlier day was given the set hour)
+  function tookAt(d, s){ const L = G('MealLog'), v = L ? L.took(d, s.id) : null; if(v === null) return null; if(v !== undefined) return night(v); const tk = ((((G('suppLog') || {})[d] || {}).takes || {})[s.id] || []), m = mm(tk[tk.length - 1]), u = mm(s.usualTime); return m == null || u == null || m === u ? null : night(m); }
+  function supps_(){ const S = (G('supps') || []).filter(s => s && s.id && s.often !== 'needed' && s.often !== 'asneeded'), SL = G('suppLog') || {}, D = G('dayLog') || {}, A = G('Away'), SA = G('SuppAdvice'), t = today(); if(!S.length) return null;
+    const ses = new Set((G('sessions') || []).filter(Boolean).map(s => s.date)), R = A && A.reach ? A.reach(SDAYS) : SDAYS, ds = []; for(let i = 1; i <= R; i++){ const d = addD(t, -i); if(A && A.isOff && A.isOff(d)) continue; if((D[d] || []).length || ses.has(d) || Object.keys((SL[d] || {}).takes || {}).length) ds.push(d); }   // a day without any record is unknown, not forgotten
+    const has = (d, s) => { const v = SL[d] || {}; return !!(((v.takes || {})[s.id] || []).length || ['pre', 'post'].some(x => v[s.id + '|' + x])); }, grp = { }, list = [], min = {};
+    S.forEach(s => { const born = on('suppBorn', s), L = ds.filter(d => (!born || d >= born) && (has(d, s) || on('suppDueOn', s, d) !== false)).map(d => ({ d, y: has(d, s) ? 1 : 0, m: has(d, s) ? tookAt(d, s) : null })); if(L.length < SMIN) return;
+      const o = { id: s.id, name: on('suppName', s) || s.name || '', due: L.length, taken: L.filter(x => x.y).length, set: s.usualTime || '' }; o.pct = pc(o.taken / o.due); const M = L.filter(x => x.m != null), c = med(M.map(x => x.m)), u = mm(s.usualTime);
+      if(M.length >= SMIN && M.filter(x => Math.abs(x.m - c) <= 60).length >= M.length * .6){ o.at = hhmm(r15(c)); if(u != null){ const k = r15(c) - night(u); if(Math.abs(k) >= 45 && M.slice(0, 3).every(x => Math.abs(x.m - night(u)) >= 30 && (x.m > night(u)) === k > 0)) o.off = k; }   // the last three too: a time changed yesterday is not "wrong"
+        } min[s.id] = new Map(M.map(x => [x.d, x.m]));
+      const two = (f, a, b) => { const d = clear(L.filter(x => f(x.d)).map(x => x.y), L.filter(x => !f(x.d)).map(x => x.y), SIDE, .25); return d == null ? null : d < 0 ? a : b; }, m1 = two(d => ses.has(d), 'gym', 'rest'), m2 = two(d => [0, 6].includes(new Date(d + 'T12:00:00').getDay()), 'weekend', 'week'); if(m1 || m2) o.miss = m1 || m2;
+      const row = SA && SA.rowOf ? SA.rowOf(s) : null, w = row && row.need && row.need.with, want = w === 'meal' || w === 'fat' ? 'meal' : w === 'empty' ? 'empty' : null; if(want){ const F = M.map(x => { const y = day(x.d); if(!y || !y.timed) return null; const near = y.meals.some(g => g.k >= 100 && x.m >= g.at - 30 && x.m <= g.last + 45); return want === 'meal' ? near : !near; }).filter(v => v != null); if(F.length >= SMIN) o.food = { want, pct: pc(F.filter(Boolean).length / F.length) }; }
+      const q = c != null && M.length >= SMIN ? c : u != null ? night(u) : null; if(q != null){ const g = PARTS[partOf(q % 1440)]; (grp[g] = grp[g] || []).push(...L.map(x => x.y)); } list.push(o); });
+    if(!list.length) return null; const out = { list: list.sort((a, b) => a.pct - b.pct) };
+    { const E = Object.entries(grp).sort((a, b) => avg(a[1]) - avg(b[1])); if(E.length >= 2){ const rest = E.slice(1).flatMap(x => x[1]), d = clear(E[0][1], rest, 14, .15); if(d != null) out.part = { k: E[0][0], pct: pc(avg(E[0][1])), other: pc(avg(rest)) }; } }
+    { const T = []; list.forEach(a => { const set = T.find(g => g.every(b => { const x = min[a.id], y = min[b], c = [...x.keys()].filter(d => y.has(d)); return c.length >= SMIN && c.filter(d => Math.abs(x.get(d) - y.get(d)) <= 10).length >= c.length * .7; })); if(set) set.push(a.id); else T.push([a.id]); }); const g = T.filter(x => x.length > 1); if(g.length) out.together = g; }
+    return out; }
+
+  let K = null, KS = null; { const S = G('Store'); if(S && S.onChange) S.onChange(n => { if(['dayLog', 'sessions', 'days', 'targets', 'profile', 'weights', 'plans'].includes(n)) K = null; if(['dayLog', 'suppLog', 'supps', 'sessions', 'days', 'profile', 'plans'].includes(n)) KS = null; }); }
   function read(){ const k = today(); if(!K || K.k !== k){ let v = null; try{ v = read_(); }catch(e){ console.warn('meal rhythm', e); } K = { k, v }; } return K.v; }
-  return { day, before, around, read, _clear(){ K = null; } };
+  function supps(){ const k = today(); if(!KS || KS.k !== k){ let v = null; try{ v = supps_(); }catch(e){ console.warn('meal rhythm', e); } KS = { k, v }; } return KS.v; }
+  return { day, before, around, read, supps, _clear(){ K = null; KS = null; } };
 })();

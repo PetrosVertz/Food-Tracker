@@ -145,7 +145,8 @@ How the coach answers:
 ## Tracker
 (each step: what was built, PR, what was skipped and why)
 - **Step 1 · The recorder: done.** `js/meal-log.js`. A small note on each new food and supplement tick (about 30 letters), the long history on the phone only (90 days). Older foods are untouched.
-  Left for step 3: the pre / post-workout pills on the live workout page keep their own ticks, which the Supplements page never saw.
 - **Step 2 · How they eat: done.** `js/athlete/mealflow.js` and one owner for "what is a meal". Nothing shows it yet; only the profile file (Settings) carries it.
   The starting limits were tried on pretend people only: there is no real diary in the project. The profile file shows the numbers, so they can be checked against the owner's own.
   Not changed: the coaches' protein-by-meal chart keeps its fixed hours (breakfast before 11:00 …), which is another question than "which foods belong to one meal".
+- **Step 3 · Supplement times: done.** `MealFlow.supps()`. The pre / post-workout pills on the live workout page kept a tick of their own, which the Supplements page never saw;
+  they are now the same tick (a tick made there before stays as it was saved).
