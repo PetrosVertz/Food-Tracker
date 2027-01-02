@@ -84,6 +84,7 @@ const AthleteCheckins = (() => {
     { key: 'protgap', coach: 'food', now: true, test(){ if(away(today()) || typeof dayLog === 'undefined' || typeof targetFor !== 'function' || clock().getHours() < 17) return null;
       const td = today(), l = dayLog[td] || []; if(l.length < 2) return null; let tg = null; try{ tg = targetFor(td); }catch(e){} if(!tg || !(+tg.p > 0)) return null;
       const p = l.reduce((a, e) => a + (+e.p || 0), 0), gap = Math.round((+tg.p - p) / 5) * 5; if(p >= tg.p * .75 || gap < 30) return null;
+      const wait = typeof MealFlow !== 'undefined' ? MealFlow.lateProtein() : null; if(wait && clock().getHours() * 60 + clock().getMinutes() < wait) return null;   // Meal Rhythm: they always catch up at dinner, so not before it
       const cnt = {}; for(let i = 1; i <= 28; i++) (dayLog[back(i)] || []).forEach(e => { if(e && e.name && +e.p >= 20){ const k = String(e.name).trim(); (cnt[k] = cnt[k] || { n: 0, p: 0 }).n++; cnt[k].p += +e.p; } });
       const best = Object.entries(cnt).filter(([, v]) => v.n >= 2 && v.p / v.n >= gap * .5).sort((a, b) => b[1].n - a[1].n)[0];
       return { key: 'protgap:' + td, text: T_('ciProtGap', { g: gap }) + (best ? ' ' + T_('ciProtGapF', { f: best[0], g: Math.round(best[1].p / best[1].n) }) : ''), ask: T_('ciProtGapAsk', { g: gap }), chart: { kind: 'protein', days: 7 } }; } },
@@ -99,6 +100,9 @@ const AthleteCheckins = (() => {
       const y = back(1); if(away(y) || AthleteState.dayStatus(y) !== 'low' || (AthleteState.dayDoubt && !AthleteState.dayDoubt(y))) return null;
       const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
       return { key: 'dayfull:' + y, day: y, text: T_('ciDayLight', { k: typeof fmt === 'function' ? fmt(k) : k }), ask: T_('ciDayAsk') }; } },
+    // Meal Rhythm step 4: a supplement they really take at another hour than the one set → offer that hour (a card to look at, then Apply / Discard); never changed by itself
+    { key: 'supptime', coach: 'food', test(){ const o = typeof MealFlow !== 'undefined' ? MealFlow.suppOffer() : null; if(!o) return null; const c = h => typeof fmtClock === 'function' ? fmtClock(h) : h, p = { n: o.name, a: c(o.to), b: c(o.from) };
+      return { key: `supptime:${o.id}:${o.from}`, text: T_('ciSuppTime', p), ask: T_('ciSuppTimeAsk', p), act: { id: 'setSuppTime', args: { id: o.id, time: o.to }, why: T_('ciSuppTimeWhy', p), coach: 'food' } }; } },
     // Coaches 3.0 B6: a monthly look back with one focus — the first 3 days of a month, when last month has 8+ logged food days (Food Coach)
     // or 4+ workouts (Gym Coach); the answer comes from the AI with the app's records (weeklyDigest and the rest)
     { key: 'monthly', coach: 'both', test(coach){ const td = today(), dd = +td.slice(8, 10); if(dd > 3) return null; const pm = back(dd).slice(0, 7);

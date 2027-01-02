@@ -264,11 +264,11 @@ $('rLog').addEventListener('click', async () => {
   if(!(await ask(t('rpLogQ', { n: RV.r.title, k: nu.kcal })))) return;
   const m = saveRecipeNow(); if(!m) return; logServing(m); close('ovRecipe'); renderAll(); });
 function logServing(m){
-  const g = Recipes.servingGrams(m); if(!(g > 0)) return; const d = todayKey(); mlVia('r');
+  const g = ownAmt(m, Recipes.servingGrams(m)); if(!(g > 0)) return; const d = todayKey(); mlVia('r');
   const e = logEntry(d, { name: m.name, icon: mealIcon(m), unit: 'g', per: m, meal: m, piece: null }, g); planRollover(); Phone.haptic(); renderAll();
   toast(t('rpLogged', { n: m.name }), t('undo'), () => { const i = (dayLog[d] || []).findIndex(z => z.id === e.id); if(i > -1){ dayLog[d].splice(i, 1); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } }, 'meal');
 }
-$('mdLog').addEventListener('click', async () => { const m = meals.find(x => x.id === openMealId); if(!m) return; const g = Recipes.servingGrams(m);
+$('mdLog').addEventListener('click', async () => { const m = meals.find(x => x.id === openMealId); if(!m) return; const g = ownAmt(m, Recipes.servingGrams(m));
   if(!(await ask(t('rpLogQ', { n: m.name, k: Math.round(m.kcal * g / 100) })))) return; close('ovMeal'); logServing(m); });
 // Preset tiles
 let rpKey = '', rpHtml = '';

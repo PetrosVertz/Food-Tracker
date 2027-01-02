@@ -174,7 +174,7 @@ const shots = (() => { const i = process.argv.indexOf('--shots'); return i > -1 
     ok(/Store\.save\('plans', plans\); planRollover\(\); renderAll\(\)/.test(t), 'Fill My Macros Add runs the cleanup (after the card is marked added)');
     ok(/x\.ch\.update\(x\.card, \{ done: msg, undo \}\); planRollover\(\)/.test(t), 'Food Coach Add runs the cleanup');
     ok((w3.match(/planRollover\(\)/g) || []).length === 3, 'amount sheet (log, use + log) and Copy Yesterday run the cleanup');
-    ok(/m\.cookedWeight\);\n\s*planRollover\(\)/.test(fo), 'Quick Meals log runs the cleanup');
+    ok(/m\.cookedWeight\)+;\n\s*planRollover\(\)/.test(fo), 'Quick Meals log runs the cleanup');
     ok(/push\(e\); saveLog\(\); planRollover\(\)/.test(me), 'Food Coach meal log runs the cleanup');
     ok(!/plans/.test(src('js/recovery-plus.js')) && !/\bplans\b/.test(src('js/athlete/state.js')), 'RECOVERY+ and Athlete OS state never read the Fill My Macros cards');
   }

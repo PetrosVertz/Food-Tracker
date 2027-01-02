@@ -97,10 +97,13 @@ ${isToday ? `Time now: ${nowHM()}. Only plan meals from now on.` : 'Plan the who
 ${kitchenOn() ? `In the fridge/cupboard (use these FIRST): ${fr || 'nothing logged'}.\n` : ''}Their saved foods: ${fl || 'none'}.
 Their home-cooked meals: ${ml || 'none'}.
 Carb timing: ${di.type !== 'gym' ? 'spread carbs evenly; protein every 3-4 h.' : di.work === 'legs' || di.work === 'full' ? 'put most carbs in the meals 2-3 h before and within 2 h after the workout.' : di.work === 'cardio' ? 'light carb snack 1-2 h before, normal carbs after; remind to hydrate.' : 'moderate carbs before and after, rest spread out.'}
-REMAINING for the rest of today (plan exactly this, NEVER more): ${Math.max(0, Math.round(tg.k - tot.kcal))} kcal, protein ${Math.max(0, Math.round(tg.p - tot.p))} g, carbs ${Math.max(0, Math.round(tg.c - tot.c))} g, fat ${Math.max(0, Math.round(tg.f - tot.f))} g.
+${ask ? '' : planRhythm()}REMAINING for the rest of today (plan exactly this, NEVER more): ${Math.max(0, Math.round(tg.k - tot.kcal))} kcal, protein ${Math.max(0, Math.round(tg.p - tot.p))} g, carbs ${Math.max(0, Math.round(tg.c - tot.c))} g, fat ${Math.max(0, Math.round(tg.f - tot.f))} g.
 ${ask ? `They asked: """${String(ask).slice(0, 300)}""" Answer exactly that request. When it is about ONE meal or snack (tonight, dinner, lunch, now, a snack) or names an amount (e.g. 95 g protein): give 1-3 ALTERNATIVE options for that one meal, each one ALONE meeting what they asked (that amount of protein in one meal, or as close as a normal meal can), and set "pick": true. Otherwise plan the rest of the day and set "pick": false.\n` : ''}Rules: land a little under the REMAINING numbers, never over (with "pick": true, each option alone). Use the exact food and meal names from the lists above. Grams are as weighed (raw for foods marked weighed raw, cooked weight for home-cooked meals). 1–3 meals or snacks: easy food combos or one simple plate each. Keep it realistic and simple.
 Return ONLY JSON: {"pick":boolean,"meals":[{"time":"HH:MM","title":string,"items":[{"name":string,"name_en":string,"grams":number,"from":"fridge"|"foods"|"meal"}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"tip":string}${AI.dietRules()}${AI.knows('food', 'chef')}`;
 }
+// Meal Rhythm step 4: the plan goes into the meals this person really has, at their hours and in their usual sizes ('' = not known yet: the plan is as before)
+function planRhythm(){ const l = typeof MealFlow !== 'undefined' ? MealFlow.left(curDay) : null; if(!l) return ''; const k = l.slice().sort((a, b) => b.pct - a.pct).slice(0, 3).sort((a, b) => l.indexOf(a) - l.indexOf(b));
+  return `Their usual meals still to come today (share of what is left): ${k.map(s => `${s.at} about ${s.pct}%`).join(', ')}. Plan THESE meals: this many, at about these hours, in about these sizes. One big meal stays one big meal; do not split it, add snacks or call it a problem.\n`; }
 // a new plan: never over what's left, saved for the day, shown on Today
 // pick (owner, 9 Dec 2026): the ideas are alternatives for one meal ("tonight, 95 g protein"), not parts of a plan: each one alone fits what is
 // left, and they stay in the chat only (never the day's Fill My Macros cards, whose grey "would land here" part would count all of them)
@@ -226,6 +229,11 @@ function remainingToday(){ const tg = targetFor(todayKey()); if(!tg) return null
   return { k: Math.max(0, Math.round(tg.k - tot.kcal)), p: Math.max(0, Math.round(tg.p - tot.p)), c: Math.max(0, Math.round(tg.c - tot.c)), f: Math.max(0, Math.round(tg.f - tot.f)) }; }
 
 function lastEntryOf(refId){ const ds = Object.keys(dayLog).sort().reverse(); for(const d of ds){ const l = dayLog[d] || []; for(let i = l.length - 1; i >= 0; i--) if(l[i].refId === refId) return l[i]; } return null; }
+
+// Meal Rhythm step 4: what one tap logs of a saved meal: when the last three times ended at the same amount and it is not the full one (they always corrected it), their amount; else `full`.
+// A meal changed since then starts from its full amount again. Foods already start from the last amount.
+function ownAmt(m, full){ const L = [], ds = Object.keys(dayLog).sort().reverse(); for(const d of ds){ (dayLog[d] || []).slice().reverse().forEach(e => { if(e && e.refId === m.id && +e.amt > 0 && L.length < 3) L.push([d, +e.amt]); }); if(L.length >= 3) break; }
+  if(L.length < 3 || String(m.updatedAt || m.cookedAt || m.createdAt || '').slice(0, 10) > L[2][0]) return full; const a = L[0][1]; return L.every(x => Math.abs(x[1] - a) <= a * .05) && Math.abs(a - full) > full * .05 ? a : full; }
 
 // Coaches 3.0 D6: the time this food or meal is usually eaten (the middle time of its last 10 entries, 2+ needed), for adding it to a PAST
 // day (today keeps the time now); else the fallback (13:00 as before). Read from the diary only: no new saved data.
