@@ -179,6 +179,21 @@ Return ONLY JSON: {"reply": string}`, img);
   function facts(x){ const m = x.match(/^(.{2,90}?)(?::\*\*|\*\*:|:)\s+(.+)$/); if(!m) return null; const h = m[1].replace(/^\*\*/, ''), ps = m[2].replace(/[.,;]\s*$/, '').split(/[,;]\s+(?![^(]*\))|\s+·\s+/).map(p => p.replace(/^(and|και)\s+/i, '').trim()).filter(Boolean);
     if(mk0(h).length > 60 || !even(h) || !ps.length || ps.some(p => mk0(p).length > 40 || !even(p)) || ps.filter(p => /\d/.test(mk0(p))).length * 2 < ps.length) return null;
     return { h, ps: ps.map(p => p.replace(new RegExp(`^((?:\\*\\*)?(?:[${KS}${XS}][a-z0-9]*${KM})?)(\\p{Ll})(?=\\p{L})`, 'u'), (q, a, c) => a + c.toUpperCase())) }; }
+  // Style 1 + Style 3 (owner, 2 Jan 2027): talk is plain short sentences, things compared are a small table. T = [[corner, fact, fact], [name, value, value] …], one row
+  // per thing; two things stand side by side (turned around), three or more go down the side. Only the change (+17%) is coloured
+  const CHG = /^[+\u2212-]\s?\d+(?:[.,]\d+)*\s?(?:%|kg|lb|g|kcal|reps?|κιλά)?$/;
+  function table(T, inl){ const n = Math.max(...T.map(r => r.length)); let R = T.map(r => Array.from({ length: n }, (_, i) => r[i] && even(r[i]) ? r[i].trim() : mk0(r[i] || '').trim()));
+    const two = R.length === 3 && n > 2; if(two) R = R[0].map((_, i) => R.map(r => r[i]));
+    const cell = (x, i) => i ? `<td${CHG.test(mk0(x)) ? ' class="up"' : ''}>${inl(x) || '–'}</td>` : `<th scope="row">${inl(x)}</th>`;
+    return `<div class="ctblw"><table class="ctbl${two ? ' two' : ''}"><thead><tr>${R[0].map((x, i) => i ? `<th scope="col">${inl(x)}</th>` : '<td></td>').join('')}</tr></thead><tbody>${R.slice(1).map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  // a fact in two parts: "19 sets" → Sets 19, "best 70 kg × 7" → Best 70 kg × 7, "+17%" → Progress +17%, "40 g protein" → Protein 40 g; null = no clear name for it
+  function label(p){ const cap = w => w.charAt(0).toUpperCase() + w.slice(1); let m; if(CHG.test(p) && /%$/.test(p)) return [t('coachTblCh'), p];
+    if((m = p.match(/^(\d[\d.,\u2013-]*)\s*(sets?|reps?|kcal|σετ|επαναλήψεις)$/i))) return [/^(set|rep)$/i.test(m[2]) ? cap(m[2]) + 's' : /^kcal$/i.test(m[2]) ? 'kcal' : cap(m[2]), m[1]];
+    if((m = p.match(/^(\d[\d.,]*\s?(?:g|kg|ml|γρ))\s+(\p{L}+)$/iu))) return [cap(m[2]), m[1]];
+    return (m = p.match(/^(\p{L}[\p{L} ]{1,18}?):?\s+([+\u2212-]?\d.*)$/u)) ? [cap(m[1]), m[2]] : null; }
+  function asTable(fs){ if(fs.length < 2) return null; const L = [], rows = fs.map(f => { const o = {}; for(const p of f.ps){ const q = label(mk0(p)); if(!q || o[q[0]] != null) return null; o[q[0]] = q[1]; if(!L.includes(q[0])) L.push(q[0]); } return o; });
+    if(rows.includes(null) || L.length > 4 || L.length < 2 || L.some(l => rows.filter(r => r[l] != null).length * 2 < rows.length)) return null;
+    const c = t('coachTblCh'); if(L.includes(c)) L.unshift(...L.splice(L.indexOf(c), 1)); return [['', ...L], ...rows.map((r, i) => [fs[i].h, ...L.map(l => r[l] || '')])]; }
   function fmtReply(text, kw, ro, skip){   // skip: a keyword id not to colour (the one this answer explains)
     let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '').replace(/(\d|kg|lb) x (?=\d)/g, '$1 × ');
     // exercise names open their window (GymIntel.spots, owner 1 Jan 2027); they win over a keyword in the same words
@@ -192,14 +207,19 @@ Return ONLY JSON: {"reply": string}`, img);
     const out = []; let para = [], list = null;
     // the opening sentence (the takeaway) in bold, only when it is short and more follows: a whole bold block is hard to read (owner, 1 Jan 2027)
     const bare = x => x.replace(/[][a-z0-9]*||\*\*/g, ''), total = bare(s).trim().length;
-    const lead = x => { const m = x.match(lang === 'el' ? /^.*?[.!?;](?=\s|$)/ : /^.*?[.!?](?=\s|$)/), a = m ? m[0] : x, n = bare(a).length; return n <= 120 && (a.match(/\*\*/g) || []).length % 2 === 0 && total > n + 20 && !/:$/.test(a) ? `<span class="clead">${inl(a)}</span>${inl(x.slice(a.length))}` : inl(x); };
+    const lead = x => { const m = x.match(lang === 'el' ? /^.*?[.!?;](?=\s|$)/ : /^.*?[.!?](?=\s|$)/), a = m ? m[0] : x, n = bare(a).length; return n <= 120 && (a.match(/\*\*/g) || []).length % 2 === 0 && total > n + 20 && !/:$/.test(a) ? `<span class="clead${a.length === x.length && /\.$/.test(bare(a)) && para.length === 1 ? ' big' : ''}">${inl(a)}</span>${inl(x.slice(a.length))}` : inl(x); };
     const ttl = h => `<p class="cgt">${inl(h)}</p>`; let bold = null;   // bold: the last paragraph is only a bold name; a list right after it makes it that list's title
     const endPara = () => { if(!para.length) return; const b = para[para.length - 1].match(TITLE); bold = null; if(b && !/[.!?;]$/.test(mk0(b[1]))){ para.pop(); flat(); bold = b[1]; out.push(`<p><b>${inl(bold)}</b></p>`); } else flat(); para = []; };
     const flat = () => { if(para.length) out.push(`<p>${para.map((x, i) => !out.length && !i ? lead(x) : inl(x)).join('<br>')}</p>`); };
-    const endList = end => { if(!list) return; const L = list, n = L.items.length, fs = L.items.map(facts), open = end && !kw && !fs[n - 1] && !/:\s/.test(L.items[n - 1]); list = null;   // open: still being written, its name only so far
-      if(fs.some(f => f && f.ps.length > 1) && fs.every((f, i) => f || (open && i === n - 1))){ out.push(fs.map((f, i) => { const no = L.tag === 'ol' ? i + 1 + '. ' : ''; return f ? ttl(no + f.h) + `<ul>${f.ps.map(p => `<li>${inl(p)}</li>`).join('')}</ul>` : ttl(no + L.items[i]); }).join('')); return; }
+    const endList = end => { if(!list) return; const L = list, fs = L.items.map(facts); list = null;
+      if(end && !kw && /^[^:]{2,90}:(\*\*)?\s+\D{0,12}\d/.test(L.items[0])) return;   // still being written, and it may become a table: it appears whole, it never jumps from one shape to the other
+      if(fs.every(f => f && f.ps.length > 1)){ const T = asTable(fs); if(T){ out.push(table(T, inl)); return; } }
+      if(fs.some(f => f && f.ps.length > 1) && fs.every(Boolean)){ out.push(fs.map((f, i) => { const no = L.tag === 'ol' ? i + 1 + '. ' : ''; return ttl(no + f.h) + `<ul>${f.ps.map(p => `<li>${inl(p)}</li>`).join('')}</ul>`; }).join('')); return; }
       out.push(`<${L.tag}>${L.items.map(x => `<li>${inl(x)}</li>`).join('')}</${L.tag}>`); };
+    let tb = null; const endTb = end => { if(!tb) return; const T = tb; tb = null; if(end && !kw) return; if(T.length > 1 && T[0].length > 1) out.push(table(T, inl)); else T.forEach(r => out.push(`<p>${inl(r.join(' '))}</p>`)); };
     s.split('\n').forEach((line, li, all) => {
+      if(/^\s*\|/.test(line)){ endPara(); endList(); bold = null; const r = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim()); if(!r.every(x => /^:?-*:?$/.test(x))) (tb = tb || []).push(r); return; }
+      endTb();
       const ul = line.match(/^\s*[-•*]\s+(.*)$/), ol = !ul && line.match(/^\s*\d{1,2}[.)]\s+(.*)$/);
       if(ul || ol){ endPara(); const it = (ul || ol)[1].trim(), nx = all[li + 1] || '', dent = l => l.match(/^\s*/)[0].length;
         if(/^\s*[-•*]\s/.test(nx) && dent(nx) > dent(line) && /^(\*\*.+\*\*:?|[^*]+:)$/.test(it) && mk0(it).length <= 60){ endList(); bold = null; out.push(ttl(it.replace(/\*\*/g, '').replace(/:$/, ''))); return; }   // a name with its own, deeper bullets
@@ -207,12 +227,14 @@ Return ONLY JSON: {"reply": string}`, img);
         const tag = ul ? 'ul' : 'ol'; if(list && list.tag !== tag) endList(); if(!list) list = { tag, items: [] }; list.items.push((ul || ol)[1]); return; }
       if(!line.trim()){ endPara(); endList(); return; }
       endList(); para.push(line.trim()); });
-    endPara(); endList(true);
+    endPara(); endList(true); endTb(true);
     return nums(out.join(''));
   }
   // owner, 9 Dec 2026 (premium answers): amounts with a unit ("96 g", "2,400 kcal", "+5 kg", "3 sets") stand out, in text only (never inside a tag)
   const NUM = /((?:\d+(?:[.,]\d+)*\s?(?:-|\u2013|to|έως)\s?)?[+\u2212-]?\d+(?:[.,]\d+)*\s?(?:g|kg|kcal|cal|ml|l|%|reps?|sets?|min|mins|minutes|hours?|h|days?|weeks?|γρ|κιλά|θερμίδες|σετ|επαναλήψεις|λεπτά|ώρες|μέρες|εβδομάδες))(?![\p{L}\d])/gu;
-  const nums = h => h.replace(/>([^<]+)</g, (m, x) => '>' + x.replace(NUM, '<b class="cnum">$1</b>') + '<');
+  // only a result (a %, a + or −) is coloured; other amounts are a little stronger, times stay plain (owner, 2 Jan 2027: everything in colour = nothing stands out)
+  const numC = v => /%|^[+\u2212-]/.test(v) ? 'cnum up' : /(min|mins|minutes|hours?|h|days?|weeks?|λεπτά|ώρες|μέρες|εβδομάδες)$/.test(v) ? 'cnum tm' : 'cnum';
+  const nums = h => h.replace(/>([^<]+)</g, (m, x) => '>' + x.replace(NUM, v => `<b class="${numC(v)}">${v}</b>`) + '<');
   // a reply that came as one long block gets breathing room: short paragraphs of about 2 sentences (lists and paragraphs Coach wrote stay as they are)
   function airy(t0){ const s = String(t0 || '').trim(); if(s.includes('\n') || s.length < 260) return s;
     const ss = s.split(/(?<=[.!?;])\s+(?=[\p{Lu}\p{N}"«(])/u); if(ss.length < 3) return s;

@@ -2394,7 +2394,15 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .chartcard .ccsteps b{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on);font-size:13px;font-weight:700} .chartcard .ccsteps span{padding-top:4px}
 /* Premium answers (owner, 9 Dec 2026): the first line (the takeaway) in bold (body stays 16px, Coach chat spec), amounts in the accent colour, round bullets */
 .cmsg.bot .ctext .clead{font-weight:var(--w-bold)} .cmsg.bot .ctext .clead :is(.ckw,.cxl){font-weight:inherit}
-.cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmsg.bot .ctext .clead.big{display:block;font-size:19px;line-height:1.35;letter-spacing:-.01em}
+.cmsg.bot .ctext b.cnum{font-weight:600;color:inherit;font-variant-numeric:tabular-nums;white-space:nowrap} .cmsg.bot .ctext b.cnum.up{color:var(--t-accent-ink,var(--t-accent))} .cmsg.bot .ctext b.cnum.tm{font-weight:inherit} .cmsg.bot .ctext .clead b.cnum{font-weight:inherit}
+/* things compared (owner, 2 Jan 2027, Style 3): a quiet table, hairlines only, the change in the accent colour */
+.cmsg.bot .ctext>.ctblw{margin:1.05em 0;overflow-x:auto;scrollbar-width:none} .ctblw::-webkit-scrollbar{display:none}
+.ctbl{width:100%;border-collapse:collapse;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.ctbl :is(th,td){padding:12px 0 12px 10px;text-align:right;vertical-align:middle} .ctbl :is(th,td):first-child{padding-left:0;text-align:left}
+.ctbl thead :is(th,td){padding-top:0;padding-bottom:9px;vertical-align:bottom;color:var(--t-muted);font-size:13px;font-weight:var(--w-med)} .ctbl tbody tr>*{border-top:1px solid var(--t-line)}
+.ctbl tbody th{color:var(--t-text);font-weight:600} .ctbl td{font-weight:600} .ctbl td.up{color:var(--t-accent-ink,var(--t-accent))} .cmsg.bot .ctext .ctbl :is(b.cnum,.cxl){color:inherit;font-weight:inherit}
+.ctbl.two thead th{color:var(--t-text);font-size:14px;font-weight:600;max-width:110px;text-transform:capitalize} .ctbl.two tbody th{color:var(--t-muted);font-weight:var(--w-reg)} .ctbl:not(.two) tbody th{text-transform:capitalize}
 .cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
 /* a name with its facts: a small title, one bullet per fact under it */
 .cmsg.bot .ctext>.cgt{font-weight:var(--w-bold);text-transform:capitalize} .cmsg.bot .ctext>.cgt .cxl{font-weight:inherit;text-transform:inherit} .cmsg.bot .ctext>*+.cgt{margin-top:1.1em} .cmsg.bot .ctext>.cgt+ul{margin-top:.3em} .cmsg.bot .ctext>.cgt+ul>li+li{margin-top:.15em}
