@@ -2401,7 +2401,7 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .ctbl{overflow-wrap:normal;word-break:normal;width:100%;border-collapse:collapse;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
 .ctbl :is(th,td){padding:12px 0 12px 10px;text-align:right;vertical-align:middle} .ctbl :is(th,td):first-child{padding-left:0;text-align:left}
 .ctbl thead :is(th,td){padding-top:0;padding-bottom:9px;vertical-align:bottom;color:var(--t-muted);font-size:13px;font-weight:var(--w-med)} .ctbl tbody tr>*{border-top:1px solid var(--t-line)}
-.ctbl tbody th{color:var(--t-text);font-weight:600} .ctbl td{font-weight:600;white-space:nowrap} .ctbl td.up{color:var(--t-accent-ink,var(--t-accent))} .ctbl td.dn,.cmsg.bot .ctext b.cnum.dn{color:var(--kw-warn)} .cmsg.bot .ctext .ctbl :is(b.cnum,.cxl){color:inherit;font-weight:inherit;text-transform:inherit}
+.ctbl tbody th{color:var(--t-text);font-weight:600} .ctbl td{font-weight:600;white-space:nowrap} .ctbl td.up{color:var(--t-accent-ink,var(--t-accent))} /* a drop (.dn) stays plain: less weight on a cut is good news */ .cmsg.bot .ctext .ctbl :is(b.cnum,.cxl){color:inherit;font-weight:inherit;text-transform:inherit}
 .ctbl.two thead th{color:var(--t-text);font-size:14px;font-weight:600;max-width:110px;text-transform:capitalize} .ctbl.two tbody th{color:var(--t-muted);font-weight:var(--w-reg)} .ctbl:not(.two) tbody th{text-transform:capitalize}
 .cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
 /* a name with its facts: a small title, one bullet per fact under it */
