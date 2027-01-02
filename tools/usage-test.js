@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(r
 let fails = 0; const check = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if(!c) fails++; };
 const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), wd = d => new Date(d + 'T12:00:00Z').getUTCDay();
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SRC = ['js/away.js', 'js/athlete/usage.js', 'js/athlete/state.js', 'js/athlete/thinks.js', 'js/streak.js', 'js/athlete/checkins.js'].map(f => read(f)).join('\n;\n') + '\n;this.X = { Away, UsageProfile, AthleteState, CoachThinks, Streak };';
+const SRC = ['js/away.js', 'js/meal-log.js', 'js/athlete/usage.js', 'js/athlete/state.js', 'js/athlete/thinks.js', 'js/streak.js', 'js/athlete/checkins.js'].map(f => read(f)).join('\n;\n') + '\n;this.X = { Away, UsageProfile, AthleteState, CoachThinks, Streak };';
 const START = '2026-10-01';
 // who: food / supp / weigh = chance a day; gym = { weekday: chance }. Records run to `last`; the day read is `today`
 function make(who, seed){ const R = rng(seed), c = { console, now: START, dayLog: {}, suppLog: {}, weights: {}, sessions: [], days: {}, tpls: [{ id: 'a' }], gymPlan: {}, profile: { sex: 'm' }, lang: 'en', targets: { goal: 'bulk' }, supps: [], ui: { setupDone: true },

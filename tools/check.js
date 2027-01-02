@@ -717,6 +717,9 @@ catch (e) { fail('workout recorder: tools/recorder-test.js\n' + String(e.stdout 
 // Meal Rhythm, the food and supplement recorder (js/meal-log.js): every way a food gets into the diary, on a controlled clock (tools/meal-log-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/meal-log-test.js')], { stdio: 'pipe' }).toString(); ok('meal recorder: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/meal-log-test.js)'); }
 catch (e) { fail('meal recorder: tools/meal-log-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Meal Rhythm, how they eat (js/athlete/mealflow.js): pretend people with known ways of eating (tools/mealflow-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/mealflow-test.js')], { stdio: 'pipe' }).toString(); ok('meal rhythm: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/mealflow-test.js)'); }
+catch (e) { fail('meal rhythm: tools/mealflow-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Rest curve + hidden effort, the silent tests (js/athlete/livelearn.js): pretend lifters with a known curve (tools/livelearn-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/livelearn-test.js')], { stdio: 'pipe' }).toString(); ok('live learning: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/livelearn-test.js)'); }
 catch (e) { fail('live learning: tools/livelearn-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
