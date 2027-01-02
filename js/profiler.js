@@ -320,11 +320,16 @@ const Profiler = (() => {
     if(r.recovery.check.issued < 3) o.push('Too few RECOVERY+ forecasts saved yet to say anything about accuracy.');
     else o.push(`Of ${r.recovery.check.trainedBeforeReady + r.recovery.check.trainedAfterReady} muscle-group forecasts later tested by a workout (one per workout), ${r.recovery.check.trainedBeforeReady} were trained before the forecast ready time.`);
     (r.progress ? r.progress.indicators : []).forEach(i => o.push(`Is the app helping? ${i.what}: ${i.value} → ${i.verdict}.`));
+    if(r.log.errors.length) o.push(`${r.log.errors.reduce((a, e) => a + e.times, 0)} app error(s) of ${r.log.errors.length} kind(s) were caught on this device; see log.errors.`);
+    return o;
+  }
+  // the same kind of short notes, but only in the exported file: text() prints the observations on the User Profile page, and the owner does not want these on screen (2 Jan 2027)
+  function fileNotes(r){ const o = [];
     const ad = r.advice; if(ad && ad.n >= 5) o.push(`Next-weight suggestions checked: ${ad.n}. Fitted ${ad.fitPct}%, too heavy ${ad.heavy}, too light ${ad.light}${ad.n < 30 ? ' (still few)' : ''}.`);
     const off = ad ? ad.planReps.filter(p => p.off) : []; if(off.length) o.push(`The plan asks for other reps than they do on ${off.length} exercise(s): ${off.slice(0, 6).map(p => `${p.id} ${p.plan} (really ${p.usual})`).join(', ')}. Suggested weights follow the plan's reps, so they miss there.`);
     if(ad && ad.rest.n >= 20 && ad.rest.longerPct >= 60) o.push(`Rests are longer than the timer ${ad.rest.longerPct}% of the time (timer ${ad.rest.askedSeconds} s, really about ${ad.rest.takenSeconds} s).`);
     const co = r.coaches; if(co && co.suggestions.answered) o.push(`Coach cards: ${co.suggestions.applied} applied, ${co.suggestions.undone} of them undone, ${co.suggestions.refused} refused.`);
-    const now = r.log.errors.filter(e => e.inThisVersion).length; if(r.log.errors.length) o.push(`${r.log.errors.reduce((a, e) => a + e.times, 0)} app error(s) of ${r.log.errors.length} kind(s) were caught on this device${now ? `, ${now} kind(s) in the version they have now` : ', none in the version they have now'}; see log.errors.`);
+    const now = r.log.errors.filter(e => e.inThisVersion).length; if(r.log.errors.length) o.push(now ? `${now} of the ${r.log.errors.length} error kind(s) also happened in the version they have now.` : 'None of the caught errors are in the version they have now.');
     return o;
   }
   // Effort slider (Dec 2026: 5 words on screen, a step 1-10 saved; old 6-level ratings read as their step). How often it is used, the spread, and what
@@ -356,8 +361,8 @@ const Profiler = (() => {
     r.features = { usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };
     r.who = who(r);
-    r.observations = observations(r);
-    r.howToRead = 'Observations first, then the numbers. workouts = the last 30, set by set (BW = body weight, F = to failure, W = warm-up, D / d = drop, L / R = one side). A Left / Right pair counts as one set everywhere. foodDetail = the last 30 days. learned = what the app concluded and why. logging = what is missing in the records. advice = what the app suggested against what was done (plannedReps, suggested and suggestionWas are also next to each exercise in workouts). coaches and pagesUsed = counts only, no words. recovery.check compares each issued RECOVERY+ forecast with the next time that muscle group was trained. Missing data means unknown, not bad. Nothing here was changed by the profiler.';
+    r.observations = observations(r); r.fileNotes = o && o.brief ? null : att(() => fileNotes(r), []);
+    r.howToRead = 'Observations and fileNotes first, then the numbers. workouts = the last 30, set by set (BW = body weight, F = to failure, W = warm-up, D / d = drop, L / R = one side). A Left / Right pair counts as one set everywhere. foodDetail = the last 30 days. learned = what the app concluded and why. logging = what is missing in the records. advice = what the app suggested against what was done (plannedReps, suggested and suggestionWas are also next to each exercise in workouts). coaches and pagesUsed = counts only, no words. recovery.check compares each issued RECOVERY+ forecast with the next time that muscle group was trained. Missing data means unknown, not bad. Nothing here was changed by the profiler.';
     return r;
   }
   // a plain-text version for the screen in Settings (short)
