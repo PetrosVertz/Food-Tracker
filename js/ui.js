@@ -1266,7 +1266,7 @@ function drawPhoto(){
   $('phHint').classList.toggle('hide', !crop); $('phCropBtns').classList.toggle('hide', !crop);
   $('phBtns').classList.toggle('hide', crop); $('phDel').classList.toggle('hide', crop || !pfPhoto());
   $('phCam').innerHTML = `${svgIcon('camera', 18, 2)}<span>${esc(t('phTake'))}</span>`; $('phLib').innerHTML = `${svgIcon('image', 18, 2)}<span>${esc(t('phChoose'))}</span>`;
-  $('phName').value = profile.name || '';
+  $('phName').value = profile.name || ''; if(typeof Social !== 'undefined') Social.drawAuto();
 }
 function openPhoto(){ PCROP = null; drawPhoto(); open('ovSProfile'); }
 async function phPick(src){

@@ -285,7 +285,7 @@ async function finishWorkout(auto){
   const ups = RankFx.upList(ses, rk), downs = rk.filter(c => c.kind === 'down'); if(ups.length){ ses.rankUps = ups; saveG('ses'); }
   // the comeback is kept that long so an exercise not done yet still starts light
   if(comeback && cbAge() >= CB_DAYS){ comeback = null; saveG('cb'); }
-  active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null; if(typeof Social !== 'undefined'){ Social.bubbleOff(); Social.soon(); }
+  active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null; if(typeof Social !== 'undefined'){ Social.bubbleOff(); Social.finished(ses); Social.soon(); }
   if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent)
   $('restBar').classList.add('hide');
   close('ovSession');

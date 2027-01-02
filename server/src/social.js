@@ -7,7 +7,7 @@ import { brake } from './brakes.js';
 import { tell } from './alerts.js';
 
 // The version of the text people agree to (js/data/strings.js hbC1 …) = HUB_TEXT in js/platform/server.js. +1 on both when its meaning changes
-export const HUB = 1;
+export const HUB = 2;
 export const MAX = { friends: 100, postsDay: 10, posts: 200, photos: 12, photo: 240000, face: 24000, comment: 300, comments: 200, caption: 200, ping: 120, waiting: 20, body: 12000 };
 export const LIVE = 15 * 60e3;   // a phone in a pocket is quiet for a while: so long somebody still counts as training
 const PAGE = 10, DAY = 864e5;
@@ -168,6 +168,11 @@ export async function post(req, user, env) {
 }
 export async function unpost(req, user, env) {
   const { body } = await readJson(req, 1024); await mustJoin(user, env); await env.DB.prepare('DELETE FROM posts WHERE id = ? AND user_id = ?').bind(isId(body.id), user.id).run(); return json({ ok: true });
+}
+/** the words under your own post, written or changed later: a workout is posted by itself the moment it ends */
+export async function words(req, user, env) {
+  const { body } = await readJson(req, 4096), id = isId(body.id); await mustJoin(user, env); const caption = line(body.text, MAX.caption);
+  if (!(await env.DB.prepare('UPDATE posts SET caption = ? WHERE id = ? AND user_id = ? RETURNING id').bind(caption, id, user.id).first())) throw new ApiError(404, 'hub_gone'); return json({ caption });
 }
 /** everybody who bumped it, and every comment */
 export async function talk(url, user, env) {

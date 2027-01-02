@@ -8,7 +8,7 @@
 const Server = (() => {
   const AI_TEXT = 1;   // the version of what the person agrees to (strings.js shC1 …) = CONSENT in server/src/accounts.js: +1 on both when its meaning changes
   const COPY_TEXT = 1;   // the same for the online copy (cpC1 …) = COPY there
-  const HUB_TEXT = 1;   // the same for the Social Hub (hbC1 …) = HUB in server/src/social.js
+  const HUB_TEXT = 2;   // the same for the Social Hub (hbC1 …) = HUB in server/src/social.js
   const on = () => typeof SERVER_URL === 'string' && !!SERVER_URL, base = () => SERVER_URL.replace(/\/+$/, '');
   const acc = () => Store.load('account', null) || {}, put = p => Store.save('account', { ...acc(), ...p });
   const young = () => typeof profile !== 'undefined' && +profile.age > 0 && +profile.age < 18;   // the shared AI is for adults (Anthropic's rules for apps, and the law on health data)

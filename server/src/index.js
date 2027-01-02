@@ -34,7 +34,7 @@ async function route(req, env, url, ctx, from) {
     'POST /v1/hub/join': u => hub.join(req, u, env), 'POST /v1/hub/leave': u => hub.leave(req, u, env), 'POST /v1/hub/name': u => hub.rename(req, u, env), 'POST /v1/hub/card': u => hub.card(req, u, env),
     'GET /v1/hub/friends': u => hub.friends(u, env), 'POST /v1/hub/find': u => hub.find(req, u, env), 'POST /v1/hub/ask': u => hub.ask(req, u, env), 'POST /v1/hub/friend': u => hub.friend(req, u, env),
     'GET /v1/hub/feed': u => hub.feed(url, u, env), 'GET /v1/hub/talk': u => hub.talk(url, u, env), 'GET /v1/hub/photo': u => hub.photo(url, u, env), 'GET /v1/hub/faces': u => hub.faces(url, u, env),
-    'POST /v1/hub/post': u => hub.post(req, u, env), 'POST /v1/hub/unpost': u => hub.unpost(req, u, env), 'POST /v1/hub/bump': u => hub.bump(req, u, env), 'POST /v1/hub/comment': u => hub.comment(req, u, env),
+    'POST /v1/hub/post': u => hub.post(req, u, env), 'POST /v1/hub/unpost': u => hub.unpost(req, u, env), 'POST /v1/hub/words': u => hub.words(req, u, env), 'POST /v1/hub/bump': u => hub.bump(req, u, env), 'POST /v1/hub/comment': u => hub.comment(req, u, env),
     'POST /v1/hub/uncomment': u => hub.uncomment(req, u, env), 'POST /v1/hub/report': u => hub.report(req, u, env), 'POST /v1/hub/beat': u => hub.beat(req, u, env), 'POST /v1/hub/ping': u => hub.ping(req, u, env),
     'POST /ai/v1/messages': u => messages(req, u, env, ctx),
     'GET /ai/v1/models': () => models(),
