@@ -1,4 +1,4 @@
-# Food Recorder 1.0: how they log, how they eat, when they take their supplements
+# Meal Rhythm: the food and supplement recorder (how they log, how they eat, when they take their supplements)
 
 **Status: plan, waiting for the owner's yes. Nothing is built.**
 
@@ -14,10 +14,14 @@ Owner, 2 Jan 2027 (in chat, verbatim):
 
 > "Not only when dizzy but you get me"
 
+> "Okay, so we will call the system meal rhythm, the food and supplement recorder. And the other one, the gym recorder, is gonna be workout rhythm."
+
+**Names (owner, 2 Jan 2027):** Meal Rhythm = this whole system, all four parts. Workout Rhythm = the whole gym recorder (`docs/recorder-v1/PLAN.md`).
+
 ## Four parts
-1. **Food Recorder**: what happened while logging. It learns only from the day it is switched on; old days do not hold this.
-2. **Meal Rhythm**: how they really eat across the day. Worked out from the diary, so it can use the days already logged.
-3. **Supplement Rhythm**: when they really take each one, and when they forget. Uses the ticks already saved.
+1. **The recorder**: what happened while logging. It learns only from the day it is switched on; old days do not hold this.
+2. **How they eat**: one big meal or many, when the carbs and protein come. Worked out from the diary, so it can use the days already logged.
+3. **Supplement times**: when they really take each one, and when they forget. Uses the ticks already saved.
 4. **The coaches connect it**: when they say how they feel or how training goes, both coaches also look at how they eat. This is the main reason
    for the other three.
 
@@ -42,14 +46,14 @@ Owner, 2 Jan 2027 (in chat, verbatim):
 | How often they log | `UsageProfile` | when and how they log |
 | Supplements taken / due | `suppKept()` (`js/supplements.js`) | real time against planned, which days are forgotten |
 
-## Part 1 · Food Recorder: what it notes
+## Part 1 · The recorder: what it notes
 - **When it was really logged**, next to the time they ate: as they went, later that day, or a later day.
 - **How it was added:** search, scan, Food Coach, photo, saved meal, Quick Add, Copy Yesterday, Fill My Macros.
 - **What changed after:** amount, time or day corrected, deleted, put back with Undo.
 - **Supplements:** ticked live, or afterwards for an earlier day; unticked again.
 - From this: **how far each day's times can be trusted.** A day written down in one go still counts for totals, never for meal times.
 
-## Part 2 · Meal Rhythm: what it works out
+## Part 2 · How they eat: what it works out
 | Question | What the app would know (example) |
 |---|---|
 | One big meal or spread out? | spread evenly · one big meal (half the day's calories or more) · two big meals · many small ones |
@@ -66,7 +70,7 @@ Owner, 2 Jan 2027 (in chat, verbatim):
 Said only from complete days with trusted times, 10 or more of them (gym / rest and weekday / weekend: 6 or more on each side), and only when the
 difference is clear. The starting limits above (half the calories, 45 minutes) are checked against real diaries in step 2 before they are fixed.
 
-## Part 3 · Supplement Rhythm: what it works out
+## Part 3 · Supplement times: what it works out
 - The real usual time of each one against the time set.
 - When it gets forgotten: rest days, weekends, one time of day, or the same one every time.
 - Which ones they take together, and with food or without, where that matters (`js/data/supplements.js` already knows which).
@@ -86,7 +90,7 @@ The coach can still ask for a food branch from the Map, but only if it thinks of
 |---|---|
 | dizzy, shaky, light-headed, sick, headache in training | food before the workout (how much, how long before), carbs by part of the day, day total, water target, new or missed supplements, sleep |
 | no energy, tired, workout felt heavy | the same + days in a row under target, recovery |
-| weaker at the end of the workout, no pump | carbs before training, rests and the minute they fade (workout recorder) |
+| weaker at the end of the workout, no pump | carbs before training, rests and the minute they fade (Workout Rhythm) |
 | stuck, not growing, slow recovery | day totals, protein spread over the day, gym against rest days |
 | always hungry, cravings at night, hard to stick to the plan | how little comes before the evening, protein and fibre by part of the day |
 | full, heavy or bad stomach in training | size of the last meal and how long before the workout |
@@ -112,19 +116,19 @@ How the coach answers:
 - **Supplements:** a card offers the real time as the new usual time (Apply / Undo). Never changed by itself.
 - **Portions:** foods they always correct by hand start from their own amount.
 - **Athlete Profile:** at most three new lines ("You eat most of your carbs in the evening"), each with Not Right.
-- **Both coaches:** two new things to open in the Athlete Tree, Meal Rhythm (Food) and Supplement Rhythm (Supplements).
+- **Both coaches:** Meal Rhythm becomes something they can open in the Athlete Tree, under Food, with the supplement times under Supplements.
 
 ## Steps (each its own pull request, tested and merged before the next)
 1. **The recorder.** First, because it can only learn from the day it starts.
-2. **Meal Rhythm**, from the days already logged, plus one owner for "what is a meal".
-3. **Supplement Rhythm.**
+2. **How they eat**, from the days already logged, plus one owner for "what is a meal".
+3. **Supplement times.**
 4. **The app uses them:** Food Coach, Fill My Macros, check-ins, supplement time card, portions, profile lines, Athlete Tree.
 5. **The coaches connect it** (Part 4): the words that open food data in both coaches, the answer rules, safety first, follow-up.
 6. **Silent tests:** does the meal pattern go with better workouts (carbs before training, protein spread)? Same honest rule as the food and
    sleep links that exist: enough checks on both sides and a clear gap, else it says nothing. A link, never a cause.
 
 ## Notes for building
-- Owners: new `js/food-log.js` (recorder), `js/athlete/mealflow.js` (Meal + Supplement Rhythm, read-only, saves nothing).
+- Owners: new `js/meal-log.js` (the recorder, next to `js/workout-log.js`), `js/athlete/mealflow.js` (how they eat + supplement times, read-only, saves nothing; next to `js/athlete/flow.js`).
 - One door for food: `saveLog()` (js/wire/03-fridge-today.js). Compare with the save before, like `WorkoutLog.sync()`; only HOW it was added must be
   told. Supplements: `setTakes()`, plus `logSupplement` in js/athlete/actions.js and the workout screen's tick in js/wire/04-gym.js, which save
   by themselves today.
