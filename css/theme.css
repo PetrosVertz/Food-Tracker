@@ -2381,8 +2381,8 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .cclink:active{opacity:.6} .cclink:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:8px}
 .cclink>span{flex:1 1 0;min-width:0} .cclink em{display:block;font-style:normal;font-size:var(--fs-body);line-height:1.25;overflow-wrap:anywhere} .cclink small{color:var(--t-muted);font-size:12px} .cclink>span small{display:block;margin-top:1px}
 .chartcard .cclink>.ccbar{flex:0 0 64px;height:6px} .chartcard .ccbar.b-warn>i{background:var(--kw-warn)} .chartcard i.t-supp,.chartcard .ccbar.b-supp>i{background:var(--t-supp)} .chartcard i.t-gold,.chartcard .ccbar.b-gold>i{background:var(--t-gold)} .cclink>b{flex:none;gap:6px} .cclink>svg{flex:none;color:var(--t-muted)}
-/* an exercise name in the coach's text: a dotted line under it, a tap opens the exercise */
-.cxl{display:inline;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;text-decoration:underline dotted var(--t-accent-ink,var(--t-accent)) 1.5px;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+/* an exercise name in the coach's text: a little stronger, no line under it (owner, 2 Jan 2027), a tap opens the exercise */
+.cxl{display:inline;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;line-height:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cxl:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
 .ccdots{display:inline-flex;gap:4px} .ccdots i{width:8px;height:8px;border-radius:99px;background:var(--t-accent)}
 .ccrecg{display:flex;flex-direction:column;gap:12px} .ccrecg p{margin:0 0 8px;font-size:12px;font-weight:var(--w-bold)}
@@ -2396,6 +2396,8 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .cmsg.bot .ctext .clead{font-weight:var(--w-bold)} .cmsg.bot .ctext .clead :is(.ckw,.cxl){font-weight:inherit}
 .cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
+/* a name with its facts: a small title, one bullet per fact under it */
+.cmsg.bot .ctext>.cgt{font-weight:var(--w-bold);text-transform:capitalize} .cmsg.bot .ctext>.cgt .cxl{font-weight:inherit;text-transform:inherit} .cmsg.bot .ctext>*+.cgt{margin-top:1.1em} .cmsg.bot .ctext>.cgt+ul{margin-top:.3em} .cmsg.bot .ctext>.cgt+ul>li+li{margin-top:.15em}
 .cmsg.bot .ctext ul{list-style:none;padding-left:0} .cmsg.bot .ctext ul>li{position:relative;padding-left:1.1em} .cmsg.bot .ctext ul>li::before{content:'';position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:99px;background:var(--t-accent)}
 /* graph cards (Athlete Tree step 6): Ask About This beside the title, the periods over the graph */
 .chartcard .cchead:has(>.ccask){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:var(--s3)}

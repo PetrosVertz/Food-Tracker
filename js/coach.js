@@ -136,7 +136,9 @@ const Coach = (() => {
   // ---- graph cards (Athlete Tree step 6) ----
   const cardOf = el => { const n = el.closest('[data-cid]'), c = cur && CH[cur]; return n && c ? c.msgs.flatMap(m => m.cards || []).find(x => x.cid === n.dataset.cid) : null; };
   // its page; a day's food opens on the touched day
-  function cardGo(to, cd){ const d = cd && cd.pt && cd.pt[4]; minimize();
+  function cardGo(to, cd){ const d = cd && cd.pt && cd.pt[4], mu = to === 'gym-prog' && cd ? CoachCharts.muscleOf(cd.spec) : ''; minimize();
+    // a card about lifts of one muscle: the Progress page on that muscle, with its window already open (owner, 2 Jan 2027)
+    if(mu){ SBM.cur = mu; SBM.part = null; const here = location.hash === '#gym-prog'; location.hash = '#gym-prog'; if(here) renderProgress(); setTimeout(() => { if(location.hash === '#gym-prog' && $('sbmCard') && SBM.cur === mu) openSbm(mu); }, 360); return; }
     if(to === 'body'){ openSettings(); setTimeout(() => { fillSettings(); open('ovSBody'); }, 360); return; }
     if(to === 'today' && typeof curDay !== 'undefined'){ curDay = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : todayKey(); if(location.hash === '#today') renderToday(); } location.hash = '#' + to; if(to === 'today') renderToday(); }
   // another period: the same graph drawn again from the app's records (no AI). Ask About This: the graph, and the touched point, as your message
@@ -170,8 +172,15 @@ Return ONLY JSON: {"reply": string}`, img);
   }
   // a reply as html: paragraphs, "- " bullets, "1. " numbered lines, **bold**; kw → up to 4 coloured keywords (taps = buttons unless ro, read-only)
   const KS = '', KM = '', KE = '', XS = '';
+  // one thing with its facts (owner, 2 Jan 2027): "Incline bench press: 19 sets, best 70 kg x 7, +17%" is never one comma line; the name is a small title and every
+  // fact its own bullet. → { h, ps } or null (a sentence, a tip, a list of words: it stays an ordinary bullet)
+  const mk0 = x => x.replace(new RegExp(`[${KS}${XS}][a-z0-9]*${KM}|${KE}|\\*\\*`, 'g'), ''), even = x => (x.match(/\*\*/g) || []).length % 2 === 0 && x.split(KM).length === x.split(KE).length;
+  const TITLE = /^\*\*([^*]{2,70}?):?\*\*:?$/;   // a line that is only a bold name
+  function facts(x){ const m = x.match(/^(.{2,90}?)(?::\*\*|\*\*:|:)\s+(.+)$/); if(!m) return null; const h = m[1].replace(/^\*\*/, ''), ps = m[2].replace(/[.,;]\s*$/, '').split(/[,;]\s+(?![^(]*\))|\s+·\s+/).map(p => p.replace(/^(and|και)\s+/i, '').trim()).filter(Boolean);
+    if(mk0(h).length > 60 || !even(h) || !ps.length || ps.some(p => mk0(p).length > 40 || !even(p)) || ps.filter(p => /\d/.test(mk0(p))).length * 2 < ps.length) return null;
+    return { h, ps: ps.map(p => p.replace(new RegExp(`^((?:\\*\\*)?(?:[${KS}${XS}][a-z0-9]*${KM})?)(\\p{Ll})(?=\\p{L})`, 'u'), (q, a, c) => a + c.toUpperCase())) }; }
   function fmtReply(text, kw, ro, skip){   // skip: a keyword id not to colour (the one this answer explains)
-    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '');
+    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '').replace(/(\d|kg|lb) x (?=\d)/g, '$1 × ');
     // exercise names open their window (GymIntel.spots, owner 1 Jan 2027); they win over a keyword in the same words
     let xs = []; if(kw && !ro && typeof GymIntel !== 'undefined' && GymIntel.spots) try{ xs = GymIntel.spots(s).slice(0, 10); }catch(e){}
     const kws = kw && typeof CoachKw !== 'undefined' ? CoachKw.find(s, 5).filter(h => h.id !== skip && !xs.some(x => h.start < x.end && x.start < h.end)).slice(0, 4) : [];
@@ -184,14 +193,21 @@ Return ONLY JSON: {"reply": string}`, img);
     // the opening sentence (the takeaway) in bold, only when it is short and more follows: a whole bold block is hard to read (owner, 1 Jan 2027)
     const bare = x => x.replace(/[][a-z0-9]*||\*\*/g, ''), total = bare(s).trim().length;
     const lead = x => { const m = x.match(lang === 'el' ? /^.*?[.!?;](?=\s|$)/ : /^.*?[.!?](?=\s|$)/), a = m ? m[0] : x, n = bare(a).length; return n <= 120 && (a.match(/\*\*/g) || []).length % 2 === 0 && total > n + 20 && !/:$/.test(a) ? `<span class="clead">${inl(a)}</span>${inl(x.slice(a.length))}` : inl(x); };
-    const endPara = () => { if(para.length) out.push(`<p>${para.map((x, i) => !out.length && !i ? lead(x) : inl(x)).join('<br>')}</p>`); para = []; };
-    const endList = () => { if(list) out.push(`<${list.tag}>${list.items.map(x => `<li>${inl(x)}</li>`).join('')}</${list.tag}>`); list = null; };
-    s.split('\n').forEach(line => {
+    const ttl = h => `<p class="cgt">${inl(h)}</p>`; let bold = null;   // bold: the last paragraph is only a bold name; a list right after it makes it that list's title
+    const endPara = () => { if(!para.length) return; const b = para[para.length - 1].match(TITLE); bold = null; if(b && !/[.!?;]$/.test(mk0(b[1]))){ para.pop(); flat(); bold = b[1]; out.push(`<p><b>${inl(bold)}</b></p>`); } else flat(); para = []; };
+    const flat = () => { if(para.length) out.push(`<p>${para.map((x, i) => !out.length && !i ? lead(x) : inl(x)).join('<br>')}</p>`); };
+    const endList = end => { if(!list) return; const L = list, n = L.items.length, fs = L.items.map(facts), open = end && !kw && !fs[n - 1] && !/:\s/.test(L.items[n - 1]); list = null;   // open: still being written, its name only so far
+      if(fs.some(f => f && f.ps.length > 1) && fs.every((f, i) => f || (open && i === n - 1))){ out.push(fs.map((f, i) => { const no = L.tag === 'ol' ? i + 1 + '. ' : ''; return f ? ttl(no + f.h) + `<ul>${f.ps.map(p => `<li>${inl(p)}</li>`).join('')}</ul>` : ttl(no + L.items[i]); }).join('')); return; }
+      out.push(`<${L.tag}>${L.items.map(x => `<li>${inl(x)}</li>`).join('')}</${L.tag}>`); };
+    s.split('\n').forEach((line, li, all) => {
       const ul = line.match(/^\s*[-•*]\s+(.*)$/), ol = !ul && line.match(/^\s*\d{1,2}[.)]\s+(.*)$/);
-      if(ul || ol){ endPara(); const tag = ul ? 'ul' : 'ol'; if(list && list.tag !== tag) endList(); if(!list) list = { tag, items: [] }; list.items.push((ul || ol)[1]); return; }
+      if(ul || ol){ endPara(); const it = (ul || ol)[1].trim(), nx = all[li + 1] || '', dent = l => l.match(/^\s*/)[0].length;
+        if(/^\s*[-•*]\s/.test(nx) && dent(nx) > dent(line) && /^(\*\*.+\*\*:?|[^*]+:)$/.test(it) && mk0(it).length <= 60){ endList(); bold = null; out.push(ttl(it.replace(/\*\*/g, '').replace(/:$/, ''))); return; }   // a name with its own, deeper bullets
+        if(bold != null){ if(!list) out[out.length - 1] = ttl(bold); bold = null; }
+        const tag = ul ? 'ul' : 'ol'; if(list && list.tag !== tag) endList(); if(!list) list = { tag, items: [] }; list.items.push((ul || ol)[1]); return; }
       if(!line.trim()){ endPara(); endList(); return; }
       endList(); para.push(line.trim()); });
-    endPara(); endList();
+    endPara(); endList(true);
     return nums(out.join(''));
   }
   // owner, 9 Dec 2026 (premium answers): amounts with a unit ("96 g", "2,400 kcal", "+5 kg", "3 sets") stand out, in text only (never inside a tag)
