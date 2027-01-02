@@ -13,7 +13,7 @@ The owner (Petros) is not a programmer: explain results in plain words, no code 
 - Coaches 4.0 (a real conversation: turns, text first, streaming, Coach Model): `docs/coaches-v4/PLAN.md`.
 - Learning 1.0 (the app learns the user quietly and checks itself: notes safety, scorecard, soreness check-in, sliding confidence, one Athlete Picture; batches in order + honest scores): `docs/learning-v1/PLAN.md`.
 - Workout Rhythm (the gym recorder, called Recorder 1.0 until 2 Jan 2027: a hidden recording of the whole live workout and what the app learns from it; steps + rules): `docs/recorder-v1/PLAN.md`.
-- Meal Rhythm (the food and supplement recorder: a hidden recording of the logging, how the user really eats across the day, and the coaches connecting it with how they feel; PLAN ONLY, waiting for the owner's yes): `docs/meal-rhythm/PLAN.md`.
+- Meal Rhythm (the food and supplement recorder: a hidden recording of the logging, how the user really eats across the day, and the coaches connecting it with how they feel; steps + tracker): `docs/meal-rhythm/PLAN.md`.
 - Athlete Tree (Athlete OS as branches the coaches open; approved 1 Jan 2027, steps 0-8): `docs/athlete-tree/PLAN.md`.
 - Which test to run: `docs/architecture/test-map.md`. Hard decisions and open questions: `docs/architecture/decisions.md`.
 - The map can be stale: the code wins. If you move a public function, saved key or contract, fix its row in the same branch (`check.js` fails on missing paths / `name()`s).

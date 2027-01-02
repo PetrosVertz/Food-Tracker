@@ -89,7 +89,7 @@ function fhFoodsTile(){ const el = $('fhFoods');
   setHTML(box, L.map(f => { const info = fInfo_(f); return `<button class="fhf fhp" type="button" data-fhfood="${esc(f.id)}" aria-label="${esc(t('fhLogA', { n: foodName(f), a: fmtSize(fhUsual(f), info.unit) }))}">${foodIcon(f, 26)}<span><em>${esc(foodName(f))}</em><b>${k ? `${Math.round(+f[FH_MK[k]])} g` : FHT.foods.k === 'new' ? String(Math.round(+f.kcal || 0)) : (n[f.id] || 0) + '×'}</b></span></button>`; }).join(''));
   if(FHT.hot){ const h = [...box.querySelectorAll('[data-fhfood]')].find(b => b.dataset.fhfood === FHT.hot); FHT.hot = null; if(h){ h.classList.add('hot'); setTimeout(() => h.classList.remove('hot'), 700); } } }
 const fhRingE = () => `<span class="fring e"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)">${['p', 'c', 'f'].map((k, i) => `<circle cx="60" cy="60" r="50" class="seg s-${k}" stroke-dasharray="90 400" stroke-dashoffset="${-105 * i}"/>`).join('')}</g></svg></span>`;
-function fhLogFood(id){ const f = foods.find(x => x.id === id); if(!f) return; const d = todayKey(), info = fInfo_(f), amt = fhUsual(f); logEntry(d, info, amt); const e = dayLog[d][dayLog[d].length - 1];
+function fhLogFood(id){ const f = foods.find(x => x.id === id); if(!f) return; const d = todayKey(), info = fInfo_(f), amt = fhUsual(f); mlVia('h'); logEntry(d, info, amt); const e = dayLog[d][dayLog[d].length - 1];
   FHT.hot = id; planRollover(); Phone.haptic(); renderAll();
   toast(`${t('mealLogged', { n: foodName(f) })} · ${fmtSize(amt, info.unit)}`, t('undo'), () => fhUnlog(d, e.id), 'food'); }
 function fhUnlog(d, id){ const l = dayLog[d]; if(!l) return; const i = l.findIndex(e => e.id === id); if(i < 0) return; l.splice(i, 1); if(!l.length) delete dayLog[d]; saveLog(); renderAll(); }
@@ -505,7 +505,7 @@ function offToFood(p, code){
 // a food found by its code or photo goes where the scan was started from: the day, the fridge, the ingredient being picked, or its own page
 function scanDeliver(f, ctx, note){
   close('ovScan'); scanCtx = null;
-  if(ctx === 'fridge') openFridgeAdd(f); else if(ctx === 'log') openAmt({ mode: 'log', info: fInfo_(f) }); else if(ctx === 'pick') pickIng(foods_ref(f)); else return false;
+  if(ctx === 'fridge') openFridgeAdd(f); else if(ctx === 'log') openAmt({ mode: 'log', info: fInfo_(f), how: 'b' }); else if(ctx === 'pick') pickIng(foods_ref(f)); else return false;
   if(note) toast(t('scanSaved'), undefined, undefined, 'library'); return true;
 }
 async function lookup(code){
@@ -715,7 +715,7 @@ function renderQuickMeals(){
 }
 function logQuickMeal(id){
   const m = meals.find(x => x.id === id); if(!m || !(m.cookedWeight > 0)) return;
-  const d = todayKey();
+  const d = todayKey(); mlVia('m');
   const e = logEntry(d, { name: m.name, icon: mealIcon(m), unit: 'g', per: m, meal: m, piece: null }, m.cookedWeight);
   planRollover(); Phone.haptic(); renderAll();
   toast(t('mealLogged', { n: m.name }), t('undo'), () => { const i = (dayLog[d] || []).findIndex(z => z.id === e.id); if(i > -1){ dayLog[d].splice(i, 1); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } }, 'meal');

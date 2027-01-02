@@ -1,6 +1,6 @@
 # Meal Rhythm: the food and supplement recorder (how they log, how they eat, when they take their supplements)
 
-**Status: plan, waiting for the owner's yes. Nothing is built.**
+**Status: approved and being built** (owner, 2 Jan 2027: "Yeah, start building everything, do each step you have to do, and each one merge it, and then move to the next one until you're done.")
 
 Owner, 2 Jan 2027 (in chat, verbatim):
 
@@ -144,3 +144,5 @@ How the coach answers:
 
 ## Tracker
 (each step: what was built, PR, what was skipped and why)
+- **Step 1 · The recorder: done.** `js/meal-log.js`. A small note on each new food and supplement tick (about 30 letters), the long history on the phone only (90 days). Older foods are untouched.
+  Left for step 3: the pre / post-workout pills on the live workout page keep their own ticks, which the Supplements page never saw.

@@ -311,6 +311,7 @@ const Profiler = (() => {
     try{ r.scorecard = typeof AthleteScore !== 'undefined' ? AthleteScore.summary() : null; }catch(e){ r.scorecard = null; }
     r.workouts = o && o.brief ? null : att(workoutLog, null); r.logging = att(loggingQuality, null); r.foodDetail = o && o.brief ? null : att(foodDetail, null); r.supplements = att(supplements, null);
     r.learned = o && o.brief ? null : att(learned, null);   // what the app concluded about the person and from what, so a wrong line can be traced from this file
+    r.mealRecorder = att(() => typeof MealLog !== 'undefined' ? MealLog.stats(30) : null, null);   // Meal Rhythm: how the last 30 days of food were written down (js/meal-log.js)
     r.usage = att(() => typeof UsageProfile !== 'undefined' ? UsageProfile.profile() : null, null);   // how they record things (js/athlete/usage.js), read by Away Mode
     // the Athlete Tree: every branch's line as the coaches see it (not their chats and own words), and what was learned about which branches to open
     r.tree = o && o.brief ? null : att(() => typeof AthleteTree === 'undefined' ? null : { branches: AthleteTree.map({ skip: ['chats', 'notes', 'ideas', 'corrections'] }).split('\n').filter(Boolean), learnedToOpen: AthleteTree.lessons ? AthleteTree.lessons() : [] }, null);
