@@ -146,6 +146,7 @@ The app's side is `js/platform/online-copy.js` (its first lines explain it), the
 The app's side is `js/social.js` (its first lines explain it), the server's is `src/social.js`. It comes online with the same nine steps; nothing extra to set up.
 - **Who**: signed-in people of 16 or older who said yes in the app and picked a username. The text has a number: `HUB_TEXT` (js/platform/server.js) = `HUB` (src/social.js). A person is found only with username **and** hidden code (`name#CODE`, or the QR code).
 - **What friends see**: profile (picture, best lifts, ranks, streak, counts), posts, comments, fist bumps, and who trains right now with the set they are on. Everything a phone sends is taken apart and built again (`clean…`): what is not on the list never gets in.
+- **Posts** go up by themselves when a workout is finished (`post`); the words can come later (`words`).
 - **Limits** (`MAX` in src/social.js): 100 friends, 10 posts a day, the newest 200 posts and 12 photos per person, a photo of 240,000 letters (about 180 KB). 50 people with 12 photos each are about 140 MB of the 500 MB.
 - **How it stays free**: no line stays open. The app asks every 20 seconds during a workout, every 45 seconds while the hub is open and every 3 minutes otherwise, only while it is on the screen (`beat`). So a message arrives a little later, and with the app closed only when it is opened again.
 - **Reports** come to the control room's Activity and to your phone, with the words and the person; there you can block that person.

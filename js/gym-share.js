@@ -66,11 +66,11 @@ function wkQRSvg(text){
 const wkOwn = id => { const c = exCustom.find(x => x.id === id); return c ? normEx(c) : null; };
 
 // full-screen QR of one saved workout; the screen stays on while it shows
-function openWkQR(tp){
+function openWkQR(tp, code){   // code: ready-made (a post of the Social Hub)
   if(!tp) return;
   $('wqName').textContent = tp.name; $('wqMeta').textContent = nExT(tp.exercises.length);
   $('wqSun').innerHTML = gymIco('sun', 18, 2);
-  try{ $('wqCode').innerHTML = wkQRSvg(wkPack(tp, wkOwn)); }catch(e){ $('wqCode').innerHTML = `<p class="hint">${esc(t('wqTooBig'))}</p>`; }   // too much for one QR: say so, never crash
+  try{ $('wqCode').innerHTML = wkQRSvg(code || wkPack(tp, wkOwn)); }catch(e){ $('wqCode').innerHTML = `<p class="hint">${esc(t('wqTooBig'))}</p>`; }   // too much for one QR: say so, never crash
   open('ovWkQR'); Phone.keepScreenOn(true);
 }
 
