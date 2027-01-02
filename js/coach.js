@@ -184,7 +184,7 @@ Return ONLY JSON: {"reply": string}`, img);
   const CHG = /^[+\u2212-]\s?\d+(?:[.,]\d+)*\s?(?:%|kg|lb|g|kcal|reps?|κιλά)?$/;
   function table(T, inl){ const n = Math.max(...T.map(r => r.length)); let R = T.map(r => Array.from({ length: n }, (_, i) => r[i] && even(r[i]) ? r[i].trim() : mk0(r[i] || '').trim()));
     const two = R.length === 3 && n > 2; if(two) R = R[0].map((_, i) => R.map(r => r[i]));
-    const cell = (x, i) => i ? `<td${CHG.test(mk0(x)) ? ' class="up"' : ''}>${inl(x) || '–'}</td>` : `<th scope="row">${inl(x)}</th>`;
+    const cell = (x, i) => i ? `<td${CHG.test(mk0(x)) ? ` class="${/^[\u2212-]/.test(mk0(x)) ? 'dn' : 'up'}"` : ''}>${inl(x) || '–'}</td>` : `<th scope="row">${inl(x)}</th>`;
     return `<div class="ctblw"><table class="ctbl${two ? ' two' : ''}"><thead><tr>${R[0].map((x, i) => i ? `<th scope="col">${inl(x)}</th>` : '<td></td>').join('')}</tr></thead><tbody>${R.slice(1).map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`; }
   // a fact in two parts: "19 sets" → Sets 19, "best 70 kg × 7" → Best 70 kg × 7, "+17%" → Progress +17%, "40 g protein" → Protein 40 g; null = no clear name for it
   function label(p){ const cap = w => w.charAt(0).toUpperCase() + w.slice(1); let m; if(CHG.test(p) && /%$/.test(p)) return [t('coachTblCh'), p];
@@ -195,7 +195,7 @@ Return ONLY JSON: {"reply": string}`, img);
     if(rows.includes(null) || L.length > 4 || L.length < 2 || L.some(l => rows.filter(r => r[l] != null).length * 2 < rows.length)) return null;
     const c = t('coachTblCh'); if(L.includes(c)) L.unshift(...L.splice(L.indexOf(c), 1)); return [['', ...L], ...rows.map((r, i) => [fs[i].h, ...L.map(l => r[l] || '')])]; }
   function fmtReply(text, kw, ro, skip){   // skip: a keyword id not to colour (the one this answer explains)
-    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '').replace(/(\d|kg|lb) x (?=\d)/g, '$1 × ');
+    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '').replace(/(\d|kg|lb|κιλά) [xχ] (?=\d)/g, '$1 × ').replace(/(^|[\s(|])-(?=\d+(?:[.,]\d+)?\s?%)/g, '$1−');
     // exercise names open their window (GymIntel.spots, owner 1 Jan 2027); they win over a keyword in the same words
     let xs = []; if(kw && !ro && typeof GymIntel !== 'undefined' && GymIntel.spots) try{ xs = GymIntel.spots(s).slice(0, 10); }catch(e){}
     const kws = kw && typeof CoachKw !== 'undefined' ? CoachKw.find(s, 5).filter(h => h.id !== skip && !xs.some(x => h.start < x.end && x.start < h.end)).slice(0, 4) : [];
@@ -233,7 +233,7 @@ Return ONLY JSON: {"reply": string}`, img);
   // owner, 9 Dec 2026 (premium answers): amounts with a unit ("96 g", "2,400 kcal", "+5 kg", "3 sets") stand out, in text only (never inside a tag)
   const NUM = /((?:\d+(?:[.,]\d+)*\s?(?:-|\u2013|to|έως)\s?)?[+\u2212-]?\d+(?:[.,]\d+)*\s?(?:g|kg|kcal|cal|ml|l|%|reps?|sets?|min|mins|minutes|hours?|h|days?|weeks?|γρ|κιλά|θερμίδες|σετ|επαναλήψεις|λεπτά|ώρες|μέρες|εβδομάδες))(?![\p{L}\d])/gu;
   // only a result (a %, a + or −) is coloured; other amounts are a little stronger, times stay plain (owner, 2 Jan 2027: everything in colour = nothing stands out)
-  const numC = v => /%|^[+\u2212-]/.test(v) ? 'cnum up' : /(min|mins|minutes|hours?|h|days?|weeks?|λεπτά|ώρες|μέρες|εβδομάδες)$/.test(v) ? 'cnum tm' : 'cnum';
+  const numC = v => /^[\u2212-]/.test(v) ? 'cnum dn' : /%|^[+\u2212-]/.test(v) ? 'cnum up' : /(min|mins|minutes|hours?|h|days?|weeks?|λεπτά|ώρες|μέρες|εβδομάδες)$/.test(v) ? 'cnum tm' : 'cnum';
   const nums = h => h.replace(/>([^<]+)</g, (m, x) => '>' + x.replace(NUM, v => `<b class="${numC(v)}">${v}</b>`) + '<');
   // a reply that came as one long block gets breathing room: short paragraphs of about 2 sentences (lists and paragraphs Coach wrote stay as they are)
   function airy(t0){ const s = String(t0 || '').trim(); if(s.includes('\n') || s.length < 260) return s;
