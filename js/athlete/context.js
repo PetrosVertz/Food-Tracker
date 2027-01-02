@@ -195,6 +195,7 @@ const AthleteContext = (() => {
     foodprefs(){ let f = null; try{ f = AthleteState.foodPrefs ? AthleteState.foodPrefs() : null; }catch(e){} f = f || { greek: [] }; const off = typeof CoachThinks !== 'undefined' ? CoachThinks.off() : [], out = [];
       let tm = null; try{ tm = AthleteState.foodTiming ? AthleteState.foodTiming() : null; }catch(e){}
       if(tm && !off.includes('eat')) out.push(`when they eat (${tm.days} days logged as they went): first food about ${tm.first}, last about ${tm.last}, ${tm.morning}% of the calories before 12:00, ${tm.midday}% 12:00-17:00, ${tm.evening}% after 17:00 (fit ideas and the calories left to this; eating late is not a problem by itself, the day's total counts)`);
+      try{ if(typeof MealFlow !== 'undefined'){ const m = MealFlow.ai(); if(m.length) out.push(...m.map(x => x + ' (a habit, not a mistake: shape ideas to it, never push them to eat less, skip or split a meal)')); } }catch(e){}   // Meal Rhythm in short; the details: the branch mealrhythm
       if(f.greek.length && !off.includes('greek')) out.push(`they often eat Greek dishes (${f.greek.join(', ')})`);
       if(f.cook === 'own' && !off.includes('cook')) out.push('they often cook their own saved meals (home cooking is fine)');
       else if(f.cook === 'quick' && !off.includes('cook')) out.push('they mostly log quick, ready foods (keep ideas quick: little or no cooking)');

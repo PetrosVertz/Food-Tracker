@@ -150,3 +150,7 @@ How the coach answers:
   Not changed: the coaches' protein-by-meal chart keeps its fixed hours (breakfast before 11:00 …), which is another question than "which foods belong to one meal".
 - **Step 3 · Supplement times: done.** `MealFlow.supps()`. The pre / post-workout pills on the live workout page kept a tick of their own, which the Supplements page never saw;
   they are now the same tick (a tick made there before stays as it was saved).
+- **Step 4 · The app uses them: done.** Fill My Macros plans into the meals they really have; the evening protein line waits until after the dinner of somebody who always catches up there;
+  the supplement time card (Apply / Undo, once per set time); a saved meal that ended at the same other amount three times in a row starts from that amount; up to three lines on the Athlete
+  Profile with Not Right; Meal Rhythm in the Athlete Tree under Food, supplement times under Supplements.
+  Portions: single foods already started from the last amount, so only saved meals and recipe servings needed it.
