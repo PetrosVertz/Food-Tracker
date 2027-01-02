@@ -73,9 +73,12 @@ const CoachCharts = (() => {
   function line2(ser, names, label){
     const all = ser.flat(), ds = [...new Set(all.map(p => p.d))].sort(), vs = all.map(p => p.v); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; } const pad = (hi - lo) * .12; lo -= pad; hi += pad;
     const VW = 320, H = 166, L = 16, R = 98, T = 18, B = 30, x = d => L + (VW - L - R) * (ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : .5), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), CL = ['s0', 's1'];
-    const ends = ser.map(s => y(s[s.length - 1].v)); if(Math.abs(ends[0] - ends[1]) < 28){ const m = (ends[0] + ends[1]) / 2, up = ends[0] <= ends[1] ? 0 : 1; ends[up] = m - 14; ends[1 - up] = m + 14; }
+    // the whole name, on as many lines as it needs (never cut), its value under it; the two blocks never touch or leave the picture
+    const LN = names.map(n => String(n).split(/\s+/).reduce((a, w) => { const l = a[a.length - 1]; if(l && (l + ' ' + w).length <= 13) a[a.length - 1] = l + ' ' + w; else a.push(w); return a; }, [])), bh = LN.map(l => l.length * 13 + 13), tops = ser.map((s, k) => y(s[s.length - 1].v) - bh[k] / 2);
+    { const a = tops[0] + bh[0] / 2 <= tops[1] + bh[1] / 2 ? 0 : 1, b = 1 - a, over = tops[a] + bh[a] + 6 - tops[b]; if(over > 0){ tops[a] -= over / 2; tops[b] += over / 2; }
+      tops[a] = Math.max(6, tops[a]); tops[b] = Math.min(H - 8 - bh[b], Math.max(tops[b], tops[a] + bh[a] + 6)); tops[a] = Math.max(6, Math.min(tops[a], tops[b] - 6 - bh[a])); }
     const paths = ser.map((s, k) => `<g class="gf-s"><g class="gf-r"><path class="ln gf-l ${CL[k]}" d="${s.map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}"/></g><circle class="gwd gf-tip ${CL[k]}" cx="${x(s[s.length - 1].d).toFixed(1)}" cy="${y(s[s.length - 1].v).toFixed(1)}" r="4.6"/></g>`
-      + `<text class="nm ${CL[k]}" x="${VW - R + 10}" y="${(ends[k] - 1).toFixed(1)}">${E(String(names[k]).slice(0, 12))}</text><text class="xl" x="${VW - R + 10}" y="${(ends[k] + 12).toFixed(1)}">${E(F(s[s.length - 1].v))} kg</text>`).join('');
+      + `<text class="nm ${CL[k]}">${LN[k].map((l, i) => `<tspan x="${VW - R + 10}" y="${(tops[k] + 11 + 13 * i).toFixed(1)}">${E(l)} </tspan>`).join('')}</text><text class="xl" x="${VW - R + 10}" y="${(tops[k] + 11 + 13 * LN[k].length).toFixed(1)}">${E(F(s[s.length - 1].v))} kg</text>`).join('');
     const xl = [ds[0], ds[ds.length - 1]].map((d, i) => `<text class="xl" x="${x(d).toFixed(1)}" y="${H - 11}" text-anchor="${i ? 'end' : 'start'}">${E(short(d))}</text>`).join('');
     const near = (s, d) => { let v = null; s.forEach(p => { if(p.d <= d) v = p; }); return v; }, P = ds.map(d => { const a = ser.map(s => near(s, d)), one = a[0] && a[0].d === d ? a[0] : a[1];
       return [r1s(x(d)), r1s(y(one.v)), a.map(p => p ? F(p.v) : '–').join(' · ') + ' kg', short(d), d, a.map((p, k) => p ? `${names[k]} ${F(p.v)} kg` : '').filter(Boolean).join(', ')]; });
@@ -489,5 +492,8 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
   function more(){ const en = id => { const x = typeof exById === 'function' ? exById(id) : null; return (x && x.en) || id; }, out = [], R = rankRows(true), on = R.filter(x => x.tf.label), old = R.filter(x => !x.tf.label), b = backFrom(true);
     if(on.length) out.push(`Ranks this season (the "rank" card): ${on.map(x => `${en(x.id)} ${x.tf.label}`).join(', ')}.`); if(old.length) out.push(`Ranks from last season (a new season started; the first good set of each lift ranks it again): ${old.map(x => `${en(x.id)} ${x.tf.lastLabel}`).join(', ')}.`);
     if(b) out.push(`Back from a break: ${b.gap} days without a workout before ${b.back}, ${b.n} workout day${b.n > 1 ? 's' : ''} since; of the strength before it (the "comeback" card): ${b.rows.map(r => `${en(r.id)} ${r.p}%`).join(', ')}.`); return out.join(' '); }
-  return { render, kinds, facts, more, nights, fit };
+  // the one muscle a card's lifts mainly train ('' = a card about no lift, or about lifts of different muscles): Open Progress opens its window
+  function muscleOf(spec){ const ids = ['exercise', 'exercise2'].map(k => spec && spec[k] && exOf(spec[k])).filter(Boolean).map(x => x.id); if(!ids.length || typeof sbmPrimary !== 'function') return '';
+    return ids.map(sbmPrimary).reduce((a, b) => a.filter(k => b.includes(k)))[0] || ''; }
+  return { render, kinds, muscleOf, facts, more, nights, fit };
 })();
