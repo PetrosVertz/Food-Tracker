@@ -157,3 +157,6 @@ How the coach answers:
 - **Step 5 · The coaches connect it: done.** Words about how they feel or perform (English, Greek, Greeklish) open how they eat, that day, sleep, recovery and supplements in both coaches;
   mid-workout the coach sees what came before this workout. The answer rules are in the shared voice; the red flags stand as they were, before any word about food. One small thing to try is a card;
   the app looks at the next workouts and asks once how it went. Tests use fixed questions and check what the coach is given and told; real AI answers were not judged here (no key in this session).
+- **Step 6 · Silent tests: done.** Carbs in the 3 hours before training, and protein in three or more meals the day before, against the coach's weight suggestions they then reached. Stricter than the
+  food and sleep tests: 8+ checks a side from at least 5 different days, a gap of 25 points, and over the noise. On pretend people with no link it claimed one for 8 of 120; a big one it found for 115 of 120.
+  Until it is sure nothing is said; then only the coaches hear it, as a link and never a cause.

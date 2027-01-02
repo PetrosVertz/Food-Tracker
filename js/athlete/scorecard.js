@@ -69,6 +69,13 @@ const AthleteScore = (() => {
     if(g.long[0] < 8 || g.short[0] < 8) return null; const a = g.long[1] / g.long[0], b = g.short[1] / g.short[0]; return Math.abs(a - b) >= .25 ? { long: Math.round(a * 100) / 100, short: Math.round(b * 100) / 100, nLong: g.long[0], nShort: g.short[0] } : null; }
   // Meal Rhythm steps 5 and 6: the checked suggestions as [{ d: the day, hit }]: one door for every honest test on them
   function checks(){ return list().map(x => { const o = outcome(x); return o && !o.skip ? { d: new Date(o.at).toLocaleDateString('en-CA'), hit: !!o.hit } : null; }).filter(Boolean); }
+  // Meal Rhythm step 6: two silent tests on HOW they ate, by the same rule and stricter: 8+ checks on each side from 5+ different days, a gap of 25 points and over the noise (two standard
+  // errors). carbs = 25+ g against 10 g or less in the 3 hours before that workout (its hours trusted) · spread = the complete day before with protein in 3+ meals against 2 or fewer.
+  // → { carbs?: { yes, no, nYes, nNo }, spread?: … } (rates 0-1) | null. A link, never a cause; nothing else in the app changes because of it.
+  function mealLink(){ const F = typeof MealFlow !== 'undefined' ? MealFlow : null; if(!F || !F.carbsBefore) return null; const out = {}, L = checks(), test = (k, f) => { const g = { yes: [], no: [] }, memo = {}; L.forEach(x => { const v = x.d in memo ? memo[x.d] : memo[x.d] = f(x.d); if(v === true) g.yes.push(x); else if(v === false) g.no.push(x); });
+      const days = l => new Set(l.map(x => x.d)).size, r = l => l.filter(x => x.hit).length / l.length; if(g.yes.length < 8 || g.no.length < 8 || days(g.yes) < 5 || days(g.no) < 5) return; const a = r(g.yes), b = r(g.no), e = Math.sqrt(a * (1 - a) / g.yes.length + b * (1 - b) / g.no.length);
+      if(Math.abs(a - b) >= .25 && Math.abs(a - b) >= 2 * e) out[k] = { yes: Math.round(a * 100) / 100, no: Math.round(b * 100) / 100, nYes: g.yes.length, nNo: g.no.length }; };
+    test('carbs', F.carbsBefore); test('spread', F.spreadBefore); return Object.keys(out).length ? out : null; }
   function foodLink(){ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, DL = typeof dayLog !== 'undefined' && dayLog ? dayLog : null; if(!St || !St.counts || !DL || typeof targetFor !== 'function') return null;
     const g = { fed: [0, 0], under: [0, 0] };
     list().forEach(x => { const o = outcome(x); if(!o || o.skip) return; const d0 = new Date(o.at); d0.setDate(d0.getDate() - 1); const d = d0.toLocaleDateString('en-CA');
@@ -78,7 +85,7 @@ const AthleteScore = (() => {
     return Math.abs(fed - under) >= .25 ? { fed: Math.round(fed * 100) / 100, under: Math.round(under * 100) / 100, nFed: g.fed[0], nUnder: g.under[0] } : null; }
   function recovery(){ try{ return typeof RecoveryPlus !== 'undefined' && RecoveryPlus.score ? RecoveryPlus.score() : null; }catch(e){ return null; } }
   // live: the silent tests on the recorded workouts (rest curve, hidden effort; js/athlete/livelearn.js): how far off the new way and the old way were, and which are in use
-  function summary(){ let live = null; try{ live = typeof LiveLearn !== 'undefined' ? LiveLearn.tests() : null; if(live && typeof RecoveryPlus !== 'undefined' && RecoveryPlus.strain) live.strain = RecoveryPlus.strain(); }catch(e){} return { recovery: recovery(), weight: weight(), live }; }
+  function summary(){ let live = null; try{ live = typeof LiveLearn !== 'undefined' ? LiveLearn.tests() : null; if(live && typeof RecoveryPlus !== 'undefined' && RecoveryPlus.strain) live.strain = RecoveryPlus.strain(); }catch(e){} return { recovery: recovery(), weight: weight(), live, meals: mealLink() }; }
   function clear(){ const b = big(); if(b) b.del(KEY).catch(() => {}); }
-  return { afterWorkout, forEx, checks, foodLink, sleepLink, weight, recovery, summary, clear, _list: list };
+  return { afterWorkout, forEx, checks, foodLink, sleepLink, mealLink, weight, recovery, summary, clear, _list: list };
 })();
