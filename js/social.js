@@ -24,7 +24,7 @@ const Social = (() => {
     const K = id => 'hub:solo:' + id, no = k => Object.assign(new Error(t(k)), { code: k === 'hbSoloGone' ? 'hub_gone' : k }), list = () => N.solo || [];
     const read = async id => { const r = list().some(x => x.id === id) && await big().getCold(K(id)); if(!r) throw no('hbSoloGone'); return r; }, write = async r => { if(!(await big().putCold(K(r.id), r))) throw no('hbSoloFull'); };
     const me = () => ({ id: 'me', name: profile.name || '' }), line = c => ({ id: c.id, by: me(), at: c.at, text: c.text, del: true });
-    const show = r => { const c = r.talk[r.talk.length - 1]; return { id: r.id, at: r.at, by: me(), own: true, body: r.body, caption: r.caption, photo: r.photo, bumps: r.mine ? 1 : 0, mine: r.mine, who: [], comments: r.talk.length, last: c ? { name: profile.name || t('pfYou'), text: c.text } : null }; };
+    const show = r => { const c = r.talk[r.talk.length - 1]; return { id: r.id, at: r.at, by: me(), own: true, body: r.body, caption: r.caption, photo: r.photo, bumps: r.mine ? 1 : 0, mine: r.mine, who: [], comments: r.talk.length, last: c ? { name: myName(), text: c.text } : null }; };
     const GET = {
       friends: async () => ({ me: {}, people: [] }), faces: async () => ({ faces: {} }),
       async feed(q){ const l = [...list()].reverse().filter(x => !(q && q.before) || x.at < q.before), got = await Promise.all(l.slice(0, 20).map(x => read(x.id).catch(() => null))); return { posts: got.filter(Boolean).map(show), more: l.length > 20 }; },
@@ -55,9 +55,11 @@ const Social = (() => {
   function wipe(){ (N.ph || []).forEach(id => big().delCold('hub:ph:' + id)); ['hub:faces', 'hub:feed', 'hub:shot'].forEach(k => big().delCold(k)); N = { has: N.has, ...(N.solo ? { solo: N.solo, soloFor: N.soloFor } : {}) }; Store.save('hub', N); F = {}; FEED = null; MORE = false; P.clear(); PH.clear(); SHOT = null; NEWS = 0; }
 
   // ---------- people and their pictures ----------
+  /** your own name everywhere in the hub (owner, 2 Jan 2027: the name, not "You"): the username once joined, before that the name in the profile; "You" only when there is none */
+  const myName = () => String((hs() || {}).name || profile.name || Account.current().name || '').trim() || t('pfYou');
   const face = p => p.id === myId() ? avatarHtml() || svgIcon('user', 20, 2) : p.face && F[p.id] && F[p.id].img ? `<img class="avimg" src="${JPG}${F[p.id].img}" alt="">` : `<b class="avini">${esc((p.name || '').charAt(0).toUpperCase())}</b>`;
   const av = (p, cls = '') => `<span class="hbav ${cls}" data-hbface="${esc(p.id)}">${face(p)}</span>`;
-  const nm = p => p.id === myId() ? t('pfYou') : p.name;
+  const nm = p => p.id === myId() ? myName() : p.name;
   let asking = new Set();
   async function wantFaces(list){ const need = [...new Map(list.filter(p => p && p.id && p.id !== myId() && p.face && (!F[p.id] || F[p.id].v !== p.face) && !asking.has(p.id)).map(p => [p.id, p])).values()].slice(0, 20); if(!need.length) return;
     need.forEach(p => asking.add(p.id));
@@ -127,7 +129,7 @@ const Social = (() => {
       ${p.photo || shot ? `<div class="hbsl hbphs"${shot ? '' : ` data-hbphoto="${esc(p.id)}"`}>${shot ? `<img src="${shot}" alt="">` : PH.has(p.id) ? `<img src="${PH.get(p.id)}" alt="">` : ''}</div>` : ''}</div>`; };
   const nSlides = (p, shot) => (p.body.kind === 'plan' ? 1 : 2) + (p.photo || shot ? 1 : 0);
   const dots = n => n < 2 ? '' : `<span class="hbdots" aria-hidden="true">${'<i class="on"></i>' + '<i></i>'.repeat(n - 1)}</span>`;
-  function by(p){ if(!p.bumps) return ''; const names = [...(p.mine ? [t('pfYou')] : []), ...p.who.map(w => w.name)].slice(0, 2), left = p.bumps - names.length; if(!names.length) return '';
+  function by(p){ if(!p.bumps) return ''; const names = [...(p.mine ? [myName()] : []), ...p.who.map(w => w.name)].slice(0, 2), left = p.bumps - names.length; if(!names.length) return '';
     return `<button type="button" class="hbby" data-hb="bumps"><span class="hbfaces">${[...(p.mine ? [{ id: myId(), name: '' }] : []), ...p.who].slice(0, 3).map(w => av(w, 'xs')).join('')}</span><span>${esc(left > 0 ? t('hbBy2', { n: names.join(', '), m: left }) : t('hbBy', { n: names.join(', ') }))}</span></button>`; }
   const foot = p => `<div class="hbact"><button type="button" class="hbbump${p.mine ? ' on' : ''}" data-hb="bump" aria-pressed="${p.mine}" aria-label="${esc(t('hbBump'))}">${ic(FIST, 22)}<span>${esc(t(p.mine ? 'hbBumpOn' : 'hbBumpB'))}</span><b>${p.bumps || ''}</b></button>
       <button type="button" class="hbic" data-hb="talk" aria-label="${esc(t('hbComments'))}">${ic(TALK, 25)}<b>${p.comments || ''}</b></button>${!p.own && p.body.plan ? `<button type="button" class="hbsave" data-hb="save">${gymIco('card', 18, 1.8)}<span>${esc(t('hbSave'))}</span></button>` : '<i class="hbgap"></i>'}</div>
@@ -179,7 +181,7 @@ const Social = (() => {
       <ul class="hbwl">${line('users', 'hbW1')}${line('workouts', 'hbW2')}${line('trophy', 'hbW3')}</ul>${shut ? '' : Server.under16() ? `<p class="hint warn">${esc(t('hb16'))}</p>` : Server.signedIn() ? `<button type="button" class="btn primary" data-hb="join">${esc(t('hbGo'))}</button>` : Acc.gBtn('hub')}
       <small>${esc(t('hbRest'))}</small></div>`; }
   function drawPeople(){ const el = $('hbPeople'); if(!el) return; const l = friends().sort((a, b) => training(b) - training(a) || a.name.localeCompare(b.name)), w = people().filter(p => p.state === 'waiting');
-    setHTML(el, (solo() ? `<button type="button" class="hbp${active ? ' live' : ''}" role="listitem" data-hb="who" data-id="me">${av({ id: 'me', name: '' }, 'big' + (active ? ' live' : ''))}${active ? `<em>${esc(t('hbTraining'))}</em>` : ''}<small>${esc(t('pfYou'))}</small></button>` : '') + (w.length ? `<button type="button" class="hbp ask" role="listitem" data-hb="asks"><span class="hbav big">${svgIcon('users', 24, 2)}<i class="hbn">${w.length}</i></span><small>${esc(t('hbAsks'))}</small></button>` : '')
+    setHTML(el, (solo() ? `<button type="button" class="hbp${active ? ' live' : ''}" role="listitem" data-hb="who" data-id="me">${av({ id: 'me', name: '' }, 'big' + (active ? ' live' : ''))}${active ? `<em>${esc(t('hbTraining'))}</em>` : ''}<small>${esc(myName())}</small></button>` : '') + (w.length ? `<button type="button" class="hbp ask" role="listitem" data-hb="asks"><span class="hbav big">${svgIcon('users', 24, 2)}<i class="hbn">${w.length}</i></span><small>${esc(t('hbAsks'))}</small></button>` : '')
       + l.map(p => { const y = training(p); return `<button type="button" class="hbp${y ? ' live' : ''}" role="listitem" data-hb="${y ? 'live' : 'who'}" data-id="${esc(p.id)}">${av(p, 'big' + (y ? ' live' : ''))}${y ? `<em>${esc(t('hbTraining'))}</em>` : ''}<small>${esc(p.name)}</small></button>`; }).join('')
       + `<button type="button" class="hbp add" role="listitem" data-hb="add"><span class="hbav big">${svgIcon('plus', 24, 2.4)}</span><small>${esc(t('hbAdd'))}</small></button>`); }
   function drawFeed(added, light, err){ const el = $('hbFeed'); if(!el || tab() !== 'feed') return; const l = (FEED || []).filter(p => !hidden(p.id) && p.body);
@@ -190,9 +192,9 @@ const Social = (() => {
       : solo() && !err ? `<div class="hbnone">${ic(FIST, 40)}<b>${esc(t('hbNoPosts'))}</b><p>${esc(t('hbSoloNone'))}</p>${lastSes() ? `<button type="button" class="btn primary" data-hb="postlast">${svgIcon('camera', 18, 2)}<span>${esc(t('hbSoloLast'))}</span></button>` : ''}<button type="button" class="btn" data-hb="share">${esc(t('pfShare'))}</button></div>`
       : `<div class="hbnone">${ic(FIST, 40)}<b>${esc(err ? t('hbNoLoad') : t(friends().length ? 'hbNoPosts' : 'hbNoFriends'))}</b><p>${esc(err || t(friends().length ? 'hbNoPostsS' : 'hbNoFriendsS'))}</p>${err ? `<button type="button" class="btn" data-hb="again">${esc(t('hbAgain'))}</button>` : friends().length ? '' : `<button type="button" class="btn primary" data-hb="add">${esc(t('hbAddT'))}</button>`}</div>`; watch(el); }
   const lastSes = () => [...sessions].filter(s => (s.exercises || []).some(x => (x.sets || []).some(z => z.done))).sort((a, b) => String(b.start).localeCompare(String(a.start)))[0];
-  function meCard(){ const v = Streak.view(), live = active ? 'live' : sessions.some(s => s.date === todayKey()) ? 'today' : '', j = joined(), n = (j && hs().name) || profile.name || '';
+  function meCard(){ const v = Streak.view(), live = active ? 'live' : sessions.some(s => s.date === todayKey()) ? 'today' : '', j = joined();
     return `<div class="pfcard hbme"><div class="hbme1"><div class="pfme ${live}"><button class="pfav" type="button" data-pfphoto aria-label="${esc(t('stProfile'))}">${avatarHtml() || svgIcon('user', 34, 1.8)}</button></div>${tile(num(sessions.length), t('hbWorkouts'))}${j && !solo() ? tile(num(friends().length), t('hbFriends')) : tile(num(v.best), t('hbBest'))}${tile(num(Ach.count()), t('achBtn'))}</div>
-      <div class="hbme2"><b>${esc(n || t('pfYou'))}</b>${live === 'today' ? `<small>${esc(t('hbToday'))}</small>` : ''}${j && !solo() ? `<button type="button" class="btn" data-hb="add">${gymIco('qr', 18, 2)}<span>${esc(t('hbMyCode'))}</span></button>` : ''}</div></div>`; }
+      <div class="hbme2"><b>${esc(myName())}</b>${live === 'today' ? `<small>${esc(t('hbToday'))}</small>` : ''}${j && !solo() ? `<button type="button" class="btn" data-hb="add">${gymIco('qr', 18, 2)}<span>${esc(t('hbMyCode'))}</span></button>` : ''}</div></div>`; }
   // small tiles of somebody's posts; a tap opens the post
   async function grid(id, who){ const el = () => $(id), have = [...P.values()].filter(p => p.by.id === who).sort((a, b) => b.at - a.at), show = l => { const e = el(); if(!e) return; e.innerHTML = l.length ? l.map(p => { P.set(p.id, p); return `<button type="button" class="hbtile" data-hb="open" data-hbpost="${esc(p.id)}"><div class="hbmap" data-hbmap="${esc(JSON.stringify(p.body.heads))}"></div><b>${esc(p.body.name)}</b><small>${esc(ago(p.at))}</small><span>${ic(FIST, 18)}${p.bumps}</span></button>`; }).join('') : `<p class="pfempty">${esc(t(who === myId() ? 'hbYoursNone' : 'hbTheirsNone'))}</p>`; watch(e); };
     if(have.length) show(have.slice(0, 10)); else if(el()) el().innerHTML = `<p class="pfempty">${esc(t('hbLoading'))}</p>`;
@@ -260,7 +262,7 @@ const Social = (() => {
       rows.push(`<div class="pfcard hbcr">${plate(m, m && o && m.n > o.n)}<span class="hbcm"><b>${esc(r.name)}</b>${nx && nx.kg != null ? `<em>+${fmt(nx.kg)} kg</em><small>${esc(t('hbTo', { r: nx.label }))}</small>` : ''}</span>${plate(o, m && o && o.n > m.n)}</div>`); });
     const line = (l, x, y, f) => { if(!x && !y) return ''; score(x || 0, y || 0); return `<div class="hbcl"><b class="${(x || 0) > (y || 0) ? 'hbwin' : ''}">${x ? f(x) : '–'}</b><span>${esc(l)}</span><b class="${(y || 0) > (x || 0) ? 'hbwin' : ''}">${y ? f(y) : '–'}</b></div>`; }, kg = (o, id) => o.lifts && o.lifts[id] ? o.lifts[id].kg : 0;
     const lines = LB_LIFTS.map(id => line(exName(id), kg(me, id), kg(c, id), lbW)).join('') + line(t('hbStreak'), me.streak, c.streak, num) + line(t('hbWorkouts'), me.workouts, c.workouts, num) + line(t('achBtn'), me.ach, c.ach, num);
-    const I = { id: myId(), name: '' }; $('hbCmpBody').innerHTML = `<div class="pfcard hbcs"><span>${av(I, 'big')}<b>${esc(t('pfYou'))}</b><small>${esc(t('hbAhead', { n: a }))}</small></span><span class="hbsc"><b>${a} : ${b}</b><small>${esc(t('hbSame', { n: same }))}</small></span><span>${av(p, 'big')}<b>${esc(p.name)}</b><small>${esc(t('hbAhead', { n: b }))}</small></span></div>${lines ? `<div class="pfcard hbcls">${lines}</div>` : ''}${rows.join('')}`; open('ovHbCmp'); }
+    const I = { id: myId(), name: '' }; $('hbCmpBody').innerHTML = `<div class="pfcard hbcs"><span>${av(I, 'big')}<b>${esc(myName())}</b><small>${esc(t('hbAhead', { n: a }))}</small></span><span class="hbsc"><b>${a} : ${b}</b><small>${esc(t('hbSame', { n: same }))}</small></span><span>${av(p, 'big')}<b>${esc(p.name)}</b><small>${esc(t('hbAhead', { n: b }))}</small></span></div>${lines ? `<div class="pfcard hbcls">${lines}</div>` : ''}${rows.join('')}`; open('ovHbCmp'); }
 
   // ---------- a friend trains right now ----------
   let SENT = [];   // what was written in this window
@@ -329,7 +331,7 @@ const Social = (() => {
     if(w === 'planyes'){ tp.from.kept = 1; saveG('tpl'); toast(t('hbKept', { n: tp.name }), undefined, undefined, 'saved'); } else { SM_FRESH = false; delTpl(tp.id); } $('smKeep').innerHTML = ''; }
   function postWin(){ const s = SES; if(!s) return; if(!PB || PB.ses !== s.id) PB = { id: crypto.randomUUID(), ses: s.id, body: bodyOf(s) }; else PB.body = bodyOf(s); $('hbCap').value = PB.cap || ''; drawPost(true); $('hbOnlyS').textContent = t(solo() ? 'hbSoloP' : 'hbOnly'); open('ovHbPost'); }
   function drawPost(){ const img = SHOT && SHOT.ses === PB.ses ? SHOT.img : null, p = { id: '', body: PB.body, photo: false }, I = { id: myId(), name: '' };
-    $('hbPrev').innerHTML = `<div class="hbpost hbprev"><header class="hbph"><span class="hbwho">${av(I)}<span><b>${esc((hs() || {}).name || t('pfYou'))}</b><small>${esc(t('hbNow'))}</small></span></span></header>${slides(p, img)}${dots(nSlides(p, img))}</div>`; fill($('hbPrev'));
+    $('hbPrev').innerHTML = `<div class="hbpost hbprev"><header class="hbph"><span class="hbwho">${av(I)}<span><b>${esc(myName())}</b><small>${esc(t('hbNow'))}</small></span></span></header>${slides(p, img)}${dots(nSlides(p, img))}</div>`; fill($('hbPrev'));
     $('hbShotB').innerHTML = `<button type="button" class="btn" data-hb="shoot">${svgIcon('camera', 18, 2)}<span>${esc(t(img ? 'hbShotAgain' : 'hbShoot'))}</span></button>${img ? `<button type="button" class="btn" data-hb="noshot"><span>${esc(t('hbNoShot'))}</span></button>` : `<button type="button" class="btn" data-hb="lib">${svgIcon('image', 18, 2)}<span>${esc(t('phChoose'))}</span></button>`}`;
     if(img) requestAnimationFrame(() => { const s = $('hbPrev').querySelector('.hbsw'); s.scrollLeft = s.scrollWidth; slideDots(s); }); }
   // drawn again as a smaller JPEG: it loses the place and the phone it was taken with, and fits the server
@@ -358,7 +360,7 @@ const Social = (() => {
   // ---------- the leaderboards (js/profile.js lbRows) ----------
   const board = ex => friends().filter(p => p.card && p.card.lifts && p.card.lifts[ex]).map(p => ({ id: p.id, name: p.name, photo: p.face && F[p.id] && F[p.id].img ? JPG + F[p.id].img : '', initial: (p.name || '').charAt(0).toUpperCase(), kg: p.card.lifts[ex].kg, date: p.card.lifts[ex].date }));
   /** two or more on the board: the first three stand on steps */
-  function podium(rows){ if(!on() || rows.length < 2) return ''; const a = rows.slice(0, 3), st = r => r ? `<div class="hbst p${rows.indexOf(r) + 1}"><span class="lbav">${r.photo ? `<img class="avimg" src="${r.photo}" alt="">` : r.initial ? esc(r.initial) : svgIcon('user', 18, 2)}</span><b>${esc(r.me ? t('pfYou') : r.name)}</b><div><em>${r.place}</em><small>${lbW(r.kg)}</small></div></div>` : '<div class="hbst"></div>'; return `<div class="hbpod" aria-hidden="true">${st(a[1])}${st(a[0])}${st(a[2])}</div>`; }
+  function podium(rows){ if(!on() || rows.length < 2) return ''; const a = rows.slice(0, 3), st = r => r ? `<div class="hbst p${rows.indexOf(r) + 1}"><span class="lbav">${r.photo ? `<img class="avimg" src="${r.photo}" alt="">` : r.initial ? esc(r.initial) : svgIcon('user', 18, 2)}</span><b>${esc(r.me ? myName() : r.name)}</b><div><em>${r.place}</em><small>${lbW(r.kg)}</small></div></div>` : '<div class="hbst"></div>'; return `<div class="hbpod" aria-hidden="true">${st(a[1])}${st(a[0])}${st(a[2])}</div>`; }
   const boardSay = () => solo() ? t('hbSoloF') : !on() || friends().length ? '' : t(joined() ? 'hbBoardAdd' : 'hbBoardIn');
 
   // ---------- taps ----------
@@ -384,5 +386,5 @@ const Social = (() => {
   function boot(){ $('hbTrophy').innerHTML = svgIcon('trophy', 24, 2); $('hbNameIn').addEventListener('input', nameSay); $('hbFrOpt').innerHTML = ic(DOTS);
     [['hbTkIn', () => comment($('hbTkIn').value)], ['hbLvIn', () => send($('hbLvIn').value)], ['hbNameIn', () => nameGo($('hbNameGo'))], ['hbInCode', () => findGo($('hbFind'))]].forEach(([i, f]) => $(i).addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); f(); } }));
     big().getCold('hub:faces').then(f => { if(f && typeof f === 'object') F = { ...f, ...F }; if(joined()) draw(); }); big().getCold('hub:shot').then(s => { if(s && s.ses && !SHOT && (active && active.id === s.ses || sessions.some(x => x.id === s.ses && Date.now() - Date.parse(x.end || x.start) < 3 * 864e5))) SHOT = s; else if(s) big().delCold('hub:shot'); }); if(joined()) plan(2500); }
-  return { boot, on, online: () => on() && !solo(), joined, sync, page, start, settingsPart, scanCode, found, summary, ticked, board, podium, boardSay, shareWin, bubbleOff, soon: () => { if(joined()){ cardAt = 0; plan(1500); } } };
+  return { boot, on, myName, online: () => on() && !solo(), joined, sync, page, start, settingsPart, scanCode, found, summary, ticked, board, podium, boardSay, shareWin, bubbleOff, soon: () => { if(joined()){ cardAt = 0; plan(1500); } } };
 })();
