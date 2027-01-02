@@ -2215,8 +2215,8 @@ async function loadFedb(){ if(FEDB) return FEDB; let err; for(const u of FEDB_UR
 // Strong matches only: same equipment and the photo's name is the exercise's name (at most one extra word).
 // Anything weaker shows no photo: no picture is better than a wrong one.
 function demoMatches(exId){
-  const ex = exById(exId), mine = tokz(ex.en).split(' ').filter(Boolean), eq = EQ_FE[ex.e]; if(!eq || !mine.length) return [];
-  return FEDB.map(d => { if(d.equipment !== eq) return null; const th = tokz(d.name).split(' ').filter(Boolean), extra = th.length - mine.length;
+  const ex = exById(exId), mine = tokz(ex.en), eq = EQ_FE[ex.e]; if(!eq || !mine.length) return [];
+  return FEDB.map(d => { if(d.equipment !== eq) return null; const th = tokz(d.name), extra = th.length - mine.length;
     if(!mine.every(w => th.includes(w)) || extra > 1) return null; return { d, s: -extra }; })
     .filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.d);
 }
