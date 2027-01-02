@@ -612,6 +612,7 @@ function route(){
   const kit = kitchenOn();
   if(!kit && (h === 'fridge' || h === 'groc')){ h = 'food'; history.replaceState(null, '', '#food'); }   // Inventory is off: nothing opens it (the Food Library hub)
   const kv = kit && ['fridge', 'groc'].includes(h) ? h : '';   // Petros: Inventory (#fridge) and Groceries (#groc) are Food Library sections
+  if(typeof Profiler !== 'undefined' && Profiler.page) Profiler.page(h);   // the Beta profiler counts which pages are used (on this phone only)
   const page = kv ? 'foods' : h === 'foods' || h === 'meals' || h === 'mymeals' || h === 'supps' || h === 'knows' ? 'foods' : h.startsWith('gym') ? 'gym' : ['today','settings','profile'].includes(h) ? h : 'foods';
   [['pgFoods','foods'],['pgSupps','supps'],['pgToday','today'],['pgGym','gym'],['pgSettings','settings'],['pgProfile','profile']].forEach(([id, p]) => $(id) && $(id).classList.toggle('hide', page !== p));
   { const shown = document.querySelector('section.page:not(.hide):not(.pghost)');   // 0.7.9.2: a page that newly appears fades in with a small rise (a tab switch runs its own cross-fade)
@@ -1215,7 +1216,7 @@ function open(id){
   const el = $(id), live = el.classList.contains('open'), pose = !live && el.classList.contains('closing') && !reducedMotion() ? sheetPose(el) : null;
   if(el._ra){ el._ra.stop(); el._ra = null; }
   stopSlide(el); const under = live || pose ? null : popUnder(el); el.classList.remove('deep', 'deephide', 'deepmove', 'ontop');
-  el.classList.remove('closing'); clearTimeout(el._ct); el.style.zIndex = ++zTop; if(!live) Draft.opened(id); el.classList.add('open'); document.body.classList.add('ovopen'); stripSync();
+  el.classList.remove('closing'); clearTimeout(el._ct); el.style.zIndex = ++zTop; if(!live){ Draft.opened(id); if(typeof Profiler !== 'undefined' && Profiler.win) Profiler.win(id); } el.classList.add('open'); document.body.classList.add('ovopen'); stripSync();
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size

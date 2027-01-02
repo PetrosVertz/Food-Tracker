@@ -699,6 +699,9 @@ catch (e) { fail('attachments: tools/attach-test.js\n' + String(e.stdout || '').
 // Beta profiler (js/profiler.js): report, progress indicators, forecast check, bounded log (tools/profiler-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/profiler-test.js')], { stdio: 'pipe' }).toString(); ok('beta profiler: ' + (out.match(/^ok /gm) || []).length + ' report / progress / forecast / bounded-log checks pass (tools/profiler-test.js)'); }
 catch (e) { fail('beta profiler: tools/profiler-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Suggested against done (js/athlete/advice.js): the one judge of a suggestion, hand-worked answers at its exact limits (tools/advice-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/advice-test.js')], { stdio: 'pipe' }).toString(); ok('suggested against done: ' + (out.match(/^ok /gm) || []).length + ' judge / source / count / plan checks pass (tools/advice-test.js)'); }
+catch (e) { fail('suggested against done: tools/advice-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Gym Coach intelligence (js/gym-intel.js + Gym Coach in gym.js): progression, evidence, live, hints, proposals + approval, memory, offline, Greek (tools/gym-coach-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/gym-coach-test.js')], { stdio: 'pipe' }).toString(); ok('gym coach: ' + (out.match(/^ok /gm) || []).length + ' progression / live / approval / memory / offline checks pass (tools/gym-coach-test.js)'); }
 catch (e) { fail('gym coach: tools/gym-coach-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
@@ -893,6 +896,7 @@ const E2E = [
   { f: 'tools/coach-progress-e2e.js', ok: 'coach progress answers e2e', fail: 'coach progress answers e2e', strict: true, t: 180000 },
   { f: 'tools/coach-charts-e2e.js', ok: 'coach charts + cards e2e', fail: 'coach charts + cards e2e', strict: true, t: 180000 },
   { f: 'tools/coach-dock-e2e.js', ok: 'coach docking e2e', fail: 'coach docking e2e', strict: false, t: 240000 },
+  { f: 'tools/advice-e2e.js', ok: 'suggested against done, page counts, error versions and exercise photos in the real app e2e', fail: 'suggested against done e2e', strict: true, t: 120000 },
   { f: 'tools/lifters-e2e.js', ok: 'simulated lifters (weights that fit, increases they can do, no false cards) e2e', fail: 'simulated lifters e2e', strict: true, t: 180000 },
   { f: 'tools/set-memory-e2e.js', ok: 'set memory e2e', fail: 'set memory e2e', strict: false, t: 240000 },
   { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },

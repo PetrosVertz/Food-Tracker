@@ -887,6 +887,14 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(Store.deviceNames().includes('copy') && !J(Store.snapshot()).includes('copy:'), 'online copy: its own notes stay on this phone, never in a backup');
 }
 
+// ---------- the Beta profiler's log (js/profiler.js): page counts and app versions since 2 Jan 2027 ----------
+{
+  const log = { v: 1, since: 1, opens: { '2027-01-01': 2 }, errors: [], forecasts: [], workouts: [], pages: { today: { n: 3, d: 2, s: 90, last: '2027-01-02' } }, pagesSince: 5, vers: [['9.9.9-probe', 1]] };
+  const { Store, ls } = boot({ 'ft.schema': '2', 'ft.profiler.v1': J(log) });
+  check(J(Store.load('profiler')) === J(log), 'profiler log: page counts and versions read back as saved'); check(Store.deviceNames().includes('profiler') && !Store.copy.names().includes('profiler'), 'profiler log: on this phone only, never in the online copy'); check(!J(Store.snapshot()).includes('9.9.9-probe') && !('profiler' in Store.snapshot()), 'profiler log: never in a backup');
+  check(Store.save('sessions', []) && J(Store.load('profiler')) === J(log), 'profiler log: saving other records leaves it alone');
+}
+
 // ---------- the Social Hub's notes (js/social.js) ----------
 {
   const { Store } = boot({ 'ft.schema': '2', 'ft.gym.tpl': J([{ id: 't1', name: 'Leg Day', type: 'legs', exercises: [], from: { id: 'u2', name: 'Maria', post: 'p1' } }]) });

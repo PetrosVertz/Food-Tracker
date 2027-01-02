@@ -3,7 +3,7 @@
 // keeps its own small bounded log in Store 'profiler' (device only, never in backups), and sends nothing anywhere: the person taps Export.
 // The report is for the owner to read with Claude: summary lines first ("what stands out"), then the numbers, then the recovery forecast journal.
 const Profiler = (() => {
-  const KEEP_FORECASTS = 120, KEEP_ERRORS = 30, KEEP_DAYS = 120;
+  const KEEP_FORECASTS = 120, KEEP_ERRORS = 30, KEEP_DAYS = 120, KEEP_PAGES = 150, KEEP_VERSIONS = 30;
   // read-only access to the app's globals by name (no eval); a missing one is simply undefined
   const GL = {
     profile: () => typeof profile === 'undefined' ? undefined : profile,
@@ -35,6 +35,22 @@ const Profiler = (() => {
   const load = () => { const m = Store.load('profiler', null); return m && m.v === 1 ? m : blank(); };
   const save = m => { try{ Store.save('profiler', m); }catch(e){} };
 
+  // which pages and windows are used (owner, 2 Jan 2027, to see what could be simpler): only names and counts, on this phone, never what is on them.
+  // Saved in the same small log: pages = { page | 'w:<window>': { n times opened, d different days, s seconds on it (pages only), last day } }, pagesSince (ms).
+  // Counted in memory and written when the app goes to the background, so it never costs the screen anything.
+  const PG = { cur: null, at: 0, add: {} }, okName = k => typeof k === 'string' && /^[a-zA-Z][\w-]{0,30}$/.test(k);
+  const bump = k => PG.add[k] || (PG.add[k] = { n: 0, s: 0 });
+  function dwell(){ if(PG.cur && PG.at){ const s = (Date.now() - PG.at) / 1000; if(s > 0) bump(PG.cur).s += Math.min(s, 1800); } PG.at = 0; }   // over half an hour on one page = the phone was put down
+  function page(k){ try{ if(!okName(k) || k === PG.cur) return; dwell(); PG.cur = k; PG.at = Date.now(); bump(k).n++; }catch(e){} }
+  function win(id){ try{ if(okName(id)) bump('w:' + id.replace(/^ov(?=[A-Z])/, '')).n++; }catch(e){} }
+  // into the log that is about to be saved; true = there was something to add
+  function addPages(m){ const A = Object.entries(PG.add).filter(([, v]) => v.n || v.s >= 1); PG.add = {}; if(!A.length) return false; const P = m.pages && typeof m.pages === 'object' && !Array.isArray(m.pages) ? m.pages : (m.pages = {}), td = dayKey(Date.now()); if(!(m.pagesSince > 0)) m.pagesSince = Date.now();
+    A.forEach(([k, v]) => { const o = P[k] && typeof P[k] === 'object' ? P[k] : (P[k] = { n: 0, d: 0, s: 0, last: '' }); o.n = (+o.n || 0) + v.n; if(v.n && o.last !== td){ o.d = (+o.d || 0) + 1; o.last = td; } o.s = Math.round((+o.s || 0) + v.s); });
+    const K = Object.keys(P); if(K.length > KEEP_PAGES) K.sort((a, b) => String(P[a].last).localeCompare(String(P[b].last)) || P[a].n - P[b].n).slice(0, K.length - KEEP_PAGES).forEach(k => delete P[k]); return true; }
+  function flushPages(){ try{ dwell(); const m = load(); if(addPages(m)) save(m); if(PG.cur && typeof document !== 'undefined' && document.visibilityState === 'visible') PG.at = Date.now(); }catch(e){} }
+  // the app versions this phone has run, with the first day of each, so an error can be placed
+  function noteVersion(m){ if(typeof VERSION === 'undefined') return; const V = Array.isArray(m.vers) ? m.vers : (m.vers = []); if(!V.length || V[V.length - 1][0] !== VERSION) V.push([VERSION, Date.now()]); m.vers = V.slice(-KEEP_VERSIONS); }
+
   // a compact copy of RECOVERY+ as it was issued at this moment (so the app can later be checked against what really happened)
   function forecastNow(why){
     try{
@@ -52,7 +68,7 @@ const Profiler = (() => {
   function tick(why){   // app start / back to the app: count the open, and keep a forecast at most every 6 hours
     try{
       const m = load(), k = dayKey(Date.now());
-      m.opens[k] = (m.opens[k] || 0) + 1;
+      m.opens[k] = (m.opens[k] || 0) + 1; noteVersion(m); addPages(m);
       Object.keys(m.opens).sort().slice(0, -KEEP_DAYS).forEach(d => delete m.opens[d]);
       const last = m.forecasts[m.forecasts.length - 1];
       if(!last || Date.now() - last.at > 6 * 3600e3){ const f = forecastNow(why || 'open'); if(f) m.forecasts.push(f); }
@@ -69,11 +85,12 @@ const Profiler = (() => {
       m.workouts = m.workouts.slice(-60); save(m);
     }catch(e){}
   }
-  function logError(msg, src){ try{ const m = load(); m.errors.push({ at: Date.now(), v: typeof VERSION === 'undefined' ? null : VERSION, msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120) }); m.errors = m.errors.slice(-KEEP_ERRORS); save(m); }catch(e){} }
+  function logError(msg, src){ try{ const m = load(); m.errors.push({ at: Date.now(), v: typeof VERSION === 'undefined' ? null : VERSION, msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120), ...(PG.cur ? { pg: PG.cur } : {}) }); m.errors = m.errors.slice(-KEEP_ERRORS); save(m); }catch(e){} }
   if(typeof window !== 'undefined' && window.addEventListener){
     window.addEventListener('error', e => logError(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno));
     window.addEventListener('unhandledrejection', e => logError('promise: ' + (e.reason && e.reason.message || e.reason), ''));
-    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') tickIdle('visible'); });
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(PG.cur) PG.at = Date.now(); tickIdle('visible'); } else flushPages(); });
+    window.addEventListener('pagehide', flushPages);
   }
 
   // ---------- the report ----------
@@ -146,11 +163,12 @@ const Profiler = (() => {
   // one set in a few letters: 70x7F · BWx12 · BW+10x6 · 9.1x8L · W warm-up · D drop set, d drop stage · hr half reps, ng negatives, rir reps in reserve
   function setTxt(x, z){ const kg = kgOf(x, z), a = isBw(x.exId) ? (kg > 0 ? 'BW+' + r1(kg) : 'BW') : r1(kg); return `${a}x${+z.r || 0}${z.type && z.type !== 'N' ? z.type : ''}${z.drop ? 'd' : ''}${z.side || ''}${+z.hr > 0 ? ` hr${+z.hr}` : ''}${+z.ng > 0 ? ` ng${+z.ng}` : ''}${z.rir != null && z.rir !== '' ? ` rir${+z.rir}` : ''}`; }
   // the last workouts, set by set, next to what the saved workout asked for that day (s.planned; older workouts did not save it)
-  function workoutLog(){ const tp = Object.fromEntries((g('tpls') || []).map(x => [x.id, x.name])), RC = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null;
+  function workoutLog(){ const tp = Object.fromEntries((g('tpls') || []).map(x => [x.id, x.name])), RC = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null, AC = typeof AdviceCheck !== 'undefined' ? AdviceCheck : null;
     return sesSorted().slice(-30).map(s => { const xs = s.exercises || [], did = new Set(xs.filter(x => (x.sets || []).some(okSet)).map(x => x.exId)), plan = Array.isArray(s.planned) ? s.planned : null, pl = id => { const p = plan && plan.find(q => q && q[0] === id); return p ? +p[1] : null; };
+      const sug = Object.fromEntries((AC ? att(() => AC.rows({ sessions: [s] }), []) : []).map(r => [r.id, r]));
       return { date: s.date, start: new Date(s.start).toTimeString().slice(0, 5), minutes: s.mins || null, name: s.name || null, savedWorkout: s.tplId ? tp[s.tplId] || 'deleted' : null, effortStep: RC && RC.effortOf ? RC.effortOf(s) : null, volumeKg: s.vol || null, records: (s.prs || []).length,
         ...(s.autoEnded ? { endedByItself: true } : {}), ...((s.edits || []).length ? { editedLater: s.edits.length } : {}), ...((s.skips || []).length ? { skipped: s.skips } : {}), ...(plan ? { plannedNotDone: plan.map(q => q && q[0]).filter(id => id && !did.has(id)) } : {}),
-        exercises: xs.map(x => ({ id: x.exId, ...(pl(x.exId) ? { plannedSets: pl(x.exId) } : {}), mainSets: (x.sets || []).filter(mainSet).length, sets: (x.sets || []).filter(okSet).map(z => setTxt(x, z)).join(', '), ...(x.att ? { attachment: x.att } : {}), ...(setGaps(x).length ? { setToSetSeconds: median(setGaps(x)) } : {}) })) }; }); }
+        exercises: xs.map(x => ({ id: x.exId, plannedReps: x.reps ? String(x.reps).slice(0, 12) : null, ...(pl(x.exId) ? { plannedSets: pl(x.exId) } : {}), mainSets: (x.sets || []).filter(mainSet).length, sets: (x.sets || []).filter(okSet).map(z => setTxt(x, z)).join(', '), ...(x.att ? { attachment: x.att } : {}), ...(setGaps(x).length ? { setToSetSeconds: median(setGaps(x)) } : {}), ...(sug[x.exId] ? { suggested: `${sug[x.exId].kg}x${sug[x.exId].reps}`, suggestionKind: sug[x.exId].act, suggestionWas: sug[x.exId].v, repsPossibleAtIt: sug[x.exId].could } : {}) })) }; }); }
   // how complete the logging itself is: what is missing or odd, so a wrong conclusion can be traced to the record it came from
   function loggingQuality(){ const ss = sesSorted(), L = [], ids = new Set(); let dup = 0; ss.forEach(s => { if(ids.has(s.id)) dup++; ids.add(s.id); (s.exercises || []).forEach(x => { if(!isCardioEx(x.exId)) (x.sets || []).filter(okSet).forEach(z => L.push({ x, z, bw: att(() => gymBwDash(x.exId), isBw(x.exId)) })); }); });
     const c = f => L.filter(f).length, pc = v => L.length ? Math.round(100 * v / L.length) : null;
@@ -174,9 +192,24 @@ const Profiler = (() => {
     return { typedExperience: (g('profile') || {}).expSelf || null, experience: att(() => St.experience(), null), habits: h ? { skips: h.skips, swaps: h.swaps, setsVsPlan: h.sets, reps: h.reps, plannedDays: h.plan, realDays: h.real, recovery: h.recov, recoveryFrom: h.recovBasis || null } : null,
       lifts: att(() => St.lifts(), null), trainingStyle: att(() => AthleteStyle.train(), null), restingStyle: att(() => AthleteStyle.rest(), null), workoutRhythm: att(() => WorkoutFlow.read(), null), foodTiming: att(() => St.foodTiming(), null), missing: att(() => St.gaps(), null),
       facts: AP ? att(() => AP.facts().map(f => ({ key: f.key, value: f.value, from: f.src, sure: f.sure, ...(f.fixed ? { correctedByUser: true } : {}) })), []) : [], pageLines: CT ? att(() => CT.lines().map(l => ({ key: l.key, text: l.text, why: l.sub })), []) : [], hidden: CT ? att(() => CT.off(), []) : [] }; }
+  // suggested against done (js/athlete/advice.js, the one judge, also used by tools/replay.js), with the newest rows
+  function advice(){ const AC = typeof AdviceCheck !== 'undefined' ? AdviceCheck : null; if(!AC) return null; const s = AC.summary(); return { ...s, byExercise: s.byExercise.slice(0, 25), planReps: s.planReps.slice(0, 40), latest: AC.rows().slice(-40).map(({ ses, direct, ...r }) => r) }; }
+  // how the coaches are used: counts only. Never a word of a chat, a note, or the name on a card (the ledger's short detail `x` is left out on purpose)
+  function coaches(){ const d30 = dayKey(Date.now() - 30 * 864e5), rec = att(() => AthleteChats.records(), []) || [], led = att(() => AthleteMemory.ledger(null, 1000), []) || [], DAY = 864e5, NM = { gym: 'gym', chef: 'food' }, chats = {};
+    ['gym', 'chef'].forEach(id => { const R = rec.filter(r => r.id === id).map(r => ({ day: String(r.day || ''), q: r.msgs.filter(x => x && x.who === 'me').length, a: r.msgs.filter(x => x && x.who !== 'me').length })).filter(r => r.q), sum = (L, k) => L.reduce((a, r) => a + r[k], 0), L30 = R.filter(r => r.day >= d30);
+      chats[NM[id]] = { daysAsked: R.length, questions: sum(R, 'q'), answers: sum(R, 'a'), questionsLast30d: sum(L30, 'q'), daysLast30d: L30.length, questionsPerDayAsked: R.length ? r1(sum(R, 'q') / R.length) : null, lastDay: R.map(r => r.day).sort().pop() || null }; });
+    const kinds = {}; led.forEach((x, i) => { if(!x || !['apply', 'undo', 'dismiss'].includes(x.act)) return; const k = (x.sp === 'chef' || x.sp === 'food' ? 'food' : 'gym') + ':' + (/^[a-zA-Z]{2,24}$/.test(x.k || '') ? x.k : 'other'), o = kinds[k] || (kinds[k] = { applied: 0, undone: 0, refused: 0, last: null });
+      if(x.act === 'apply') o.applied++; else if(x.act === 'undo') o.undone++; else o.refused++; o.last = dayKey(x.at); });
+    const L = Object.entries(kinds).map(([k, o]) => ({ coach: k.split(':')[0], kind: k.split(':')[1], ...o, keptPct: o.applied + o.refused ? Math.round(100 * Math.max(0, o.applied - o.undone) / (o.applied + o.refused)) : null })).sort((a, b) => b.applied + b.refused - a.applied - a.refused), S = k => L.reduce((a, o) => a + o[k], 0);
+    return { chats, suggestions: { answered: S('applied') + S('refused'), applied: S('applied'), undone: S('undone'), refused: S('refused'), byKind: L, resting: att(() => AthleteMemory.restingAll(), []) }, note: 'Counts only. applied / refused = the buttons on the coach cards; a card nobody touched is not in here.' }; }
+  // which pages and windows are opened, and which pages never were since the counting began
+  function pagesUsed(m){ const P = m.pages && typeof m.pages === 'object' ? m.pages : {}, row = ([k, o]) => ({ name: k.replace(/^w:/, ''), opened: +o.n || 0, days: +o.d || 0, ...(k.startsWith('w:') ? {} : { minutes: r1((+o.s || 0) / 60) }), last: o.last || null }), E = Object.entries(P).filter(([, o]) => o && typeof o === 'object'), most = (a, b) => b.opened - a.opened || b.days - a.days;
+    const all = ['today', 'food', 'foods', 'mymeals', 'meals', 'fridge', 'groc', 'supps', 'knows', 'gym', ...att(() => Object.keys(GSEC), []), 'profile', 'settings'].filter(k => att(() => libShown(k), true));
+    return { since: m.pagesSince ? dayKey(m.pagesSince) : null, pages: E.filter(([k]) => !k.startsWith('w:')).map(row).sort(most), windows: E.filter(([k]) => k.startsWith('w:')).map(row).sort(most).slice(0, 60), neverOpened: m.pagesSince ? all.filter(k => !P[k]) : [], note: m.pagesSince ? 'Opened = times, minutes = time with that page in front. neverOpened = not once since the counting began: with few days of counting that says little.' : 'Counting has not started on this phone yet.' }; }
   // the same error many times is one line: how often, first and last time, and the app versions it was seen in
-  function errorKinds(list){ const by = {}; (list || []).forEach(e => { const k = e.msg, o = by[k] || (by[k] = { msg: e.msg, places: [], times: 0, first: e.at, last: e.at, versions: [] }); o.times++; o.first = Math.min(o.first, e.at); o.last = Math.max(o.last, e.at); if(e.src && !o.places.includes(e.src)) o.places.push(e.src); if(e.v && !o.versions.includes(e.v)) o.versions.push(e.v); });
-    return Object.values(by).sort((a, b) => b.last - a.last).map(o => ({ ...o, first: new Date(o.first).toISOString(), last: new Date(o.last).toISOString() })); }
+  function errorKinds(list){ const by = {}; (list || []).forEach(e => { const k = e.msg, o = by[k] || (by[k] = { msg: e.msg, places: [], times: 0, first: e.at, last: e.at, versions: [], withoutVersion: 0, pages: [] }); o.times++; o.first = Math.min(o.first, e.at); o.last = Math.max(o.last, e.at); if(e.src && !o.places.includes(e.src)) o.places.push(e.src); if(e.v){ if(!o.versions.includes(e.v)) o.versions.push(e.v); } else o.withoutVersion++; if(e.pg && !o.pages.includes(e.pg)) o.pages.push(e.pg); });
+    const V = typeof VERSION === 'undefined' ? null : VERSION;   // withoutVersion: caught before 22 Dec 2026, when the app did not write its version down yet
+    return Object.values(by).sort((a, b) => b.last - a.last).map(o => ({ ...o, inThisVersion: !!V && o.versions.includes(V), first: new Date(o.first).toISOString(), last: new Date(o.last).toISOString() })); }
   // each forecast RECOVERY+ issued vs when that muscle group was really trained next (and how many hours early/late against the forecast)
   function forecastCheck(m){
     const ses = (g('sessions') || []).filter(s => s.start).map(s => ({ t: new Date(s.start).getTime(), s })).filter(o => !isNaN(o.t)).sort((a, b) => a.t - b.t);
@@ -287,7 +320,11 @@ const Profiler = (() => {
     if(r.recovery.check.issued < 3) o.push('Too few RECOVERY+ forecasts saved yet to say anything about accuracy.');
     else o.push(`Of ${r.recovery.check.trainedBeforeReady + r.recovery.check.trainedAfterReady} muscle-group forecasts later tested by a workout (one per workout), ${r.recovery.check.trainedBeforeReady} were trained before the forecast ready time.`);
     (r.progress ? r.progress.indicators : []).forEach(i => o.push(`Is the app helping? ${i.what}: ${i.value} → ${i.verdict}.`));
-    if(r.log.errors.length) o.push(`${r.log.errors.reduce((a, e) => a + e.times, 0)} app error(s) of ${r.log.errors.length} kind(s) were caught on this device; see log.errors.`);
+    const ad = r.advice; if(ad && ad.n >= 5) o.push(`Next-weight suggestions checked: ${ad.n}. Fitted ${ad.fitPct}%, too heavy ${ad.heavy}, too light ${ad.light}${ad.n < 30 ? ' (still few)' : ''}.`);
+    const off = ad ? ad.planReps.filter(p => p.off) : []; if(off.length) o.push(`The plan asks for other reps than they do on ${off.length} exercise(s): ${off.slice(0, 6).map(p => `${p.id} ${p.plan} (really ${p.usual})`).join(', ')}. Suggested weights follow the plan's reps, so they miss there.`);
+    if(ad && ad.rest.n >= 20 && ad.rest.longerPct >= 60) o.push(`Rests are longer than the timer ${ad.rest.longerPct}% of the time (timer ${ad.rest.askedSeconds} s, really about ${ad.rest.takenSeconds} s).`);
+    const co = r.coaches; if(co && co.suggestions.answered) o.push(`Coach cards: ${co.suggestions.applied} applied, ${co.suggestions.undone} of them undone, ${co.suggestions.refused} refused.`);
+    const now = r.log.errors.filter(e => e.inThisVersion).length; if(r.log.errors.length) o.push(`${r.log.errors.reduce((a, e) => a + e.times, 0)} app error(s) of ${r.log.errors.length} kind(s) were caught on this device${now ? `, ${now} kind(s) in the version they have now` : ', none in the version they have now'}; see log.errors.`);
     return o;
   }
   // Effort slider (Dec 2026: 5 words on screen, a step 1-10 saved; old 6-level ratings read as their step). How often it is used, the spread, and what
@@ -301,7 +338,7 @@ const Profiler = (() => {
       spread, oldScaleRatings: R.filter(s => !('effort10' in s)).length, load: RC.effortLoad ? RC.effortLoad(ss, Date.now()) : null, trend: RC.effortTrend ? RC.effortTrend(ss, Date.now()) : null, last }; }
   // o.brief: only what other parts of the app read (AthleteState.habits asks for the early retests); never the learned part, which asks habits back
   function report(o){
-    const m = load(), r = { kind: 'food-tracker-beta-profile', schema: 2, generatedAt: new Date().toISOString(), app: { version: typeof VERSION === 'undefined' ? null : VERSION, language: (g('ui') || {}).lang || null,
+    if(!(o && o.brief)) flushPages(); const m = load(), r = { kind: 'food-tracker-beta-profile', schema: 3, generatedAt: new Date().toISOString(), app: { version: typeof VERSION === 'undefined' ? null : VERSION, language: (g('ui') || {}).lang || null,
         timezone: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || null, screen: typeof screen === 'object' ? screen.width + 'x' + screen.height : null, standalone: !!(typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) },
       loggingSince: new Date(m.since).toISOString() };
     r.body = body(); r.goals = goals(); r.settings = settingsSummary(); r.food = food(); r.training = training();
@@ -309,17 +346,18 @@ const Profiler = (() => {
     r.progress = progress(m, r.recovery.check);
     // Learning 1.0 batch 2: the silent scorecard (how right the app has been: recovery expected vs actual, next-weight suggestions reached)
     try{ r.scorecard = typeof AthleteScore !== 'undefined' ? AthleteScore.summary() : null; }catch(e){ r.scorecard = null; }
+    r.advice = o && o.brief ? null : att(advice, null); r.coaches = o && o.brief ? null : att(coaches, null); r.pagesUsed = o && o.brief ? null : att(() => pagesUsed(m), null);   // 2 Jan 2027 (owner): suggested against done, how the coaches are used, which pages
     r.workouts = o && o.brief ? null : att(workoutLog, null); r.logging = att(loggingQuality, null); r.foodDetail = o && o.brief ? null : att(foodDetail, null); r.supplements = att(supplements, null);
     r.learned = o && o.brief ? null : att(learned, null);   // what the app concluded about the person and from what, so a wrong line can be traced from this file
     r.usage = att(() => typeof UsageProfile !== 'undefined' ? UsageProfile.profile() : null, null);   // how they record things (js/athlete/usage.js), read by Away Mode
     // the Athlete Tree: every branch's line as the coaches see it (not their chats and own words), and what was learned about which branches to open
     r.tree = o && o.brief ? null : att(() => typeof AthleteTree === 'undefined' ? null : { branches: AthleteTree.map({ skip: ['chats', 'notes', 'ideas', 'corrections'] }).split('\n').filter(Boolean), learnedToOpen: AthleteTree.lessons ? AthleteTree.lessons() : [] }, null);
-    r.log = { opensPerDay: m.opens, errors: errorKinds(m.errors), workoutsFinishedSinceLogging: m.workouts.length };
+    r.log = { opensPerDay: m.opens, errors: errorKinds(m.errors), versions: (Array.isArray(m.vers) ? m.vers : []).map(v => ({ version: v[0], from: dayKey(v[1]) })), workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };
     r.who = who(r);
     r.observations = observations(r);
-    r.howToRead = 'Observations first, then the numbers. workouts = the last 30, set by set (BW = body weight, F = to failure, W = warm-up, D / d = drop, L / R = one side). A Left / Right pair counts as one set everywhere. foodDetail = the last 30 days. learned = what the app concluded and why. logging = what is missing in the records. recovery.check compares each issued RECOVERY+ forecast with the next time that muscle group was trained. Missing data means unknown, not bad. Nothing here was changed by the profiler.';
+    r.howToRead = 'Observations first, then the numbers. workouts = the last 30, set by set (BW = body weight, F = to failure, W = warm-up, D / d = drop, L / R = one side). A Left / Right pair counts as one set everywhere. foodDetail = the last 30 days. learned = what the app concluded and why. logging = what is missing in the records. advice = what the app suggested against what was done (plannedReps, suggested and suggestionWas are also next to each exercise in workouts). coaches and pagesUsed = counts only, no words. recovery.check compares each issued RECOVERY+ forecast with the next time that muscle group was trained. Missing data means unknown, not bad. Nothing here was changed by the profiler.';
     return r;
   }
   // a plain-text version for the screen in Settings (short)
@@ -329,5 +367,5 @@ const Profiler = (() => {
     const r = report(), blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' }), name = 'foodtracker-beta-profile-' + dayKey(Date.now()) + '.json';
     try{ return await Phone.shareFile(blob, name); }catch(e){ if(e && e.name === 'AbortError') return 'cancelled'; Phone.download(blob, name); return 'downloaded'; }
   }
-  return { tick, tickIdle, afterWorkout, report, text, exportFile, forecastNow, logError };
+  return { tick, tickIdle, afterWorkout, report, text, exportFile, forecastNow, logError, page, win, flushPages };
 })();
